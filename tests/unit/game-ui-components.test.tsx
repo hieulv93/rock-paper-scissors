@@ -1,34 +1,99 @@
+import { useState } from "react";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import type { Match } from "@/features/game/types/domain";
+import * as gameControllerModule from "@/features/game/controllers/use-game-controller";
+import type { ControllerPhase } from "@/features/game/controllers/use-game-controller";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GameScreen } from "@/features/game/components/game-screen";
 
-function SmokeControl() {
-  const [clicked, setClicked] = useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setClicked(true)}>
-        Rock
-      </button>
-      <div role="status" aria-live="polite">
-        {clicked ? "Round ready" : "Choose a move"}
-      </div>
-    </>
-  );
-}
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
-describe("React component test tooling smoke test", () => {
-  it("renders, supports keyboard interaction, and exposes a live result", async () => {
+describe("Game Screen", () => {
+  it("provides accessible setup controls and starts a keyboard-playable match", async () => {
     const user = userEvent.setup();
-    render(<SmokeControl />);
+    render(<GameScreen />);
 
-    const button = screen.getByRole("button", { name: "Rock" });
-    expect(button).toBeEnabled();
-    expect(screen.getByRole("status")).toHaveTextContent("Choose a move");
+    await user.click(screen.getByRole("radio", { name: /single round/i }));
+    await user.click(screen.getByRole("radio", { name: /easy/i }));
+    const start = screen.getByRole("button", { name: /start game/i });
+    expect(start).toBeEnabled();
+    await user.click(start);
 
-    button.focus();
+    const rock = screen.getByRole("button", { name: /play rock/i });
+    rock.focus();
     await user.keyboard("{Enter}");
+    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    expect(screen.queryByRole("button", { name: /play paper/i })).toBeNull();
+  });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Round ready");
+  it("disables every move while an error is displayed and enables moves after retry", async () => {
+    const user = userEvent.setup();
+
+    const match: Match = {
+      id: "test-match",
+      mode: "endless",
+      difficulty: "normal",
+      opponentType: "computer",
+      targetWins: null,
+      status: "in_progress",
+      score: { playerWins: 0, computerWins: 0, draws: 0 },
+      rounds: [],
+      winner: null,
+      createdAt: 1,
+      startedAt: 1,
+      completedAt: null,
+    };
+
+    const retry = vi.fn();
+
+    vi.spyOn(gameControllerModule, "useGameController").mockImplementation(() => {
+      const [phase, setPhase] = useState<ControllerPhase>("error");
+
+      const handleRetry = () => {
+        retry();
+        setPhase("feedback");
+      };
+
+      return {
+        phase,
+        setup: { mode: "endless", difficulty: "normal" },
+        match,
+        latestRound: null,
+        error:
+          phase === "error"
+            ? { code: "CONTROLLER_ERROR", message: "Simulated move failure." }
+            : null,
+        setSetup: vi.fn(),
+        startMatch: vi.fn(),
+        submitMove: vi.fn(),
+        completeEndless: vi.fn(),
+        abandon: vi.fn(),
+        retry: handleRetry,
+        replay: vi.fn(),
+        returnToSetup: vi.fn(),
+      };
+    });
+
+    render(<GameScreen />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Simulated move failure.");
+    expect(screen.getByRole("button", { name: /retry move/i })).toBeEnabled();
+
+    for (const move of ["rock", "paper", "scissors"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`play ${move}`, "i") })).toBeDisabled();
+    }
+
+    await user.click(screen.getByRole("button", { name: /retry move/i }));
+
+    expect(retry).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.queryByRole("button", { name: /retry move/i })).toBeNull();
+
+    for (const move of ["rock", "paper", "scissors"]) {
+      expect(screen.getByRole("button", { name: new RegExp(`play ${move}`, "i") })).toBeEnabled();
+    }
   });
 });

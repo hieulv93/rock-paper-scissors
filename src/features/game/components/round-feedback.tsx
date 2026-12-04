@@ -1,0 +1,3 @@
+import type { Round } from "@/features/game/types/domain";
+const feedback = { win: "You won this round", lose: "Computer won this round", draw: "This round was a draw" };
+export function RoundFeedback({ round }: { round: Round | null }) { if (!round) return <p role="status" aria-live="polite" className="min-h-6 text-sm text-slate-600">Choose Rock, Paper, or Scissors to play.</p>; return <section role="status" aria-live="polite" aria-atomic="true" className="rounded-xl border border-slate-200 bg-white p-4"><h2 className="font-semibold text-slate-950">{feedback[round.result]}</h2><p className="mt-1 text-sm text-slate-600">Round {round.roundNumber}: You played {round.playerMove}; the computer played {round.computerMove}.</p></section>; }

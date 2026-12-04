@@ -11,6 +11,7 @@ import {
 } from "@/features/game/engine";
 import { chooseComputerMove, type CompletedPlayerMove, type RandomSource } from "@/features/game/ai";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
+import { useCallback, useState } from "react";
 
 export type ControllerPhase = "setup" | "active" | "resolving" | "feedback" | "completed" | "error";
 export type EntityIdKind = "match" | "round";
@@ -254,6 +255,35 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
         return state();
       });
     },
+  };
+}
+
+function createBrowserDependencies(): GameRuntimeDependencies {
+  let sequence = 0;
+  return {
+    createId(kind) { sequence += 1; return `${kind}-${Date.now()}-${sequence}`; },
+    now: () => Date.now(),
+    random: Math.random,
+  };
+}
+
+/** React adapter for the accepted controller; game transitions remain in createGameController. */
+export function useGameController(initialSetup: GameSetup = { mode: null, difficulty: null }) {
+  const [controller] = useState<GameController>(() => createGameController(createBrowserDependencies(), initialSetup));
+  const [snapshot, setSnapshot] = useState<GameControllerSnapshot>(() => controller.getState());
+  const update = useCallback((operation: (controller: GameController) => GameControllerSnapshot) => {
+    setSnapshot(operation(controller));
+  }, [controller]);
+  return {
+    ...snapshot,
+    setSetup: (setup: GameSetup) => update((controller) => controller.setSetup(setup)),
+    startMatch: () => update((controller) => controller.startMatch()),
+    submitMove: (move: Move) => update((controller) => controller.submitMove(move)),
+    completeEndless: () => update((controller) => controller.completeEndless()),
+    abandon: () => update((controller) => controller.abandon()),
+    retry: () => update((controller) => controller.retry()),
+    replay: () => update((controller) => controller.replay()),
+    returnToSetup: () => update((controller) => controller.returnToSetup()),
   };
 }
 
