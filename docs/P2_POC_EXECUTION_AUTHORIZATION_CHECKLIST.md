@@ -1,9 +1,9 @@
 # RPS ARENA — POC Execution Authorization Checklist
 
 **Document ID:** RPS-POC-AUTH-001  
-**Version:** 1.1  
+**Version:** 1.2  
 **Date:** 2026-12-07  
-**Status:** AUTHORITY AND POC OWNER CONFIRMED; WP-0 NOT YET AUTHORIZED  
+**Status:** OWNER, ENGINEERING OWNER, SUPABASE ACCOUNT AND OAUTH ACCESS CONFIRMED; WP-0 NOT YET AUTHORIZED  
 **Related plan:** [POC Execution Plan v1.0](P2_POC_EXECUTION_PLAN.md)  
 **Approved scope:** [POC Scope & Acceptance Plan v1.0.5](P2_POC_SCOPE_ACCEPTANCE_PLAN.md)  
 **Review disposition:** [P2-B POC Review & Approval](P2_POC_REVIEW_APPROVAL.md)  
@@ -40,8 +40,8 @@ Until the remaining blockers are resolved and WP-0 is explicitly authorized:
 | AUTH-01 | Project Owner / Technical Authority | **CONFIRMED BY USER** | User explicitly confirmed authority to approve this POC in ChatGPT on 2026-12-07. Formal display name/title may be added for audit purposes. |
 | AUTH-02 | Final instruction to start WP-0 | **PENDING** | Separate clear instruction required after reviewing and resolving/accepting remaining blockers. |
 | AUTH-03 | POC Owner | **CONFIRMED — SELF** | User confirmed they will act as POC Owner. |
-| AUTH-04 | Engineering Owner | **PENDING** | Confirm who performs engineering/configuration tasks; do not assume this is the POC Owner. |
-| AUTH-05 | Evidence Owner | **PENDING** | Confirm whether POC Owner also maintains evidence or designate another person. |
+| AUTH-04 | Engineering Owner | **CONFIRMED — SELF** | User explicitly confirmed they will perform engineering/configuration tasks. |
+| AUTH-05 | Evidence Owner | **PROPOSED — POC OWNER** | Confirm whether the user will also maintain evidence register and sanitization. |
 
 ## 3. Candidate and environment
 
@@ -49,9 +49,9 @@ Until the remaining blockers are resolved and WP-0 is explicitly authorized:
 |---|---|---|---|
 | ENV-01 | Initial candidate | **PROPOSED** | Supabase Option A is the first POC candidate, not the production technology selection. |
 | ENV-02 | Fallback | **RECORDED** | Option C: Better Auth + managed PostgreSQL + Ably. Option B: Firebase only as a focused comparator if evidence justifies it. Same hard gates and Free Tier-only restriction apply. |
-| ENV-03 | Isolated non-production environment | **PENDING — BLOCKING** | Confirm intended Supabase owner/account and dedicated non-production environment before provisioning. |
+| ENV-03 | Isolated non-production environment | **PENDING — BLOCKING** | User confirms they have their own Supabase account; still confirm organization/account context and dedicated non-production separation before provisioning. |
 | ENV-04 | Provider region | **PENDING — BLOCKING** | Select and record region before provisioning. |
-| ENV-05 | Environment owner/access list | **PENDING — BLOCKING** | Record owner and minimum authorized operators; use least privilege. |
+| ENV-05 | Environment owner/access list | **PENDING — BLOCKING** | User owns the Supabase account; record organization owner and minimum authorized operators before provisioning. |
 | ENV-06 | Production separation | **MANDATORY CONTROL** | No production credentials, data, users or resources. Verify separation before testing. |
 
 ## 4. Identity, OAuth and test data
@@ -59,8 +59,8 @@ Until the remaining blockers are resolved and WP-0 is explicitly authorized:
 | ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
 | ID-01 | Synthetic-only test data | **CONTROL APPROVED / NOT CREATED** | Use synthetic users and game data only. |
-| ID-02 | Facebook OAuth app ownership | **PENDING — BLOCKING FOR FACEBOOK AUTH TEST** | Confirm app owner and permission to use a non-production test app. No configuration yet. |
-| ID-03 | Google OAuth app ownership | **PENDING — BLOCKING FOR GOOGLE AUTH TEST** | Confirm app owner and permission to use a non-production test app. No configuration yet. |
+| ID-02 | Facebook OAuth app ownership | **PENDING — BLOCKING FOR FACEBOOK AUTH TEST** | User confirms access to Facebook Developer; identify exact app and verify non-production use before configuration. |
+| ID-03 | Google OAuth app ownership | **PENDING — BLOCKING FOR GOOGLE AUTH TEST** | User confirms access to Google Cloud Console; identify exact project/OAuth client and verify non-production use before configuration. |
 | ID-04 | Callback/redirect URL list | **PENDING** | Derive after environment selection; approve before configuration. |
 | ID-05 | PD-12 explicit-only linking | **MANDATORY TEST** | Prove no automatic same-email link/merge, explicit linking only, collision rejection and safe unlink. Supabase behavior is a risk to prove, not assume. |
 | ID-06 | Synthetic test identity matrix | **PARTIALLY DOCUMENTED** | Finalize Facebook/Google test identities, same-email case, collision case, third user and unauthenticated actor. |
@@ -100,11 +100,11 @@ Deferred: monetization, ads, purchases/subscriptions, virtual currency, producti
 
 | Priority | Remaining item | Required closure |
 |---|---|---|
-| P0 | Engineering Owner | Confirm who performs engineering/configuration tasks; may be the user if explicitly confirmed. |
-| P0 | Non-production environment ownership | Confirm Supabase owner/account and dedicated non-production project. |
+| P0 | Engineering Owner | **CLOSED** — user confirmed self. |
+| P0 | Non-production environment ownership | **PARTIALLY CLOSED** — own Supabase account confirmed; record organization/project context and dedicated non-production separation. |
 | P0 | Region | Select region before project creation. |
 | P0 | Free-tier billing guardrails | Verify free eligibility/limits, billing state, overage/upgrade behavior and stop thresholds. |
-| P0 | OAuth app ownership | Confirm access/permission for Facebook and Google non-production apps. |
+| P0 | OAuth app ownership | **PARTIALLY CLOSED** — access to both consoles confirmed; identify exact apps/projects and verify non-production permissions. |
 | P1 | Secret custodian | Confirm credential storage access and revocation owner/process. |
 | P1 | Evidence Owner/location/retention | Confirm owner, storage location, access and retention. |
 | P1 | Synthetic identity matrix | Finalize test actors and same-email/collision scenarios. |
@@ -126,11 +126,11 @@ Deferred: monetization, ads, purchases/subscriptions, virtual currency, producti
 - [x] CG-01–CG-06, Computer regression and evidence requirements documented.
 
 ### Pending
-- [ ] Engineering Owner.
+- [x] Engineering Owner = user (self-confirmed).
 - [ ] Non-production environment owner and project separation.
 - [ ] Region.
 - [ ] Free-tier eligibility, billing state, limits and stop guardrails.
-- [ ] Facebook/Google OAuth app ownership/permission.
+- [x] User confirms access to Facebook Developer and Google Cloud Console; exact app/project and non-production configuration remain to verify.
 - [ ] Secret custodian/revocation process.
 - [ ] Evidence Owner, location, access and retention.
 - [ ] Synthetic identity matrix.
@@ -143,14 +143,14 @@ Deferred: monetization, ads, purchases/subscriptions, virtual currency, producti
 
 **NOT YET AUTHORIZED TO START WP-0.**
 
-The user's confirmation establishes authority, POC Owner responsibility and the Free Tier-only cost constraint. It does not mean operational prerequisites are complete or automatically start WP-0.
+The user's confirmations establish authority, POC Owner and Engineering Owner responsibility, ownership of a Supabase account, access to Facebook Developer and Google Cloud Console, and the Free Tier-only cost constraint. It does not mean operational prerequisites are complete or automatically start WP-0.
 
 | Authorization field | Record |
 |---|---|
 | Project Owner / Technical Authority | User-confirmed in ChatGPT on 2026-12-07; formal project display name/title may be added |
 | POC Owner | User (self-confirmed) |
-| Engineering Owner | PENDING |
-| Evidence Owner | PENDING |
+| Engineering Owner | User (self-confirmed) |
+| Evidence Owner | PENDING — POC Owner proposed; confirmation required |
 | Initial evaluation candidate | Supabase Option A proposed; not production-selected |
 | Non-production environment / region | PENDING |
 | Cost constraint | Free Tier only; no paid resources/charges authorized |
