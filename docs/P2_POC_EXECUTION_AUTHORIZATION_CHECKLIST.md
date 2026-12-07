@@ -1,9 +1,9 @@
 # RPS ARENA — POC Execution Authorization Checklist
 
 **Document ID:** RPS-POC-AUTH-001  
-**Version:** 1.3  
+**Version:** 1.4  
 **Date:** 2026-12-08  
-**Status:** CORE OWNERSHIP, NON-PRODUCTION SUPABASE ENVIRONMENT AND FREE-TIER COST CONTROLS CONFIRMED; OPERATIONAL ITEMS PARTLY PENDING; WP-0 NOT YET AUTHORIZED  
+**Status:** CORE AND OPERATIONAL OWNERSHIP, EVIDENCE CONTROLS, NON-PRODUCTION SUPABASE ENVIRONMENT AND FREE-TIER COST CONTROLS CONFIRMED; WP-0 NOT YET AUTHORIZED  
 **Related plan:** [POC Execution Plan v1.0](P2_POC_EXECUTION_PLAN.md)  
 **Approved scope:** [POC Scope & Acceptance Plan v1.0.5](P2_POC_SCOPE_ACCEPTANCE_PLAN.md)  
 **Review disposition:** [P2-B POC Review & Approval](P2_POC_REVIEW_APPROVAL.md)
@@ -43,7 +43,7 @@ Until separately authorized:
 | AUTH-02 | Final instruction to start WP-0 | **PENDING** | Separate clear instruction required. |
 | AUTH-03 | POC Owner | **CONFIRMED — USER** | User confirmed self. |
 | AUTH-04 | Engineering Owner | **CONFIRMED — USER** | User confirmed self. |
-| AUTH-05 | Evidence Owner | **PROPOSED — USER / POC OWNER** | User is proposed to maintain evidence register and sanitization; confirmation still required. |
+| AUTH-05 | Evidence Owner | **CONFIRMED — USER / POC OWNER** | User explicitly accepted responsibility for evidence capture, sanitization and register. |
 | AUTH-06 | Operational escalation authority | **DEFINED — PROJECT OWNER** | Stop/escalate to the user as Project Owner / Technical Authority. No external escalation contact has been identified. |
 
 ## 3. Supabase candidate and environment
@@ -86,13 +86,13 @@ Use only provider-supported test identities and synthetic email addresses under 
 | ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
 | CTRL-01 | Secret storage | **CONTROL RECORDED** | Use protected local environment settings or provider secret settings; never commit secrets or include them in evidence. |
-| CTRL-02 | Secret custodian and revocation | **PROPOSED — USER / ENGINEERING OWNER** | User is proposed as sole custodian. Before credentials are created, document where secrets are stored, who can access them, and how to revoke/rotate Facebook, Google and Supabase credentials. |
+| CTRL-02 | Secret custodian and revocation | **OWNER CONFIRMED — USER; PROCEDURE TO DOCUMENT BEFORE CREDENTIAL CREATION** | User explicitly accepted responsibility as Secret Custodian. Use protected local/provider secret storage; maintain a credential inventory by secret name/location only (never secret values), restrict access to the user, and document provider-specific revoke/rotate steps before creating credentials. |
 | CTRL-03 | Cost constraint | **CONFIRMED — FREE TIER ONLY** | No paid plan, add-on, overage or paid resource authorized. If a required feature cannot be tested within free limits, STOP and request a new decision; never upgrade automatically. |
 | CTRL-04 | Free-tier billing guardrails | **CONFIRMED BY DASHBOARD** | Existing Organization displays Free Plan and Spend cap Enabled. Supplied Projects view shows included-usage meters. Continue monitoring usage; if a required capability exceeds Free limits, stop rather than upgrade. |
 | CTRL-05 | Resource inventory | **DEFINED; UPDATE BEFORE EACH AUTHORIZED PROVISIONING ACTION** | Record resource, owner, region, purpose, tier, quota guardrail, secret location reference (never secret value), and teardown action. Current known resource: Supabase project `rps-arena-dev`, Singapore, Free Plan. |
-| CTRL-06 | Teardown owner/steps | **PROPOSED — USER / POC OWNER** | User is proposed as teardown owner. Steps: stop test clients; disable OAuth test usage; revoke/rotate test credentials; export only sanitized evidence; remove POC test data/resources when approved; verify no paid resource or residual access remains. Confirm owner before execution. |
-| CTRL-07 | Evidence location | **PROPOSED** | Private local project workspace, e.g. `docs/evidence/poc/`; keep raw secrets and personal data out. Do not commit evidence unless sanitized and explicitly intended for repository history. |
-| CTRL-08 | Evidence retention/access | **PROPOSED** | Access: user/Project Owner only unless additional reviewers are approved. Proposed retention: 90 days after POC closure, then review/archive/delete. User confirmation required. |
+| CTRL-06 | Teardown owner/steps | **OWNER CONFIRMED — USER; EXECUTION REMAINS GATED** | User explicitly accepted responsibility as Teardown Owner. Steps: stop test clients; disable OAuth test usage; revoke/rotate test credentials; export only sanitized evidence; remove POC test data/resources only when authorized; verify no paid resource or residual access remains. |
+| CTRL-07 | Evidence location | **CONFIRMED — PRIVATE LOCAL PROJECT WORKSPACE** | User accepted private evidence folder `docs/evidence/poc/`. Keep raw secrets and unnecessary personal data out. Do not commit evidence unless sanitized and explicitly intended for repository history. |
+| CTRL-08 | Evidence retention/access | **CONFIRMED — 90 DAYS AFTER POC CLOSURE** | User accepted 90-day retention. Access restricted to user/Project Owner unless additional reviewers are explicitly approved. At day 90, review and then archive or delete; do not auto-delete evidence needed for unresolved audit/security findings. |
 | CTRL-09 | Execution window/escalation | **PARTIALLY DEFINED** | Execution window remains TBD. Stop immediately on any hard-gate failure, secret exposure, unexpected cost/quota risk or production-data exposure; escalate to user as Project Owner / Technical Authority. |
 
 ### Free Tier operating stop rules
@@ -112,7 +112,7 @@ Use only provider-supported test identities and synthetic email addresses under 
 | TEST-02 | CG-01 through CG-06 | **DOCUMENTED; NOT EXECUTED** | All six gates mandatory; none is claimed passed. |
 | TEST-03 | Computer Mode baseline | **PENDING — USER ACTION REQUIRED** | On the local repository, run the existing Computer Engine and AI test suites without Online changes; record command, pass/fail output, current commit SHA and date. |
 | TEST-04 | Synthetic actors/data plan | **DEFINED** | Use Section 4 identity matrix. Test account creation remains gated. |
-| TEST-05 | Evidence register | **TEMPLATE DEFINED / OWNER PROPOSED** | Use Appendix A of POC Execution Plan. Confirm Evidence Owner and location/retention in Section 5. |
+| TEST-05 | Evidence register | **OWNER AND LOCATION CONFIRMED; REGISTER TO BE MAINTAINED DURING AUTHORIZED POC** | User is Evidence Owner. Use Appendix A of POC Execution Plan and store sanitized evidence in private `docs/evidence/poc/`; retain 90 days after POC closure. |
 | TEST-06 | Stop conditions | **DOCUMENTED** | Stop on secret exposure, cross-user access, hidden-move leak, identity violation, duplicate resolution, free-tier/cost risk or production-data exposure. |
 
 ## 7. POC scope confirmation
@@ -126,10 +126,10 @@ Deferred: monetization, ads, purchases/subscriptions, virtual currency, producti
 | Priority | Remaining item | Required closure |
 |---|---|---|
 | P0 | Exact Facebook App and Google Cloud Project/OAuth Client | Identify the intended non-production apps/projects and confirm permission. No OAuth configuration yet. |
-| P1 | Evidence Owner | Confirm whether user will own evidence capture, sanitization and register. |
-| P1 | Secret custodian/revocation | Confirm user as sole custodian and document protected storage/revoke-rotate procedure before creating credentials. |
-| P1 | Evidence location/access/retention | Confirm private evidence location, authorized access and retention period. |
-| P1 | Teardown responsibility | Confirm user as teardown owner and accept the teardown steps in Section 5. |
+| P1 | Evidence Owner | **CLOSED** — user accepted Evidence Owner responsibility. |
+| P1 | Secret custodian/revocation | **OWNER CLOSED; PROCEDURE REMAINS REQUIRED BEFORE CREDENTIAL CREATION** — user accepted Secret Custodian responsibility; document protected storage and provider-specific revoke/rotate steps before creating credentials. |
+| P1 | Evidence location/access/retention | **CLOSED** — private `docs/evidence/poc/`, user-only access unless separately approved, 90 days after POC closure. |
+| P1 | Teardown responsibility | **OWNER CLOSED** — user accepted Teardown Owner responsibility; actual teardown remains subject to authorization and documented steps. |
 | P1 | Computer Mode baseline | Run existing local tests and record output plus commit SHA before Online source changes. |
 | P1 | Execution window | Set a suitable POC execution window. Escalation route is Project Owner / Technical Authority (user). |
 | P1 | WP-0 start instruction | User must separately and explicitly authorize WP-0 after reviewing the remaining items. |
@@ -154,10 +154,10 @@ Items closed by current confirmations/evidence: Engineering Owner, dedicated RPS
 
 ### Pending
 - [ ] Exact Facebook App and Google Cloud Project/OAuth Client identification and non-production permission.
-- [ ] Evidence Owner confirmation.
-- [ ] Secret custodian and revocation procedure confirmation.
-- [ ] Evidence location, access and retention confirmation.
-- [ ] Teardown owner confirmation.
+- [x] Evidence Owner = user; private `docs/evidence/poc/` accepted.
+- [x] Secret Custodian = user; revoke/rotate procedure must be documented before credentials are created.
+- [x] Evidence access restricted to user unless approved; retention = 90 days after POC closure.
+- [x] Teardown Owner = user; cleanup execution remains gated.
 - [ ] Computer Mode baseline captured locally.
 - [ ] POC execution window.
 - [ ] Final explicit instruction to start WP-0.
@@ -166,16 +166,16 @@ Items closed by current confirmations/evidence: Engineering Owner, dedicated RPS
 
 **NOT YET AUTHORIZED TO START WP-0.**
 
-The confirmations establish authority, POC Owner and Engineering Owner responsibility, a dedicated RPS ARENA non-production Supabase project, region, Free Plan/Spend cap controls, OAuth console access and the Free Tier-only cost constraint. They do not mean OAuth, database, SDK or external POC testing is authorized.
+The confirmations establish authority, POC Owner and Engineering Owner responsibility, a dedicated RPS ARENA non-production Supabase project, region, Free Plan/Spend cap controls, OAuth console access, Evidence Owner, Secret Custodian and Teardown Owner responsibilities, private evidence storage and 90-day retention, and the Free Tier-only cost constraint. They do not mean OAuth, database, SDK or external POC testing is authorized.
 
 | Authorization field | Record |
 |---|---|
 | Project Owner / Technical Authority | User-confirmed |
 | POC Owner | User |
 | Engineering Owner | User |
-| Evidence Owner | Proposed: user; confirmation pending |
-| Secret custodian | Proposed: user; confirmation pending |
-| Teardown Owner | Proposed: user; confirmation pending |
+| Evidence Owner | User (confirmed); private `docs/evidence/poc/`; 90-day retention |
+| Secret custodian | User (confirmed); procedure required before credential creation |
+| Teardown Owner | User (confirmed); teardown execution remains gated |
 | Supabase project | `rps-arena-dev` |
 | Environment / region | Non-production POC / Singapore (`ap-southeast-1`) |
 | Organization plan / cost control | Free Plan / Spend cap Enabled |
