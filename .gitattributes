@@ -6,3 +6,6 @@ docs/design/approved/A-02-to-A-05-revision/**/*.svg -text
 docs/design/drafts/A-02-to-A-05-revision/**/*.svg -text
 docs/design/approved/RPS-011-gestures/*.svg -text
 docs/design/drafts/RPS-011-gestures/*.svg -text
+public/images/landing/*.svg -text
+src/app/fonts/OFL.txt -text
+docs/design/approved/A-02-to-A-09/**/*.svg -text
