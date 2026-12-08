@@ -22,6 +22,7 @@ Before every task:
 1. Read `docs/README.md` and `docs/AI_WORKING_RULES.md`.
 2. Read the relevant approved product/domain documents.
 3. Inspect current source and tests; documentation alone does not prove implementation.
+4. Select project documents through the index in `docs/README.md`. Current specifications and decision records are in `docs/implementation/active/` and `docs/decisions/active/`; `archive/` folders are historical only. Specification or artwork approval and Git commit authorization do not grant G-4 implementation authorization.
 
 The PO-approved product baseline is summarized in `docs/PROJECT_OVERVIEW.md` and `docs/PRODUCT_DECISION_REGISTER.md`. Current code facts are summarized in `docs/CODEBASE_GUIDE.md`. Architecture gates and interim hosting direction are in `docs/ARCHITECTURE_STATUS.md`.
 

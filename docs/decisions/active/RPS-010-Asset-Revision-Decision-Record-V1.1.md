@@ -4,11 +4,11 @@
 |---|---|
 | Document ID | RPS-010-DR-01 |
 | Version | V1.1 |
-| Status | **PO APPROVED decisions P-1 – P-11 and P-12 – P-15. Revised A-02 – A-05 artwork PO APPROVED. G-2 Met.** G-4 (source implementation) is **NOT granted**. C4 commit is **NOT authorized**. |
-| Supersedes | [V1.0](RPS-010-Asset-Revision-Decision-Record-V1.0.md), retained unchanged as the historical record |
+| Status | **PO APPROVED decisions P-1 – P-11 and P-12 – P-15. Revised A-02 – A-05 artwork PO APPROVED. G-2 Met.** G-4 (source implementation) is **NOT granted**. C4 commit completed (`deacd8b`). |
+| Supersedes | [V1.0](../archive/RPS-010/RPS-010-Asset-Revision-Decision-Record-V1.0.md), retained unchanged as the historical record |
 | Approval dates | P-1 – P-11: 2026-12-08. Revised artwork and P-12 – P-15: 2026-12-08 |
 | Phase | Phase 1 — Computer Mode |
-| Governing specification | [RPS-010 V1.0](RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) (PO APPROVED) |
+| Governing specification | [RPS-010 V1.0](../../implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) (PO APPROVED) |
 | Source of decisions | P-1 – P-11: RPS-010 Checkpoint 0.5 report, §11 (see V1.0). Artwork approval and P-12 – P-15: PO review of the Checkpoint 0.8 artwork revision and the Development Ready assessment, 2026-12-08 (delivered in the working session; not stored in the repository) |
 | Repository basis | Branch `docs/rps-010-specification` @ `e65f1f4` |
 
@@ -25,7 +25,7 @@ V1.1 does **not** change any V1.0 specification functional, UX, accessibility, r
 
 ## 2. Decisions P-1 – P-11 (unchanged)
 
-See [V1.0 §3](RPS-010-Asset-Revision-Decision-Record-V1.0.md). In summary: P-1 mirror A-04 to face the centre; P-2 keep the white diamond wristband marks; P-3 keep forearm design, adjusting only size and placement; P-4 / P-5 Bangers text in A-02 and A-05 converted to outlined paths, A-06 "?" stays an icon glyph; P-6 exclude the 14 byte-identical draft SVGs and commit the concept reference; P-7 feature branch only after C4; P-8 artwork revision separately authorized; P-9 / P-10 A-01 unchanged with C2PA metadata preserved; P-11 do not push or merge the docs branch.
+See [V1.0 §3](../archive/RPS-010/RPS-010-Asset-Revision-Decision-Record-V1.0.md). In summary: P-1 mirror A-04 to face the centre; P-2 keep the white diamond wristband marks; P-3 keep forearm design, adjusting only size and placement; P-4 / P-5 Bangers text in A-02 and A-05 converted to outlined paths, A-06 "?" stays an icon glyph; P-6 exclude the 14 byte-identical draft SVGs and commit the concept reference; P-7 feature branch only after C4; P-8 artwork revision separately authorized; P-9 / P-10 A-01 unchanged with C2PA metadata preserved; P-11 do not push or merge the docs branch.
 
 ## 3. Approved refinements beyond the V1.0 §4 constraints (PO APPROVED, 2026-12-08)
 
@@ -36,7 +36,7 @@ V1.0 §4 listed elements that "must remain unchanged". The PO approved the follo
 | R-A02 | A-02 Logo | ROCK / PAPER / SCISSORS lettering enlarged ×1.17 (font sizes 70 / 70 / 64 → 81.9 / 81.9 / 75.1; size ratio kept), lines re-spaced to a 4-unit gap between text outlines, block raised 12 units, each line centred on its ink width; ≥ 22 units clearance from the white-plate outline centre-line (achieved minimum 22.5). | "Required changes" for A-02 extended beyond text conversion to lettering size and spacing. Crown, burst, white plate, word order and stacking, word colours, outlines and shadow style remain unchanged. |
 | R-A05 | A-05 Brand badge | Frame reshaped from the 476 × 310 rounded rectangle to a 550 × 120 horizontal pill (`rx` 60), same layer structure and styling (navy plate `#071d50`, `#111` stroke 18, gold inner border inset 12, stroke 14, approved shadow filter and gradients). Crown is the approved path translated (−40, −2) to overlap the pill's top-left end. Star is the approved path scaled 0.6 and placed inside the pill right of the lettering, stroke compensated so the rendered outline stays 7. "RPS ARENA" stays Bangers size 70, outlined. | "Navy plate, gold border, crown, star" — plate/border **shape**, crown **position** and star **scale and position** changed. Colours, outline style and drawn paths of crown and star remain as approved. |
 
-Technical details of both refinements are in the [Checkpoint 0.8 README](../design/drafts/A-02-to-A-05-revision/README.md).
+Technical details of both refinements are in the [Checkpoint 0.8 README](../../design/drafts/A-02-to-A-05-revision/README.md).
 
 ## 4. Further decisions (PO APPROVED, 2026-12-08)
 
@@ -65,7 +65,8 @@ Hashes apply to the exact file bytes at approval. Verified line endings (no file
 
 Notes:
 - The A-02 desktop and mobile variants share identical lettering and the same intrinsic size (479 × 470, height-bound when contain-fitted into the §13.1 derived sizes); they differ only in the line-2 comment.
-- The approved A-01 – A-09 basis, font and concept reference in [V1.0 §6](RPS-010-Asset-Revision-Decision-Record-V1.0.md) are unchanged (re-verified 2026-12-08, all 19 hashes match). The original A-02 – A-05 files in `docs/design/approved/A-02-to-A-09/` remain as the approved basis and are not deleted.
+- The approved A-01 – A-09 basis, font and concept reference in [V1.0 §6](../archive/RPS-010/RPS-010-Asset-Revision-Decision-Record-V1.0.md) are unchanged (re-verified 2026-12-08, all 19 hashes match). The original A-02 – A-05 files in `docs/design/approved/A-02-to-A-09/` remain as the approved basis and are not deleted.
+- Correction to V1.0 §6 line-ending note (verified 2026-12-08): the 14 A-02 – A-09 basis SVGs are LF; their recorded hashes match the LF content stored in Git and do not match a CRLF Windows checkout. `OFL.txt` is CRLF and its hash applies to a Windows checkout as stated.
 
 ## 6. Gate status
 
@@ -84,8 +85,8 @@ Notes:
 | — | Concept reference PNG (P-6) | Committed (`60fb34d`) |
 | C2 | Bangers font and OFL licence | Committed (`6534441`) |
 | C3 | Decision record V1.0 and §14.1 status correction | Committed (`e65f1f4`) |
-| C4 | Approved revised A-02 – A-05 (7 SVGs in `docs/design/approved/A-02-to-A-05-revision/` and their draft originals), Checkpoint 0.8 README, this record, §14.1 G-2 update. Preview PNGs excluded (P-14). | Artwork **PO APPROVED**; commit **NOT authorized** — requires explicit authorization |
-| C5 | Approved RPS-011 gesture artwork and RPS-011-DR-01 (P-15). Preview PNGs excluded. | Artwork **PO APPROVED**; commit **NOT authorized** — requires explicit authorization |
+| C4 | Approved revised A-02 – A-05 (7 SVGs in `docs/design/approved/A-02-to-A-05-revision/` and their draft originals), Checkpoint 0.8 README, this record, §14.1 G-2 update. Preview PNGs excluded (P-14). | Artwork **PO APPROVED**; committed (`deacd8b`, PO-authorized). The commit also included `.gitattributes` and RPS-011-DR-01 |
+| C5 | Approved RPS-011 gesture artwork and RPS-011-DR-01 (P-15). Preview PNGs excluded. | Artwork **PO APPROVED**; committed (`7e0f1bc`, PO-authorized): RPS-011 README and 8 SVGs. RPS-011-DR-01 was committed in C4 |
 | Branch | `feat/rps-010-landing-v3` created from the docs branch tip after C4 | **NOT authorized** (P-7, P-11) |
 
 The 14 byte-identical SVGs under `docs/design/drafts/A-02-to-A-09/` remain excluded and untracked (P-6).
@@ -93,7 +94,7 @@ The 14 byte-identical SVGs under `docs/design/drafts/A-02-to-A-09/` remain exclu
 ## 8. Authorization status
 
 - Revised A-02 – A-05 artwork: **PO APPROVED.** Integration into `public/` or application source: **NOT authorized.**
-- C4 and C5 commits: **NOT authorized** — each requires explicit authorization.
+- C4 and C5 commits: completed (`deacd8b`, `7e0f1bc`) under separate PO authorizations. Commit authorization does not grant G-4.
 - Feature branch `feat/rps-010-landing-v3`: **NOT created.**
 - Push or merge of `docs/rps-010-specification`: **NOT authorized** (P-11).
 - Source implementation IMP-01 – IMP-07: **NOT authorized. G-4 is NOT granted.**
@@ -104,5 +105,6 @@ The 14 byte-identical SVGs under `docs/design/drafts/A-02-to-A-09/` remain exclu
 |---|---|
 | V1.0 | P-1 – P-11 recorded; approved basis hashes; G-1 / G-3 Met; G-2 Pending |
 | V1.1 | Revised A-02 – A-05 PO APPROVED with hashes (§5); refinements R-A02 and R-A05 recorded (§3); P-12 – P-15 (§4); G-2 Met (§6); C4/C5 sequencing (§7). P-1 – P-11 unchanged. |
+| V1.1 (status correction, 2026-12-08) | C4 / C5 commit status only (header, §7, §8): "NOT authorized" corrected to completed (`deacd8b`, `7e0f1bc`). No decision, hash, gate or G-4 status changed. |
 
 **END — RPS-010-DR-01 V1.1.**

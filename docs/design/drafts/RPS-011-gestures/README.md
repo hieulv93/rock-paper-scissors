@@ -4,7 +4,7 @@
 |---|---|
 | Status | **PO APPROVED (2026-12-08) for future integration. NOT integrated. NOT for integration into `public/` or application source until G-4 is granted.** |
 | Date | Drafted 2026-12-08; approved 2026-12-08 |
-| Authority | PO authorization for RPS-011 Step 2 (artwork drafts and previews only); approval and decisions D-8, D-9 in [RPS-011-DR-01](../../../implementation/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md). Implementation (G-4 / RPS-011) is **not** authorized. |
+| Authority | PO authorization for RPS-011 Step 2 (artwork drafts and previews only); approval and decisions D-8, D-9 in [RPS-011-DR-01](../../../decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md). Implementation (G-4 / RPS-011) is **not** authorized. |
 | Visual authority | Approved A-03 (Player Scissors) and A-04 (Computer Rock) in `docs/design/approved/A-02-to-A-09/` — unchanged |
 | Approved copies | `docs/design/approved/RPS-011-gestures/` — byte-identical to the files in this folder; SHA-256 in RPS-011-DR-01 §5 |
 

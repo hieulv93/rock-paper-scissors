@@ -4,7 +4,7 @@
 |---|---|
 | Status | **PO APPROVED (2026-12-08). Not for integration into `public/` or application source until G-4 is granted.** |
 | Date | Drafted 2026-12-08; approved 2026-12-08 |
-| Authority | PO authorization for Checkpoint 0.8 (artwork revision only); decisions P-1 – P-15 and refinements R-A02, R-A05 in [RPS-010-DR-01 V1.1](../../../implementation/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
+| Authority | PO authorization for Checkpoint 0.8 (artwork revision only); decisions P-1 – P-15 and refinements R-A02, R-A05 in [RPS-010-DR-01 V1.1](../../../decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
 | Basis | Approved files in `docs/design/approved/A-02-to-A-09/` (unchanged; SHA-256 as recorded in RPS-010-DR-01 V1.0 §6) |
 | Approved copies | `docs/design/approved/A-02-to-A-05-revision/` — byte-identical to the files in this folder; SHA-256 in RPS-010-DR-01 V1.1 §5 |
 | G-2 / G-4 | G-2 **Met**. G-4 **NOT granted**. |

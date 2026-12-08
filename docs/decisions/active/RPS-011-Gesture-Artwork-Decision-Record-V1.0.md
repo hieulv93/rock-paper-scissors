@@ -4,7 +4,7 @@
 |---|---|
 | Document ID | RPS-011-DR-01 |
 | Version | V1.0 |
-| Status | **PO APPROVED — gesture artwork and decisions D-8, D-9.** Artwork approved for future integration only. G-4 (source implementation) is **NOT granted**. C5 commit is **NOT authorized**. |
+| Status | **PO APPROVED — gesture artwork and decisions D-8, D-9.** Artwork approved for future integration only. G-4 (source implementation) is **NOT granted**. C5 commit completed (`7e0f1bc`). |
 | Approval date | 2026-12-08 |
 | Phase | Phase 1 — Computer Mode |
 | Source of decisions | PO review of RPS-011 Step 2 gesture drafts and the Development Ready assessment, 2026-12-08 (delivered in the working session; not stored in the repository) |
@@ -16,7 +16,7 @@
 
 This record captures the PO approval of the four new gameplay gesture SVGs and the PO decisions on gameplay reveal presentation. It is **not** an implementation specification.
 
-RPS-011 affects the **Gameplay** screen. The [RPS-010 V1.0 specification](RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) §1 sets the Gameplay change to **None**, so RPS-010 is not the implementation authority for RPS-011. Current source (`src/`, 2026-12-08) contains no reveal timer, countdown or reduced-motion handling, so D-8 and D-9 describe **new** presentation behaviour. A separate PO-approved RPS-011 implementation specification is required before G-4 can be granted for RPS-011.
+RPS-011 affects the **Gameplay** screen. The [RPS-010 V1.0 specification](../../implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) §1 sets the Gameplay change to **None**, so RPS-010 is not the implementation authority for RPS-011. Current source (`src/`, 2026-12-08) contains no reveal timer, countdown or reduced-motion handling, so D-8 and D-9 describe **new** presentation behaviour. A separate PO-approved RPS-011 implementation specification is required before G-4 can be granted for RPS-011.
 
 ## 2. Approved gesture set
 
@@ -25,7 +25,7 @@ RPS-011 affects the **Gameplay** screen. The [RPS-010 V1.0 specification](RPS-01
 | Player (blue) | `player-rock-blue.svg` (**new, approved**) | `player-paper-blue.svg` (**new, approved**) | Approved A-03 |
 | Computer (red) | Approved A-04, mirrored to face the centre (P-1, `matrix(-1 0 0 1 512 0)`) | `computer-paper-red.svg` (**new, approved**) | `computer-scissors-red.svg` (**new, approved**, with eyebrow revision) |
 
-Construction of each new file (verbatim reuse of approved A-03 / A-04 elements, shared 512 × 512 frame per side, Paper outline method, palette) is documented in the [RPS-011 README](../design/drafts/RPS-011-gestures/README.md).
+Construction of each new file (verbatim reuse of approved A-03 / A-04 elements, shared 512 × 512 frame per side, Paper outline method, palette) is documented in the [RPS-011 README](../../design/drafts/RPS-011-gestures/README.md).
 
 ## 3. Decisions (PO APPROVED, 2026-12-08)
 
@@ -46,7 +46,7 @@ D-8 and D-9 are the only RPS-011 presentation decisions recorded in this reposit
 
 ### 3.1 Domain boundary
 
-D-8 and D-9 are presentation-only. They do not change the frozen [S1.1 Game Domain Specification V1.0.1](../specifications/S1.1-Game-Domain-Specification-V1.0.1.md): the AI selects the Computer move and the Game Engine remains the sole authority for result, score and match state. Win / Lose / Draw labels in the previews are annotations only.
+D-8 and D-9 are presentation-only. They do not change the frozen [S1.1 Game Domain Specification V1.0.1](../../specifications/S1.1-Game-Domain-Specification-V1.0.1.md): the AI selects the Computer move and the Game Engine remains the sole authority for result, score and match state. Win / Lose / Draw labels in the previews are annotations only.
 
 ## 4. Points for the RPS-011 implementation specification (OPEN — not decided here)
 
@@ -73,9 +73,16 @@ Hashes apply to the exact file bytes at approval. Verified line endings: all fou
 ## 6. Authorization status
 
 - RPS-011 gesture artwork: **PO APPROVED** for future integration. Integration into `public/` or application source: **NOT authorized.**
-- C5 commit: **NOT authorized** — requires explicit authorization, after C4.
+- C5 commit: completed (`7e0f1bc`), after C4 (`deacd8b`). Commit authorization does not grant G-4 or source integration.
 - RPS-011 implementation specification: **not yet written**; required before G-4 for RPS-011.
 - Source implementation: **NOT authorized. G-4 is NOT granted.**
 - Sound effects: **postponed.**
+
+## 7. Change log
+
+| Version | Change |
+|---|---|
+| V1.0 | Gesture artwork and D-8, D-9 PO APPROVED; artwork hashes (§5); authorization status (§6) |
+| V1.0 (status correction, 2026-12-08) | C5 documentation/artwork commit completed: `7e0f1bc`. Records Git commit history only. Does **not** grant G-4 implementation authorization or authorize source integration. No decision, hash or authorization status changed. |
 
 **END — RPS-011-DR-01 V1.0.**
