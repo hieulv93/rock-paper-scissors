@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- RPS-011 Step 2 DRAFT (not approved; not for integration). Computer Scissors (red): A-03 scissors outline, A-04 forearm, wristband, diamond and face (verbatim; face translated); mirrored to face centre. -->
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" transform="matrix(-1 0 0 1 512 0)" stroke="#111" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M35 352 L140 300 195 398 85 470 Q45 455 35 420Z" fill="url(#skin)" stroke-width="16"/>
+ <path d="M115 300 Q65 265 90 190 Q108 135 158 151 L238 225 328 85 Q352 50 382 69 Q409 89 389 119 L324 230 420 190 Q458 180 470 215 Q482 249 444 268 L329 316 428 317 Q468 320 462 358 Q456 391 415 388 L295 378 Q252 430 185 402Z" fill="url(#skin)" stroke-width="17"/>
+ <path d="M104 316 Q142 348 198 350 L281 351 292 419 Q213 462 143 411Z" fill="url(#red)" stroke-width="16"/>
+ <path d="M175 373 l20 -26 22 26 -22 27Z" fill="#fff" stroke-width="8"/>
+ <g data-part="face" transform="translate(-10 -15)">
+  <path d="M180 218 L220 247 M295 217 L332 188" fill="none" stroke-width="17"/>
+  <ellipse cx="218" cy="264" rx="12" ry="20" fill="#111" stroke="none"/>
+  <ellipse cx="315" cy="252" rx="12" ry="20" fill="#111" stroke="none"/>
+  <path d="M235 291 Q280 337 326 291 Q316 355 274 352 Q245 344 235 291Z" fill="#ed2635" stroke-width="12"/>
+  <ellipse cx="147" cy="292" rx="18" ry="10" fill="#ff7b80" stroke="none"/>
+ </g>
+</g></svg>
