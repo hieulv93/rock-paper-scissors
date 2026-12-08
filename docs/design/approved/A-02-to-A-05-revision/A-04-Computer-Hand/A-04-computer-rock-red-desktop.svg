@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="363" height="340" viewBox="78 102 418 391">
+<!-- RPS-010 Checkpoint 0.8 DRAFT (not approved). Computer fist: approved A-04 mirrored to face centre (P-1); drawing otherwise verbatim; size/placement framing only (P-2, P-3). Variant: desktop. -->
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" transform="matrix(-1 0 0 1 512 0)" stroke="#111" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M35 352 L140 300 195 398 85 470 Q45 455 35 420Z" fill="url(#skin)" stroke-width="16"/>
+ <path d="M118 314 Q75 280 92 228 Q105 185 145 180 Q145 117 204 116 Q253 115 266 163 Q319 132 352 171 Q385 208 360 248 Q415 260 415 310 Q412 359 360 373 L270 402 Q195 427 145 388Z" fill="url(#skin)" stroke-width="17"/>
+ <path d="M104 316 Q142 348 198 350 L281 351 292 419 Q213 462 143 411Z" fill="url(#red)" stroke-width="16"/>
+ <path d="M175 373 l20 -26 22 26 -22 27Z" fill="#fff" stroke-width="8"/>
+ <path d="M180 218 L220 247 M283 217 L320 188" fill="none" stroke-width="17"/>
+ <ellipse cx="218" cy="264" rx="12" ry="20" fill="#111" stroke="none"/>
+ <ellipse cx="315" cy="252" rx="12" ry="20" fill="#111" stroke="none"/>
+ <path d="M235 291 Q280 337 326 291 Q316 355 274 352 Q245 344 235 291Z" fill="#ed2635" stroke-width="12"/>
+ <ellipse cx="147" cy="292" rx="18" ry="10" fill="#ff7b80" stroke="none"/>
+</g></svg>
