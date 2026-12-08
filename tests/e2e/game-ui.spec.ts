@@ -1,7 +1,10 @@
 
 import { expect, test } from "@playwright/test";
+import { finishRoundPresentation, installPresentationClock } from "./presentation-helpers";
 
 test("configures and plays a match with accessible controls", async ({ page }) => {
+  // RPS-011: the round result follows a 3.7 s presentation, stepped with page.clock.
+  await installPresentationClock(page);
   await page.goto("/");
 
   // RPS-010: the app opens on Landing; setup controls live in the Game Options view.
@@ -36,6 +39,7 @@ test("configures and plays a match with accessible controls", async ({ page }) =
   ).toBeVisible();
 
   await page.getByRole("button", { name: /play rock/i }).click();
+  await finishRoundPresentation(page);
 
   await expect(
     page.getByRole("button", { name: /back to home/i })

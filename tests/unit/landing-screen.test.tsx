@@ -5,12 +5,15 @@ import * as gameControllerModule from "@/features/game/controllers/use-game-cont
 import type { ControllerPhase, GameSetup } from "@/features/game/controllers/use-game-controller";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { GameScreen } from "@/features/game/components/game-screen";
+import { finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
 type GameHook = ReturnType<typeof gameControllerModule.useGameController>;
 
 // Vitest globals are off, so Testing Library does not auto-clean between tests.
 afterEach(() => {
   cleanup();
+  // RPS-011: tests that assert a round result advance fake time past the presentation.
+  restorePresentationTimers();
   vi.restoreAllMocks();
 });
 
@@ -322,12 +325,13 @@ describe("RPS-010 Game Options", () => {
 
 describe("RPS-010 Back to Home", () => {
   it("AC-15: the result screen returns to Landing, not Game Options", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.click(gameOptions());
     await user.click(screen.getByRole("button", { name: /start game/i }));
     await user.click(screen.getByRole("button", { name: /play rock/i }));
+    finishRoundPresentation();
 
     expect(screen.queryByRole("button", { name: /return to setup/i })).toBeNull();
     await user.click(screen.getByRole("button", { name: /back to home/i }));
@@ -471,7 +475,7 @@ describe("RPS-010 Help dialog", () => {
 
 describe("RPS-010 keyboard paths (AC-10)", () => {
   it("Landing → PLAY NOW → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -482,11 +486,12 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const rock = screen.getByRole("button", { name: /play rock/i });
     rock.focus();
     await user.keyboard("{Enter}");
+    finishRoundPresentation();
     expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
   });
 
   it("Landing → GAME OPTIONS → Start game → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -502,6 +507,7 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const paper = screen.getByRole("button", { name: /play paper/i });
     paper.focus();
     await user.keyboard("{Enter}");
+    finishRoundPresentation();
     expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
   });
 

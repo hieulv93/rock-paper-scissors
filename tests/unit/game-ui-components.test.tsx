@@ -6,14 +6,17 @@ import * as gameControllerModule from "@/features/game/controllers/use-game-cont
 import type { ControllerPhase } from "@/features/game/controllers/use-game-controller";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameScreen } from "@/features/game/components/game-screen";
+import { finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
 afterEach(() => {
+  restorePresentationTimers();
   vi.restoreAllMocks();
 });
 
 describe("Game Screen", () => {
   it("provides accessible setup controls and starts a keyboard-playable match", async () => {
-    const user = userEvent.setup();
+    // RPS-011: the round result is shown after the presentation, so its time is advanced with fake timers.
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     // RPS-010: the app opens on Landing; setup controls live in the Game Options view.
@@ -28,6 +31,7 @@ describe("Game Screen", () => {
     const rock = screen.getByRole("button", { name: /play rock/i });
     rock.focus();
     await user.keyboard("{Enter}");
+    finishRoundPresentation();
     expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
     expect(screen.queryByRole("button", { name: /play paper/i })).toBeNull();
   });

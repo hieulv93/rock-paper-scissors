@@ -11,6 +11,7 @@ import {
   right,
   scrollMetrics,
 } from "./landing-helpers";
+import { finishRoundPresentation, installPresentationClock } from "./presentation-helpers";
 
 // RPS-010 Landing V3 under the existing Playwright projects: desktop 1280 × 720 and mobile 390 × 844.
 
@@ -84,6 +85,8 @@ test.describe("RPS-010 Landing", () => {
   });
 
   test("AX-05 / AC-10: keyboard order Help → PLAY NOW → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
+    // RPS-011: the round result follows a 3.7 s presentation, stepped with page.clock.
+    await installPresentationClock(page);
     await openLanding(page);
     await expect(page.locator(":focus")).toHaveCount(0);
 
@@ -102,10 +105,12 @@ test.describe("RPS-010 Landing", () => {
     await expect(rock).toBeVisible();
     await rock.focus();
     await page.keyboard.press("Enter");
+    await finishRoundPresentation(page);
     await expect(page.getByRole("status")).toContainText(/round|match/i);
   });
 
   test("AC-10: keyboard path Landing → GAME OPTIONS → Start game → play a move", async ({ page }) => {
+    await installPresentationClock(page);
     await openLanding(page);
     await landing.gameOptions(page).focus();
     await page.keyboard.press("Enter");
@@ -118,6 +123,7 @@ test.describe("RPS-010 Landing", () => {
     await expect(paper).toBeVisible();
     await paper.focus();
     await page.keyboard.press("Enter");
+    await finishRoundPresentation(page);
     await expect(page.getByRole("status")).toContainText(/round|match/i);
   });
 

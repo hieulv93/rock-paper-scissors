@@ -36,14 +36,15 @@ Folder conventions: `implementation/active/` current implementation specificatio
 |---|---|---|---|
 | RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implementation NOT authorized (G-4 pending) | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
 | RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 NOT granted | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
-| RPS-011-DR-01 V1.0 | RPS-011 gesture artwork approval, D-8, D-9, artwork hashes | PO APPROVED; G-4 NOT granted | [decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md](decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md) |
+| RPS-011-DR-01 V1.0 | RPS-011 gesture artwork approval, D-8, D-9, artwork hashes | PO APPROVED; G-4 granted; implementation completed; PO accepted | [decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md](decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md) |
+| RPS-011-SPEC V1.0 | Gameplay Animation implementation specification (PO approval record §18) | APPROVED – Implementation Baseline; G-1 Met; G-4 granted; implementation completed; PO accepted | [implementation/active/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md](implementation/active/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md) |
 
 Approved artwork is in `design/approved/`. Artwork revision notes are in `design/drafts/A-02-to-A-05-revision/README.md` and `design/drafts/RPS-011-gestures/README.md`.
 
 ### Draft Documents
 | Document | Status | Path |
 |---|---|---|
-| RPS-011 Gameplay Animation Implementation Specification V1.0 | **DRAFT – Pending PO approval** (G-1 pending; G-4 NOT granted). Not a current reference until approved. | [implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md](implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md) |
+| — | No draft specifications at present. (RPS-011 V1.0 moved to Current Authoritative Documents on PO approval, 2026-12-08.) | — |
 
 ### Archived Documents
 | Document | Replaced by | Path |

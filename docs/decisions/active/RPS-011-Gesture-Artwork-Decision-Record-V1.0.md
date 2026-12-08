@@ -4,7 +4,7 @@
 |---|---|
 | Document ID | RPS-011-DR-01 |
 | Version | V1.0 |
-| Status | **PO APPROVED — gesture artwork and decisions D-8, D-9.** Artwork approved for future integration only. G-4 (source implementation) is **NOT granted**. C5 commit completed (`7e0f1bc`). |
+| Status | **PO APPROVED — gesture artwork and decisions D-8, D-9.** Artwork integrated under RPS-011: G-4 (source implementation) **GRANTED**; implementation **COMPLETED**; PO acceptance **ACCEPTED** (2026-12-08). C5 commit completed (`7e0f1bc`). |
 | Approval date | 2026-12-08 |
 | Phase | Phase 1 — Computer Mode |
 | Source of decisions | PO review of RPS-011 Step 2 gesture drafts and the Development Ready assessment, 2026-12-08 (delivered in the working session; not stored in the repository) |
@@ -72,10 +72,10 @@ Hashes apply to the exact file bytes at approval. Verified line endings: all fou
 
 ## 6. Authorization status
 
-- RPS-011 gesture artwork: **PO APPROVED** for future integration. Integration into `public/` or application source: **NOT authorized.**
+- RPS-011 gesture artwork: **PO APPROVED**. Integration into `public/` and application source: **authorized (G-4) and completed** — byte-identical copies in `public/images/rps-011/`, hashes unchanged (§5).
 - C5 commit: completed (`7e0f1bc`), after C4 (`deacd8b`). Commit authorization does not grant G-4 or source integration.
-- RPS-011 implementation specification: drafted as [RPS-011 V1.0](../../implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md), **pending PO approval**; PO approval is required before G-4 for RPS-011.
-- Source implementation: **NOT authorized. G-4 is NOT granted.**
+- RPS-011 implementation specification: [RPS-011 V1.0](../../implementation/active/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md), **PO APPROVED – Implementation Baseline** (G-1 Met, 2026-12-08). Specification approval does not grant G-4.
+- Source implementation: **G-4 GRANTED; implementation COMPLETED; PO acceptance ACCEPTED** (2026-12-08).
 - Sound effects: **postponed.**
 
 ## 7. Change log
@@ -85,5 +85,7 @@ Hashes apply to the exact file bytes at approval. Verified line endings: all fou
 | V1.0 | Gesture artwork and D-8, D-9 PO APPROVED; artwork hashes (§5); authorization status (§6) |
 | V1.0 (status correction, 2026-12-08) | C5 documentation/artwork commit completed: `7e0f1bc`. Records Git commit history only. Does **not** grant G-4 implementation authorization or authorize source integration. No decision, hash or authorization status changed. |
 | V1.0 (status correction, 2026-12-08) | §6: implementation specification status updated from "not yet written" to drafted, pending PO approval. No decision or authorization status changed. |
+| V1.0 (status correction, 2026-12-08) | §6: specification link updated to `implementation/active/` and status to PO APPROVED – Implementation Baseline (G-1 Met). No artwork decision, hash or G-4 status changed. |
+| V1.0 (status correction, 2026-12-08) | Header and §6: authorization status updated after RPS-011 implementation and PO acceptance — G-4 GRANTED, integration into `public/` authorized and completed, implementation COMPLETED, PO acceptance ACCEPTED. No artwork decision, approved decision text or hash changed. |
 
 **END — RPS-011-DR-01 V1.0.**

@@ -449,3 +449,169 @@ body {
   .landing-play,
   .landing-options { transition: none; }
 }
+
+/* ------------------------------------------------------------------------
+   RPS-011 Gameplay Animation (presentation only).
+   Timeline (§3): Ready 0 – 0.5 s, Rhythm 0.5 – 3.0 s (three 833 ms beats),
+   Reveal at 3.0 s, battle effect 700 ms (§18 A-1). The timeline itself is
+   driven by use-round-presentation; CSS only decorates each stage.
+   Movement is applied only through `motion-safe:` (§9). `motion-reduce:`
+   keeps a short fade for the battle effect; the unknown-preference
+   fallback is static.
+   ------------------------------------------------------------------------ */
+@theme {
+  --animate-rps-hand-ready: rps-hand-ready 500ms ease-out both;
+  --animate-rps-hand-pump: rps-hand-pump 833.333ms ease-in-out 3;
+  --animate-rps-hand-reveal: rps-hand-reveal 300ms ease-out both;
+  --animate-rps-flash: rps-flash 600ms ease-out both;
+  --animate-rps-beat: rps-beat 300ms ease-out both;
+  --animate-rps-effect-burst: rps-effect-burst 700ms ease-out both;
+  --animate-rps-effect-fade: rps-effect-fade 700ms linear both;
+
+  @keyframes rps-hand-ready {
+    from { transform: translateY(14%) scale(0.9); opacity: 0.4; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-hand-pump {
+    0%, 100% { transform: none; }
+    45% { transform: translateY(-16%) rotate(var(--rps-tilt)); }
+  }
+  @keyframes rps-hand-reveal {
+    from { transform: scale(0.82); }
+    60% { transform: scale(1.08); }
+    to { transform: none; }
+  }
+  @keyframes rps-flash {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-beat {
+    from { transform: scale(1.6); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-effect-burst {
+    0% { transform: scale(0.3); opacity: 0; }
+    25% { transform: scale(1.15); opacity: 1; }
+    75% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.1); opacity: 0; }
+  }
+  @keyframes rps-effect-fade {
+    0% { opacity: 0; }
+    25%, 75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+.battle-hand {
+  --rps-tilt: -10deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-block: 0.25rem;
+  transform-origin: 50% 80%;
+}
+.battle-hand--computer { --rps-tilt: 10deg; }
+@media (min-width: 640px) {
+  .battle-hand { width: 8rem; height: 8rem; }
+}
+.battle-hand__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.battle-hand__img[hidden] { display: none; }
+
+/* AC-06: the final Rock is distinguished from the preparatory fist by a gold
+   halo. The halo is static (always visible) and only bursts under motion-safe.
+   It stays inside the hand box (inset 4% + 2px ring), also during the hand's
+   1.08 reveal pop, so it never covers the caption or the move label. */
+.battle-hand__flash {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  border: 4px solid #ffc400;
+  background: radial-gradient(circle, rgb(255 247 90 / 0.95) 0%, rgb(255 196 0 / 0.55) 45%, rgb(255 196 0 / 0) 70%);
+  box-shadow: 0 0 0 2px #111;
+}
+
+.battle-center {
+  display: grid;
+  place-items: center;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+}
+@media (min-width: 640px) {
+  .battle-center { min-width: 6rem; }
+}
+
+.battle-countdown {
+  display: grid;
+  place-items: center;
+  min-width: 3rem;
+  height: 3rem;
+  padding-inline: 0.5rem;
+  border: 3px solid #0f172a;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.battle-effect {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+@media (min-width: 640px) {
+  .battle-effect { width: 6rem; height: 6rem; }
+}
+.battle-effect__shape {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #111;
+}
+.battle-effect__label {
+  position: relative;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #111;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+/* Crush / impact (Rock + Scissors): jagged starburst. */
+.battle-effect--crush .battle-effect__shape {
+  border: 0;
+  background: #f07800;
+  clip-path: polygon(50% 0, 61% 30%, 95% 18%, 72% 45%, 100% 62%, 66% 66%, 72% 100%, 50% 76%, 28% 100%, 34% 66%, 0 62%, 28% 45%, 5% 18%, 39% 30%);
+}
+/* Cut / slash (Scissors + Paper): diagonal blade strokes. */
+.battle-effect--slash .battle-effect__shape {
+  border: 0;
+  background:
+    linear-gradient(135deg, transparent 38%, #0ea5e9 39%, #0ea5e9 45%, transparent 46%),
+    linear-gradient(135deg, transparent 54%, #111 55%, #111 59%, transparent 60%);
+}
+/* Wrap / cover (Paper + Rock): enclosing ring. */
+.battle-effect--wrap .battle-effect__shape {
+  border-width: 6px;
+  border-color: #16a34a;
+  border-radius: 9999px;
+  background: rgb(22 163 74 / 0.2);
+}
+/* Draw clash (same move): two meeting sparks. */
+.battle-effect--clash .battle-effect__shape {
+  border: 0;
+  background:
+    radial-gradient(circle at 30% 50%, #ffc400 0 22%, transparent 23%),
+    radial-gradient(circle at 70% 50%, #94a3b8 0 22%, transparent 23%);
+}

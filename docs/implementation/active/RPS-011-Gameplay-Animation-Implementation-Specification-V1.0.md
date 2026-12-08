@@ -2,9 +2,9 @@
 
 **Document ID:** RPS-011  
 **Version:** V1.0 (revised after Source Readiness Review)  
-**Status:** DRAFT – Pending PO Approval  
+**Status:** APPROVED – Implementation Baseline (G-1 Met; PO approval record in §18)  
 **Product Phase:** Phase 1 – Computer Mode  
-**Implementation Authorization:** NOT GRANTED  
+**Implementation Authorization:** GRANTED (G-4) — Implementation COMPLETED; PO Acceptance: ACCEPTED (2026-12-08)  
 **Implementation Order:** RPS-010 first; RPS-011 second  
 **Source Authority:** S1.1 Game Domain Specification V1.0.1  
 **Artwork Authority:** RPS-011 Gesture Artwork Decision Record V1.0
@@ -297,10 +297,10 @@ Any unavoidable protected-area change must be reported with its reason and propo
 
 | Gate | Requirement | Status |
 |---|---|---|
-| G-1 | PO approval of this specification | Pending |
+| G-1 | PO approval of this specification | Met — PO APPROVED as Implementation Baseline (§18) |
 | G-2 | Gesture artwork approval | Met |
 | G-3 | Source readiness review | Completed 2026-12-08 (READY WITH ISSUES; issues resolved in this revision) |
-| G-4 | Separate authorization to modify source code | NOT GRANTED |
+| G-4 | Separate authorization to modify source code | GRANTED — implementation COMPLETED; PO ACCEPTED (2026-12-08) |
 
 Specification approval, artwork approval and Git commit authorization do not grant G-4.
 
@@ -310,7 +310,24 @@ Specification approval, artwork approval and Git commit authorization do not gra
 |---|---|
 | V1.0 | Initial draft |
 | V1.0 (revised after Source Readiness Review, 2026-12-08) | Paths adapted to `src/features/game/`; move-pair effect selection (§5); final-round hold extended to Play again / Return to setup (§6, AC-10); focus restoration and screen-reader rules (§8, AC-16); reuse of `RoundFeedback` (no result badge); existing `Round.id` (§7); six approved SVGs (§4.1); implementation order RPS-010 → RPS-011 (§15); G-3 completed. Status unchanged: DRAFT – Pending PO Approval. |
+| V1.0 (PO approval, 2026-12-08) | PO approved the specification as Implementation Baseline: G-1 Met (§16); file moved from `implementation/drafts/` to `implementation/active/`; PO approval record added (§18). Technical requirements in §1 – §15 unchanged. G-4 not granted. |
+| V1.0 (PO clarification, 2026-12-08) | PO acceptance review: clarification A-5 of §8 / AC-16 (conditional focus restoration) added to §18. Clarifies the existing requirement; scope and §1 – §15 text unchanged. |
+| V1.0 (status correction, 2026-12-08) | Authorization status updated after implementation and PO acceptance: header, §16 (G-4) and the §18 closing statement and footer now record G-4 GRANTED, implementation COMPLETED and PO acceptance ACCEPTED. Technical requirements §1 – §15 and records A-1 – A-5 unchanged. |
+
+## 18. PO Approval Record (2026-12-08)
+
+The PO approved this specification as the RPS-011 Implementation Baseline and confirmed the following points raised by the implementation readiness review. They confirm or clarify the existing requirements; they do not change scope.
+
+| ID | PO decision | Relates to |
+|---|---|---|
+| A-1 | Battle-effect duration default is **700 ms** (the 500–800 ms range in §3 remains the permitted tolerance). The reveal stays at exactly 3.0 s; the Result stage (result, score, announcement and any held final-round MatchResult and post-match actions) begins when the battle effect ends — 3.7 s with the default. | §3, §6, AC-02, AC-09, AC-10 |
+| A-2 | The `GameHeader` match-status badge and the `PlayArea` move labels are held at their settled values until the reveal/Result stage, so neither the moves nor whether the round ended the match is revealed early. Achieved in the presentation wiring; `GameHeader` is reused unchanged. | §3, §4.2, AC-04 |
+| A-3 | Tests may accelerate presentation time with fake timers (Vitest) and Playwright `page.clock`, without Playwright or Vitest configuration changes. | §13 |
+| A-4 | `.gitattributes` rule `public/images/rps-011/*.svg -text` is approved so the copied SVGs keep their approved bytes (CRLF) in Git. | §4.1 |
+| A-5 | *PO clarification at acceptance review, 2026-12-08.* Focus restoration after a completed presentation while the match is still in progress: focus returns to the move button the player used **only** if focus is on `document.body` (lost when the button was disabled) or still inside the move-selection group. Focus the user deliberately moved outside the move-selection group is preserved and not taken. If the match has ended, existing focus behaviour is preserved. A presentation cancelled by Abandon or End does not restore focus. | §8, AC-16 |
+
+G-4 (source implementation authorization) was subsequently **GRANTED**; the implementation is **COMPLETED** and **PO ACCEPTED** (2026-12-08).
 
 ---
 
-**End of RPS-011 Implementation Specification V1.0 — DRAFT, Pending PO Approval**
+**End of RPS-011 Implementation Specification V1.0 — APPROVED, Implementation Baseline (G-4 granted; implementation completed; PO accepted)**
