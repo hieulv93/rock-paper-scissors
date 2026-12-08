@@ -74,7 +74,7 @@ Hashes apply to the exact file bytes at approval. Verified line endings: all fou
 
 - RPS-011 gesture artwork: **PO APPROVED** for future integration. Integration into `public/` or application source: **NOT authorized.**
 - C5 commit: completed (`7e0f1bc`), after C4 (`deacd8b`). Commit authorization does not grant G-4 or source integration.
-- RPS-011 implementation specification: **not yet written**; required before G-4 for RPS-011.
+- RPS-011 implementation specification: drafted as [RPS-011 V1.0](../../implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md), **pending PO approval**; PO approval is required before G-4 for RPS-011.
 - Source implementation: **NOT authorized. G-4 is NOT granted.**
 - Sound effects: **postponed.**
 
@@ -84,5 +84,6 @@ Hashes apply to the exact file bytes at approval. Verified line endings: all fou
 |---|---|
 | V1.0 | Gesture artwork and D-8, D-9 PO APPROVED; artwork hashes (§5); authorization status (§6) |
 | V1.0 (status correction, 2026-12-08) | C5 documentation/artwork commit completed: `7e0f1bc`. Records Git commit history only. Does **not** grant G-4 implementation authorization or authorize source integration. No decision, hash or authorization status changed. |
+| V1.0 (status correction, 2026-12-08) | §6: implementation specification status updated from "not yet written" to drafted, pending PO approval. No decision or authorization status changed. |
 
 **END — RPS-011-DR-01 V1.0.**

@@ -29,7 +29,7 @@ Changes to approved product decisions, frozen Computer domain rules, architectur
 
 ## RPS-010 / RPS-011 document index
 
-Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork; `design/drafts/` draft artwork and revision notes. Consult this index before selecting project documents.
+Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `implementation/drafts/` draft specifications pending PO approval; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork; `design/drafts/` draft artwork and revision notes. Consult this index before selecting project documents.
 
 ### Current Authoritative Documents
 | Document | Purpose | Status | Path |
@@ -41,7 +41,9 @@ Folder conventions: `implementation/active/` current implementation specificatio
 Approved artwork is in `design/approved/`. Artwork revision notes are in `design/drafts/A-02-to-A-05-revision/README.md` and `design/drafts/RPS-011-gestures/README.md`.
 
 ### Draft Documents
-None. No RPS-011 Gameplay Animation Implementation Specification exists in the repository; RPS-011-DR-01 records that one is required before G-4 for RPS-011.
+| Document | Status | Path |
+|---|---|---|
+| RPS-011 Gameplay Animation Implementation Specification V1.0 | **DRAFT – Pending PO approval** (G-1 pending; G-4 NOT granted). Not a current reference until approved. | [implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md](implementation/drafts/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md) |
 
 ### Archived Documents
 | Document | Replaced by | Path |
