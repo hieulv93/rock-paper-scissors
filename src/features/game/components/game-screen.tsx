@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useGameController, type GameSetup } from "@/features/game/controllers/use-game-controller";
 import { useRoundPresentation } from "@/features/game/hooks/use-round-presentation";
 import type { Difficulty, GameMode, MatchScore } from "@/features/game/types/domain";
+import { actionErrorCopy, startErrorCopy, type FailedAction } from "./error-messages";
 import { GameActions } from "./game-actions";
 import { GameHeader } from "./game-header";
 import { LandingScreen } from "./landing/landing-screen";
@@ -29,6 +30,18 @@ const presentation = useRoundPresentation({
   status: game.match?.status ?? "ready",
 });
 const moveSelectionRef = useRef<HTMLDivElement>(null);
+// RPS-012 AC-12-06: the gameplay action last attempted, so a failure is titled by what failed (UI state only;
+// the Controller error contract is unchanged). Unknown defaults to a move, the existing behaviour.
+const [lastAction, setLastAction] = useState<FailedAction>("move");
+const errorCopy = actionErrorCopy[lastAction];
+const submitMove = (move: Parameters<typeof game.submitMove>[0]) => {
+  setLastAction("move");
+  game.submitMove(move);
+};
+const retryMove = () => {
+  setLastAction("move");
+  game.retry();
+};
 const latestRoundId = game.latestRound?.id;
 const latestPlayerMove = game.latestRound?.playerMove;
 const matchStatus = game.match?.status;
@@ -48,14 +61,17 @@ useEffect(() => {
 // RPS-011 §7: cancel the presentation before the existing Controller action.
 const endMatch = () => {
   presentation.cancel();
+  setLastAction("end");
   game.completeEndless();
 };
 const abandonMatch = () => {
   presentation.cancel();
+  setLastAction("abandon");
   game.abandon();
 };
 const replay = () => {
   presentation.cancel();
+  setLastAction("replay");
   game.replay();
 };
 // RPS-010 FR-04 (§4.6): latest selection, default fallback, then start. Ignores a repeated activation once a match exists (R-12).
@@ -93,24 +109,34 @@ const changeSetup = (change: Partial<{ mode: GameMode; difficulty: Difficulty }>
 }}
 onDifficultyChange={(difficulty) => {
   changeSetup({ difficulty });
-}} onStart={game.startMatch} onBackHome={() => setEntryView("landing")} /></main>; if (!game.match) return <main className="game-shell"><section className="game-card mx-auto max-w-xl p-6" role="alert"><h1 className="text-xl font-bold">Unable to start the match</h1><p className="mt-2 text-slate-600">{game.error?.message ?? "Please return to setup and try again."}</p><div className="mt-5"><GameActions phase={game.phase} match={null} onEnd={endMatch} onAbandon={abandonMatch} onRetry={game.retry} onReplay={replay} onReturnToSetup={returnHome} /></div></section></main>; // RPS-011 §6 / AC-10: a final round shows MatchResult only after its presentation completes.
-const terminal = presentation.visibleStatus === "completed" || presentation.visibleStatus === "abandoned"; return <main className="game-shell"><section className="game-card mx-auto w-full max-w-3xl p-5 sm:p-8"><GameHeader mode={game.match.mode} difficulty={game.match.difficulty!} status={presentation.visibleStatus} /><div className="mt-6 grid gap-5">{terminal ? (
-  <MatchResult match={game.match} />
-) : (
-  <>
-    <Scoreboard score={presentation.visibleScore} />
-    <PlayArea
-      round={presentation.visibleRound}
-      stage={presentation.stage}
-      beat={presentation.beat}
-      presentedRound={presentation.presentedRound}
+}} onStart={game.startMatch} onBackHome={() => setEntryView("landing")} /></main>; if (!game.match) return <main className="game-shell"><section className="game-card mx-auto max-w-xl p-6" role="alert" data-error-code={game.error?.code}><h1 className="text-xl font-bold">{startErrorCopy.title}</h1><p className="mt-2 text-slate-600">{startErrorCopy.message}</p><div className="mt-5"><GameActions phase={game.phase} match={null} onEnd={endMatch} onAbandon={abandonMatch} onRetry={retryMove} onReplay={replay} onReturnToSetup={returnHome} /></div></section></main>; // RPS-011 §6 / AC-10: a final round shows MatchResult only after its presentation completes.
+const terminal = presentation.visibleStatus === "completed" || presentation.visibleStatus === "abandoned";
+// RPS-012 AC-12-10: the Controller's actual status. On a final round it is terminal from the move, 3.7 s before the
+// presented result, so the live region becomes assertive before the final-result text is written.
+const matchFinished = game.match.status === "completed" || game.match.status === "abandoned"; return <main className="game-shell"><section className="game-card mx-auto w-full max-w-3xl p-5 sm:p-8"><GameHeader mode={game.match.mode} difficulty={game.match.difficulty!} status={presentation.visibleStatus} /><div className="gameplay-body mt-6 grid gap-5">{/* RPS-012 AC-12-10: fixed child positions keep the live region
+  (RoundFeedback) mounted from the gameplay view into the result view; it is keyed by match so Play again starts a
+  new region. The visible MatchResult is not a live region; the region announces the final result. */}
+{terminal && <MatchResult match={game.match} />}
+{!terminal && <Scoreboard score={presentation.visibleScore} />}
+{!terminal && (
+  <PlayArea
+    round={presentation.visibleRound}
+    stage={presentation.stage}
+    beat={presentation.beat}
+    presentedRound={presentation.presentedRound}
+  />
+)}
+<RoundFeedback
+  key={game.match.id}
+  round={presentation.visibleRound}
+  finalMatch={terminal ? game.match : null}
+  politeness={matchFinished ? "assertive" : "polite"}
+/>
+{!terminal && (
+  <div ref={moveSelectionRef}>
+    <MoveSelection
+      disabled={presentation.presenting || game.phase === "resolving" || game.phase === "error"}
+      onSelect={submitMove}
     />
-    <RoundFeedback round={presentation.visibleRound} />
-    <div ref={moveSelectionRef}>
-      <MoveSelection
-        disabled={presentation.presenting || game.phase === "resolving" || game.phase === "error"}
-        onSelect={game.submitMove}
-      />
-    </div>
-  </>
-)}{game.error && <section role="alert" className="rounded-xl border border-red-800 bg-red-50 p-4"><h2 className="font-semibold text-slate-950">That move could not be completed</h2><p className="mt-1 text-sm text-slate-700">{game.error.message}</p></section>}<GameActions phase={game.phase} match={game.match} presenting={presentation.presenting} onEnd={endMatch} onAbandon={abandonMatch} onRetry={game.retry} onReplay={replay} onReturnToSetup={returnHome} /></div></section></main>; }
+  </div>
+)}{game.error && <section role="alert" data-error-code={game.error.code} className="rounded-xl border border-red-800 bg-red-50 p-4"><h2 className="font-semibold text-slate-950">{errorCopy.title}</h2><p className="mt-1 text-sm text-slate-700">{errorCopy.message}</p></section>}<GameActions phase={game.phase} match={game.match} presenting={presentation.presenting} canRetry={lastAction === "move"} onEnd={endMatch} onAbandon={abandonMatch} onRetry={retryMove} onReplay={replay} onReturnToSetup={returnHome} /></div></section></main>; }

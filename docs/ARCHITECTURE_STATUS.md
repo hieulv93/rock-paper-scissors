@@ -1,17 +1,24 @@
 # RPS ARENA — Architecture and Delivery Status
 
-**Reconciled:** 2026-12-07  
-**Repository baseline checked:** main @ 8890a1a9eace423ee0f2a5619172cf2afe1e619f  
+**Reconciled:** 2026-12-07; implemented-source facts updated 2026-12-08 for RPS-012
+**Repository baseline checked:** `feat/rps-010-landing-v3` @ a379d068417722e1088de9c9bd5c2918c98a36a3 plus the uncommitted RPS-012 working tree (2026-12-08). The P2 document baseline below was reconciled against main @ 8890a1a9eace423ee0f2a5619172cf2afe1e619f.
 **Documentation update branch:** docs/p2-controlled-baseline-20261207
 
 ## Implemented source facts
 - Next.js App Router, React and TypeScript.
-- Computer Engine: `src/features/game/engine/`.
-- Computer domain types: `src/features/game/types/domain.ts`.
-- Computer AI: `src/features/game/ai/`.
-- UI components: `src/features/game/components/`.
-- Controller: `src/features/game/controllers/use-game-controller.ts`.
-- Unit/component tests and Playwright E2E test files exist.
+- Computer Engine: `src/features/game/engine/`. Unchanged by RPS-010, RPS-011 and RPS-012.
+- Computer domain types: `src/features/game/types/domain.ts`. Unchanged.
+- Computer AI: `src/features/game/ai/`. Unchanged. RPS-012 accepted the Easy/Normal/Hard behaviour as the baseline.
+- UI components: `src/features/game/components/`:
+  - Landing V3: RPS-010, `9ee8ab8`.
+  - Gameplay animation: RPS-011, `a379d06`; presentation hook in `src/features/game/hooks/`.
+  - Responsive gameplay and user-facing error copy: RPS-012, uncommitted.
+- Controller: `src/features/game/controllers/use-game-controller.ts`. RPS-012 D-03 (PO-authorized) changed only the browser runtime dependencies, which now use the non-decreasing clock in `controllers/monotonic-clock.ts`. The controller contract and Engine timestamp validation are unchanged.
+- Unit/component tests and Playwright E2E test files exist (Chromium desktop and mobile projects). See `docs/CODEBASE_GUIDE.md`.
+- RPS-012 regression results recorded on 2026-12-08, all in the RPS-012 working tree:
+  - ESLint and production build pass;
+  - after the final live-region change, 197/197 unit tests and 190/190 Playwright tests pass.
+  - See `implementation/active/RPS-012-Computer-Mode-Integration-Implementation-Status-V1.0.md`.
 - No Supabase client, Online authentication, room/match backend, Online API, Realtime subscriptions, leaderboard persistence or Facebook sharing implementation was found in the inspected main source tree.
 
 This is repository inspection, not a claim that tests/build currently pass. Re-run checks before relying on quality status.

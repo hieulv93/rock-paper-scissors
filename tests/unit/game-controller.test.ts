@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createGameController, type GameRuntimeDependencies } from "@/features/game/controllers/use-game-controller";
+import { createBrowserDependencies, createGameController, type GameRuntimeDependencies } from "@/features/game/controllers/use-game-controller";
+import { createMonotonicClock } from "@/features/game/controllers/monotonic-clock";
 import type { GameMode, Move } from "@/features/game/types/domain";
 
 function runtime(random = 0.1): GameRuntimeDependencies {
@@ -237,5 +238,107 @@ describe("game controller", () => {
     const current = controller.getState();
     expect(current.match?.rounds).toHaveLength(1);
     expect(current.match?.score.playerWins).toBe(0);
+  });
+});
+
+// RPS-012 D-03 / AC-12-06: a backward system-clock step must not block the match. The fix is the
+// non-decreasing browser runtime clock; Engine timestamp validation stays strict.
+describe("RPS-012 D-03 non-decreasing runtime clock", () => {
+  const TEN_MINUTES = 10 * 60 * 1000;
+
+  /** A wall clock the test can step, like Date.now() under a manual / NTP adjustment. */
+  function wallClock(start = 1_000_000) {
+    let time = start;
+    return { read: () => time, advance: (ms: number) => { time += ms; } };
+  }
+
+  it("never returns a smaller value than before and follows the source forward again", () => {
+    const wall = wallClock();
+    const clock = createMonotonicClock(wall.read);
+    expect(clock()).toBe(1_000_000);
+    wall.advance(5);
+    expect(clock()).toBe(1_000_005);
+    wall.advance(-TEN_MINUTES);
+    expect(clock()).toBe(1_000_005);
+    expect(clock()).toBe(1_000_005);
+    wall.advance(TEN_MINUTES + 10);
+    expect(clock()).toBe(1_000_015);
+  });
+
+  it("passes a non-finite source value through so the Engine still rejects it", () => {
+    const clock = createMonotonicClock(() => Number.NaN);
+    expect(clock()).toBeNaN();
+  });
+
+  it("after a backward step the player can still play, and Engine timestamps stay ordered", () => {
+    const wall = wallClock();
+    const controller = createGameController(createBrowserDependencies(wall.read, () => 0.1), { mode: "endless", difficulty: "easy" });
+    controller.startMatch();
+    wall.advance(1000);
+    expect(controller.submitMove("paper").match?.rounds).toHaveLength(1);
+    wall.advance(-TEN_MINUTES);
+    const next = controller.submitMove("rock");
+    expect(next.phase).toBe("feedback");
+    expect(next.error).toBeNull();
+    const match = next.match!;
+    expect(match.rounds).toHaveLength(2);
+    expect(match.rounds[1].playedAt).toBeGreaterThanOrEqual(match.rounds[0].playedAt);
+    expect(match.rounds[0].playedAt).toBeGreaterThanOrEqual(match.startedAt!);
+  });
+
+  it("after a backward step the player can abandon the match", () => {
+    const wall = wallClock();
+    const controller = createGameController(createBrowserDependencies(wall.read, () => 0.1), { mode: "best_of_3", difficulty: "easy" });
+    controller.startMatch();
+    wall.advance(1000);
+    controller.submitMove("paper");
+    wall.advance(-TEN_MINUTES);
+    const abandoned = controller.abandon();
+    expect(abandoned.error).toBeNull();
+    expect(abandoned.match?.status).toBe("abandoned");
+    expect(abandoned.match!.completedAt).toBeGreaterThanOrEqual(abandoned.match!.rounds[0].playedAt);
+    expect(controller.replay().phase).toBe("active");
+  });
+
+  it("after a backward step the player can end an Endless match", () => {
+    const wall = wallClock();
+    const controller = createGameController(createBrowserDependencies(wall.read, () => 0.1), { mode: "endless", difficulty: "easy" });
+    controller.startMatch();
+    wall.advance(1000);
+    controller.submitMove("paper");
+    wall.advance(-TEN_MINUTES);
+    const ended = controller.completeEndless();
+    expect(ended.error).toBeNull();
+    expect(ended.match).toMatchObject({ status: "completed", winner: "player" });
+  });
+
+  it("after a backward step a failed move can be retried", () => {
+    const wall = wallClock();
+    let calls = 0;
+    const random = () => {
+      calls += 1;
+      if (calls === 2) throw new Error("AI unavailable");
+      return 0.1;
+    };
+    const controller = createGameController(createBrowserDependencies(wall.read, random), { mode: "endless", difficulty: "easy" });
+    controller.startMatch();
+    wall.advance(1000);
+    controller.submitMove("paper");
+    wall.advance(-TEN_MINUTES);
+    expect(controller.submitMove("scissors").phase).toBe("error");
+    const retried = controller.retry();
+    expect(retried.error).toBeNull();
+    expect(retried.match?.rounds.map((round) => round.playerMove)).toEqual(["paper", "scissors"]);
+  });
+
+  it("an injected clock that goes backwards is still rejected by the Engine (validation not bypassed)", () => {
+    let time = 1_000_000;
+    const controller = createGameController({ ...runtime(), now: () => time }, { mode: "endless", difficulty: "easy" });
+    controller.startMatch();
+    time -= TEN_MINUTES;
+    const failed = controller.submitMove("rock");
+    expect(failed.phase).toBe("error");
+    expect(failed.error?.message).toMatch(/must not precede/);
+    expect(failed.match?.rounds).toEqual([]);
   });
 });

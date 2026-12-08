@@ -364,7 +364,10 @@ describe("RPS-010 Back to Home", () => {
     }));
     const { rerender } = render(<GameScreen />);
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Simulated start failure.");
+    // RPS-012 AC-12-06: user-facing copy only; the raw Controller message is not shown.
+    expect(screen.getByRole("alert")).toHaveTextContent("Unable to start the match");
+    expect(screen.getByRole("alert")).toHaveTextContent("Please go back to Home and try again.");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("Simulated start failure.");
     expect(screen.queryByRole("button", { name: /return to setup/i })).toBeNull();
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     rerender(<GameScreen />);

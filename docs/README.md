@@ -34,10 +34,11 @@ Folder conventions: `implementation/active/` current implementation specificatio
 ### Current Authoritative Documents
 | Document | Purpose | Status | Path |
 |---|---|---|---|
-| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implementation NOT authorized (G-4 pending) | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
-| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 NOT granted | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
+| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; G-4 granted; **implemented and committed** (`9ee8ab8`, branch `feat/rps-010-landing-v3`); PO visual acceptance given | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
+| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 granted; RPS-010 implementation complete (`9ee8ab8`). The record's own G-4 entries predate the grant and were not edited. | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
 | RPS-011-DR-01 V1.0 | RPS-011 gesture artwork approval, D-8, D-9, artwork hashes | PO APPROVED; G-4 granted; implementation completed; PO accepted | [decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md](decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md) |
 | RPS-011-SPEC V1.0 | Gameplay Animation implementation specification (PO approval record §18) | APPROVED – Implementation Baseline; G-1 Met; G-4 granted; implementation completed; PO accepted | [implementation/active/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md](implementation/active/RPS-011-Gameplay-Animation-Implementation-Specification-V1.0.md) |
+| RPS-012-STATUS V1.0 | Computer Mode Integration & QA implementation status: D-01/D-02 responsive fixes, D-03 non-decreasing clock, AC-12-01 to AC-12-12 evidence | Implementation accepted by PO; commit pending; AC-12-10 NOT VERIFIED | [implementation/active/RPS-012-Computer-Mode-Integration-Implementation-Status-V1.0.md](implementation/active/RPS-012-Computer-Mode-Integration-Implementation-Status-V1.0.md) |
 
 Approved artwork is in `design/approved/`. Artwork revision notes are in `design/drafts/A-02-to-A-05-revision/README.md` and `design/drafts/RPS-011-gestures/README.md`.
 

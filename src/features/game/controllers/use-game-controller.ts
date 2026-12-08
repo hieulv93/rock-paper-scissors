@@ -12,6 +12,7 @@ import {
 import { chooseComputerMove, type CompletedPlayerMove, type RandomSource } from "@/features/game/ai";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { useCallback, useState } from "react";
+import { createMonotonicClock } from "./monotonic-clock";
 
 export type ControllerPhase = "setup" | "active" | "resolving" | "feedback" | "completed" | "error";
 export type EntityIdKind = "match" | "round";
@@ -258,12 +259,17 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
   };
 }
 
-function createBrowserDependencies(): GameRuntimeDependencies {
+/**
+ * Browser runtime dependencies. RPS-012 D-03: timestamps come from a non-decreasing clock over `Date.now()`, so a
+ * backward system-clock step cannot block the match. Injected dependencies (tests) are used exactly as given.
+ */
+export function createBrowserDependencies(readTime: () => number = Date.now, random: GameRuntimeDependencies["random"] = Math.random): GameRuntimeDependencies {
   let sequence = 0;
+  const clock = createMonotonicClock(readTime);
   return {
-    createId(kind) { sequence += 1; return `${kind}-${Date.now()}-${sequence}`; },
-    now: () => Date.now(),
-    random: Math.random,
+    createId(kind) { sequence += 1; return `${kind}-${readTime()}-${sequence}`; },
+    now: () => clock(),
+    random,
   };
 }
 

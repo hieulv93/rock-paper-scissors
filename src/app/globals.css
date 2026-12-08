@@ -502,19 +502,68 @@ body {
   }
 }
 
+/* RPS-012 D-01 / D-02 (reflow at 320 CSS px, 200 % text). The play area is a size container. Its layout
+   follows the space actually available to it, measured in rem so that enlarged text counts:
+   - side by side (You | centre | Computer) while two "Scissors" labels and the centre fit (>= 15.5rem);
+   - stacked (You, centre, Computer) below that: 320 CSS px, or enlarged text on a phone;
+   - the larger hand / centre sizes from 24rem, which replaces the former viewport >= 640px media queries
+     (same result at 100 % text: 768, 820, 1024 and 1280 px use the large sizes; 320 - 390 px the small ones).
+   Hands are also capped to their column (and to 30vw), so artwork never forces horizontal scrolling.
+   Artwork, keyframes, durations and the battle-effect choice are unchanged. */
+/* The gameplay body (scoreboard, play area, moves, actions) is also a size container: the scoreboard and the
+   three move buttons stack to one column when their labels no longer fit side by side (>= 14.5rem / 15rem
+   needed; 320 CSS px at 100 % text still keeps three columns). */
+.gameplay-body { container: gameplay / inline-size; }
+@container gameplay (max-width: 14.5rem) {
+  .scoreboard-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@container gameplay (max-width: 15rem) {
+  .move-grid { grid-template-columns: minmax(0, 1fr); }
+}
+/* RPS-012 hardening (PO-approved): 320 CSS px with 200 % text. The game shell is a size container; below 9rem of
+   shell content (320 px at 200 % text is 8rem; 390 px at 200 % text is 10.2rem; 320 px at 100 % text is 18rem) the
+   horizontal padding of the card, play area and move buttons is reduced so that the longest words ("Scissors")
+   fit their boxes. Text keeps its enlarged size. No other width or text size is affected. */
+.game-shell { container: shell / inline-size; }
+@container shell (max-width: 9rem) {
+  .game-card { padding-inline: 0.5rem; }
+  .battle-area { padding-inline: 0.25rem; }
+  .move-button { padding-inline: 0.25rem; }
+}
+/* Final result box: "Computer won the match" (text-2xl) must fit with enlarged text. Below 9rem of gameplay width
+   (390 px at 200 % text is 7.6rem; 320 px at 100 % text is 15.4rem; 390 px at 150 % text is 11.7rem) the box
+   padding is reduced and the heading capped at 1.25rem; below 7rem (320 px at 200 % text) at 1.125rem. */
+@container gameplay (max-width: 9rem) {
+  section[aria-labelledby="result-heading"] { padding-inline: 0.5rem; }
+  #result-heading { font-size: 1.25rem; }
+}
+@container gameplay (max-width: 7rem) {
+  #result-heading { font-size: 1.125rem; }
+}
+.battle-area { container-type: inline-size; }
+.battle-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+@container (max-width: 15.5rem) {
+  .battle-stage { grid-template-columns: minmax(0, 1fr); }
+}
+
 .battle-hand {
   --rps-tilt: -10deg;
   position: relative;
   display: grid;
   place-items: center;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: min(5.5rem, 30vw, 100%);
+  aspect-ratio: 1;
   margin-block: 0.25rem;
   transform-origin: 50% 80%;
 }
 .battle-hand--computer { --rps-tilt: 10deg; }
-@media (min-width: 640px) {
-  .battle-hand { width: 8rem; height: 8rem; }
+@container (min-width: 24rem) {
+  .battle-hand { width: min(8rem, 30vw, 100%); }
 }
 .battle-hand__img {
   position: relative;
@@ -543,7 +592,7 @@ body {
   min-width: 3.5rem;
   min-height: 3.5rem;
 }
-@media (min-width: 640px) {
+@container (min-width: 24rem) {
   .battle-center { min-width: 6rem; }
 }
 
@@ -569,7 +618,7 @@ body {
   width: 3.5rem;
   height: 3.5rem;
 }
-@media (min-width: 640px) {
+@container (min-width: 24rem) {
   .battle-effect { width: 6rem; height: 6rem; }
 }
 .battle-effect__shape {

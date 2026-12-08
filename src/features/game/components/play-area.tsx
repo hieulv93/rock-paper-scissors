@@ -34,19 +34,23 @@ export function PlayArea({ round, stage = "idle", beat = null, presentedRound = 
   const handRound = presenting ? (revealed ? presentedRound : null) : round;
   const labelRound = revealed ? presentedRound : round;
   return (
-    <section aria-label="Moves played" data-stage={stage} className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 rounded-2xl border border-slate-200 p-4 text-center sm:p-6">
-      <div className="flex flex-col items-center">
-        <p className="text-sm font-medium text-slate-600">You</p>
-        <BattleHand side="player" move={handRound?.playerMove ?? null} stage={stage} />
-        <p className="mt-1 text-xl font-bold text-slate-950">{labelRound ? labels[labelRound.playerMove] : "Ready"}</p>
-      </div>
-      <div className="battle-center">
-        <StageIndicator stage={stage} beat={beat} round={presentedRound} />
-      </div>
-      <div className="flex flex-col items-center">
-        <p className="text-sm font-medium text-slate-600">Computer</p>
-        <BattleHand side="computer" move={handRound?.computerMove ?? null} stage={stage} />
-        <p className="mt-1 text-xl font-bold text-slate-950">{labelRound ? labels[labelRound.computerMove] : "Ready"}</p>
+    // RPS-012 D-01 / D-02: `battle-area` is a size container; `battle-stage` keeps You | centre | Computer side by side
+    // and stacks them when the area is too narrow for its content (320 px, or enlarged text). See globals.css.
+    <section aria-label="Moves played" data-stage={stage} className="battle-area rounded-2xl border border-slate-200 p-4 text-center sm:p-6">
+      <div className="battle-stage">
+        <div className="flex min-w-0 flex-col items-center">
+          <p className="text-sm font-medium text-slate-600">You</p>
+          <BattleHand side="player" move={handRound?.playerMove ?? null} stage={stage} />
+          <p className="mt-1 text-xl font-bold text-slate-950">{labelRound ? labels[labelRound.playerMove] : "Ready"}</p>
+        </div>
+        <div className="battle-center">
+          <StageIndicator stage={stage} beat={beat} round={presentedRound} />
+        </div>
+        <div className="flex min-w-0 flex-col items-center">
+          <p className="text-sm font-medium text-slate-600">Computer</p>
+          <BattleHand side="computer" move={handRound?.computerMove ?? null} stage={stage} />
+          <p className="mt-1 text-xl font-bold text-slate-950">{labelRound ? labels[labelRound.computerMove] : "Ready"}</p>
+        </div>
       </div>
     </section>
   );
