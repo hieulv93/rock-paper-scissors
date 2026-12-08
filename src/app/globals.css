@@ -345,7 +345,7 @@ body {
     flex: none;
     width: calc(1672 * var(--u));
     min-height: calc(941 * var(--u));
-    margin-block: auto;
+    margin: auto;
     padding: calc(28 * var(--u)) 0 calc(30 * var(--u));
   }
 
