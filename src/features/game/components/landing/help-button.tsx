@@ -21,6 +21,9 @@ export function HelpButton({ onClick, expanded, ref }: HelpButtonProps) {
       onClick={onClick}
     >
       <Image {...landingAssets.help} alt="" aria-hidden="true" loading="eager" />
+      <span className="landing-help__glyph" aria-hidden="true">
+        ?
+      </span>
     </button>
   );
 }
