@@ -313,3 +313,37 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     console.log(`[${testInfo.project.name}] AX-08 ${sizes.join("; ")}`);
   });
 });
+
+// PLAY NOW double-tap (release audit P1): at 390 × 844 the gameplay view renders Play Paper under PLAY NOW, so the
+// second tap of a double-tap used to play an unintended move. Both projects run this at the reproduction viewport.
+test.describe("PLAY NOW double-tap", () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  for (const input of ["touch", "mouse"] as const) {
+    test(`${input}: two taps ~120 ms apart start one match and play no move; gameplay input then works`, async ({ page }) => {
+      await openLanding(page);
+      const box = await boxOf(landing.playNow(page));
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+
+      for (let tap = 0; tap < 2; tap++) {
+        if (input === "touch") await page.touchscreen.tap(x, y);
+        else await page.mouse.click(x, y);
+        if (tap === 0) await page.waitForTimeout(120);
+      }
+
+      // The second tap really reached a gameplay move control...
+      const underTap = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("button")?.getAttribute("aria-label"), [x, y]);
+      expect(underTap).toBe("Play Paper");
+      // ...and played nothing: still idle, controls enabled, no round presented.
+      await page.waitForTimeout(800);
+      await expect(page.getByText("Choose Rock, Paper, or Scissors to play.")).toBeVisible();
+      for (const move of ["rock", "paper", "scissors"]) await expect(page.getByRole("button", { name: `Play ${move}`, exact: false })).toBeEnabled();
+      await expect(page.getByText(/match complete/i)).toHaveCount(0);
+
+      // Normal gameplay: a deliberate move resolves the Single Round match.
+      await page.getByRole("button", { name: /play rock/i }).click();
+      await expect(page.getByText(/match complete/i)).toBeVisible({ timeout: 10_000 });
+    });
+  }
+});

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import * as gameControllerModule from "@/features/game/controllers/use-game-controller";
 import type { ControllerPhase, GameSetup } from "@/features/game/controllers/use-game-controller";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
-import { GameScreen } from "@/features/game/components/game-screen";
+import { GameScreen, PLAY_NOW_INPUT_GUARD_MS } from "@/features/game/components/game-screen";
 import { finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
 type GameHook = ReturnType<typeof gameControllerModule.useGameController>;
@@ -16,6 +16,9 @@ afterEach(() => {
   restorePresentationTimers();
   vi.restoreAllMocks();
 });
+
+/** Real-time wait past the PLAY NOW double-tap guard, after which pointer input reaches gameplay normally. */
+const waitOutPlayNowGuard = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, PLAY_NOW_INPUT_GUARD_MS + 20)));
 
 /** Wraps the real controller hook so tests can read the live controller state (no behaviour change). */
 function observeRealController() {
@@ -133,6 +136,28 @@ describe("RPS-010 Landing", () => {
     expect(observed.latest?.error).toBeNull();
     expect(observed.latest?.match?.rounds).toHaveLength(0);
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("Double-tap: a second tap ~120 ms after PLAY NOW does not play the gameplay control now under it", async () => {
+    const user = userEvent.setup();
+    const observed = observeRealController();
+    render(<GameScreen />);
+
+    await user.click(playNow());
+    // The second tap of a double-tap lands on the gameplay view the first tap rendered (Play Paper at 390 × 844).
+    await act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
+    await user.click(screen.getByRole("button", { name: /play paper/i }));
+
+    expect(observed.latest?.phase).toBe("active");
+    expect(observed.latest?.match?.rounds).toHaveLength(0);
+    expect(observed.latest?.latestRound).toBeNull();
+    expect(screen.getByRole("button", { name: /play paper/i })).toBeEnabled();
+
+    // Normal gameplay input works once the transition guard has passed.
+    await waitOutPlayNowGuard();
+    await user.click(screen.getByRole("button", { name: /play rock/i }));
+    expect(observed.latest?.match?.rounds).toHaveLength(1);
+    expect(observed.latest?.latestRound?.playerMove).toBe("rock");
   });
 
   it("AC-05: PLAY NOW falls back to the defaults for missing fields and never starts with null values", async () => {
@@ -293,6 +318,7 @@ describe("RPS-010 Game Options", () => {
     await user.click(screen.getByRole("radio", { name: /hard/i }));
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     await user.click(playNow());
+    await waitOutPlayNowGuard();
     await user.click(screen.getByRole("button", { name: /play rock/i }));
     await user.click(screen.getByRole("button", { name: /end match/i }));
     expect(observed.latest?.match?.status).toBe("completed");
