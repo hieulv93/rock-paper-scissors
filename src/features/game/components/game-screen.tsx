@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useGameController, type GameSetup } from "@/features/game/controllers/use-game-controller";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { GameActions } from "./game-actions";
@@ -17,13 +17,60 @@ const DEFAULT_SETUP: { mode: GameMode; difficulty: Difficulty } = { mode: "singl
 // Help is an overlay on Landing, not a view (OP-03).
 type EntryView = "landing" | "options";
 
+/**
+ * PLAY NOW double-tap guard. PLAY NOW renders the gameplay view in the same frame, so the second tap of a
+ * double-tap / double-click lands on whatever gameplay control is now under the pointer (at 390 × 844, Play
+ * Paper) and plays an unintended move. Within one double-click interval after PLAY NOW, the next pointer click is
+ * swallowed in the capture phase on window, before React's root listener sees it, if it lands where PLAY NOW was
+ * (its box plus a finger-drift margin). The guard then releases: clicks elsewhere, keyboard activation and all
+ * later input are unaffected.
+ * A time window is used because a tap's click count (event.detail) is not reliable on iOS Safari.
+ */
+export const PLAY_NOW_INPUT_GUARD_MS = 500;
+const PLAY_NOW_TAP_SLOP_PX = 24;
+
+/** Installs the guard; returns a function that removes it (called on expiry, on a new guard and on unmount). */
+function guardPlayNowTransition(playNowBox: DOMRect): () => void {
+  const until = performance.now() + PLAY_NOW_INPUT_GUARD_MS;
+  const swallow = (event: MouseEvent) => {
+    if (performance.now() >= until) {
+      release();
+      return;
+    }
+    // Keyboard activation (detail 0) is deliberate and never part of a double-tap; only pointer clicks are held.
+    if (event.detail === 0) return;
+    // A double-tap adds exactly one click: only the first pointer click after PLAY NOW is examined.
+    release();
+    const onPlayNow =
+      event.clientX >= playNowBox.left - PLAY_NOW_TAP_SLOP_PX &&
+      event.clientX <= playNowBox.right + PLAY_NOW_TAP_SLOP_PX &&
+      event.clientY >= playNowBox.top - PLAY_NOW_TAP_SLOP_PX &&
+      event.clientY <= playNowBox.bottom + PLAY_NOW_TAP_SLOP_PX;
+    if (!onPlayNow) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  };
+  const timer = window.setTimeout(() => release(), PLAY_NOW_INPUT_GUARD_MS);
+  function release() {
+    window.clearTimeout(timer);
+    window.removeEventListener("click", swallow, true);
+  }
+  window.addEventListener("click", swallow, true);
+  return release;
+}
+
 export function GameScreen() { const [entryView, setEntryView] = useState<EntryView>("landing"); const [helpOpen, setHelpOpen] = useState(false); const game = useGameController(DEFAULT_SETUP); const playNowSetup = useRef<GameSetup | null>(null);
+// PLAY NOW double-tap guard (see guardPlayNowTransition): removed when it expires or the screen unmounts.
+const releasePlayNowGuard = useRef<(() => void) | null>(null);
+useEffect(() => () => releasePlayNowGuard.current?.(), []);
 // RPS-010 FR-04 (§4.6): latest selection, default fallback, then start. Ignores a repeated activation once a match exists (R-12).
 // playNowSetup also ignores a second activation handled by the same render (stale closure); every controller update
 // returns a new setup object, so the guard releases itself on the next state change.
-const handlePlayNow = () => {
+const handlePlayNow = (event: ReactMouseEvent<HTMLButtonElement>) => {
   if (game.phase !== "setup" || playNowSetup.current === game.setup) return;
   playNowSetup.current = game.setup;
+  releasePlayNowGuard.current?.();
+  releasePlayNowGuard.current = guardPlayNowTransition(event.currentTarget.getBoundingClientRect());
   game.setSetup({
     mode: game.setup.mode ?? DEFAULT_SETUP.mode,
     difficulty: game.setup.difficulty ?? DEFAULT_SETUP.difficulty,

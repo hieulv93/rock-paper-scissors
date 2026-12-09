@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { BrandBadge } from "./brand-badge";
 import { CharacterHand } from "./character-hand";
 import { GameOptionsButton } from "./game-options-button";
@@ -11,7 +11,7 @@ import { ModeStrip } from "./mode-strip";
 import { PlayNowButton } from "./play-now-button";
 
 interface LandingScreenProps {
-  onPlayNow: () => void;
+  onPlayNow: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpenOptions: () => void;
   onOpenHelp: () => void;
   onCloseHelp: () => void;
