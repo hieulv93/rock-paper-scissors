@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", monospace;
+  --font-display: var(--font-bangers), Impact, "Arial Black", sans-serif;
 }
 
 body {
@@ -27,3 +28,573 @@ body {
 .text-button { @apply rounded-xl px-3 py-3 font-semibold text-slate-700 underline decoration-2 underline-offset-4 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:text-slate-400; }
 .move-button { @apply flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-white p-3 font-semibold text-slate-950 transition hover:border-slate-950 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500; }
 .game-badge { @apply rounded-full bg-slate-100 px-3 py-1 text-slate-700; }
+
+/* ------------------------------------------------------------------------
+   RPS-010 Landing Screen V3 (Landing and Help only).
+   Colour values come from the PO-approved production artwork A-02 – A-08
+   (navy plate #071d50, outline #111, gold gradient #fff75a / #ffc400 / #f07800),
+   per RPS-010 §3.2 and OP-12 condition 4. No value is invented here.
+
+   Layout: each composition is drawn against its reference frame and scaled
+   to fit ("contain"): --u is one reference-frame pixel in CSS px.
+     Mobile          (< 768px, any orientation)       frame  941 × 1672
+     Tablet portrait (>= 768px, portrait)              frame  941 × 1672
+     Desktop         (>= 768px, landscape)             frame 1672 × 941, scale <= 1
+   Interactive controls never go below 44 × 44 CSS px (OP-09); text has rem
+   minimums so it still grows with the user's text size (WCAG 1.4.4).
+   ------------------------------------------------------------------------ */
+:root {
+  --landing-navy: #071d50;
+  --landing-ink: #111;
+  --landing-white: #fff;
+  --landing-gold-light: #fff75a;
+  --landing-gold: #ffc400;
+  --landing-gold-dark: #f07800;
+}
+
+.landing-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--landing-navy);
+}
+
+.landing-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.landing-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing {
+  /* Portrait frame (mobile and tablet portrait). */
+  --u: min(calc(100cqw / 941), calc(100dvh / 1672));
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.landing-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(33 * var(--u)) max(12px, calc(28 * var(--u))) 0;
+}
+
+.landing-brand {
+  position: relative;
+  container-type: inline-size;
+  flex: 0 1 auto;
+  width: max(120px, calc(340 * var(--u)));
+  min-width: 0;
+  line-height: 0;
+}
+
+.landing-brand img,
+.landing-logo img,
+.landing-hand,
+.landing-hand img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.landing-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding-bottom: calc(70 * var(--u));
+}
+
+.landing-logo {
+  position: relative;
+  z-index: 1;
+  margin: calc(18 * var(--u)) 0 0;
+  /* M-03: about 70% of the frame width when the height allows it; never smaller than the contain-fitted size. */
+  width: clamp(calc(477 * var(--u)), calc((100dvh - 1177 * var(--u) - 8px) * 479 / 470), calc(659 * var(--u)));
+  line-height: 0;
+  container-type: inline-size;
+}
+
+/* ------------------------------------------------------------------------
+   Artwork lettering (typography refactor). The lettering that A-02, A-05 and
+   A-06 used to carry as outlined paths / SVG <text> is HTML text laid over the
+   "-artwork" image. Every value is the artwork's own, in its viewBox units
+   (--vb = one viewBox unit, from the host's container width), so the text
+   scales exactly with the image:
+     A-02  Bangers 81.9 / 81.9 / 75.1, #111 outline 11 painted under the fill
+     A-05  Bangers 70, white, #111 outline 5 painted under the fill
+     A-06  Arial Black 900, 330, white, #111 outline 15, centred on x 256
+   The ::before strut is a zero-width box as tall as the baseline's distance
+   from the viewBox top; with line-height 0 it puts the text baseline exactly
+   at the original baseline, independent of font ascent/descent metrics.
+   A-02 and A-05 words are anchored at their horizontal centre (--cx = the
+   centre of the word's Bangers advance box), so a fallback face of another
+   width, shown until Bangers loads or if it fails, stays centred on the
+   same axis instead of growing to the right. A-06 is centred by text-align.
+   ------------------------------------------------------------------------ */
+.landing-logo__word,
+.landing-brand__text,
+.landing-help__glyph {
+  position: absolute;
+  top: 0;
+  font-style: normal;
+  font-kerning: normal;
+  line-height: 0;
+  letter-spacing: normal;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.landing-logo__word::before,
+.landing-brand__text::before,
+.landing-help__glyph::before {
+  content: "";
+  display: inline-block;
+  height: calc(var(--baseline) * var(--vb));
+}
+
+/* Fallback for the A-02 / A-05 lettering only (PO-approved, 2026-12-09): the same local Arial as
+   next/font's "bangers Fallback", at size-adjust 66% instead of 83.35%, so text shown before Bangers
+   loads (or if it fails) stays inside the logo plate and clear of the badge star. Bangers is unaffected. */
+@font-face {
+  font-family: "RPS Lettering Fallback";
+  src: local("Arial");
+  size-adjust: 66%;
+}
+
+/* A-05 only (PO-approved, 2026-12-09): 60% so the upright fallback R clears the badge crown. */
+@font-face {
+  font-family: "RPS Badge Fallback";
+  src: local("Arial");
+  size-adjust: 60%;
+}
+
+.landing-logo__word,
+.landing-brand__text {
+  left: calc(var(--offset-x, 0px) + var(--cx) * var(--vb));
+  translate: -50% 0;
+  /* "bangers" is the next/font family name (from the localFont const in app/layout.tsx); listing it
+     directly skips next/font's wider "bangers Fallback". Impact onwards is --font-display's own stack. */
+  font-family: bangers, "RPS Lettering Fallback", Impact, "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--size) * var(--vb));
+}
+
+/* A-02: viewBox 24 0 461 452, width-bound in the 479 × 470 box (0.17 px vertical letterbox). */
+.landing-logo__word {
+  --vb: calc(100cqw / 461);
+  top: calc((470 / 479 - 452 / 461) * 50cqw);
+  text-transform: uppercase;
+  -webkit-text-stroke: calc(11 * var(--vb)) var(--landing-ink);
+}
+
+.landing-logo__word--rock { --cx: 226.06; --baseline: 200.85; --size: 81.9; color: #ed1526; }
+.landing-logo__word--paper { --cx: 229.31; --baseline: 276.87; --size: 81.9; color: #ffcf00; }
+.landing-logo__word--scissors { --cx: 228.13; --baseline: 348.08; --size: 75.1; color: #00c9ed; }
+
+/* A-05: viewBox 0 22 586 171, height-bound in the 326 × 95 box (0.22 px horizontal letterbox). */
+.landing-brand__text {
+  --vb: calc(100cqw * 95 / 171 / 326);
+  --offset-x: calc((1 - 586 * 95 / 171 / 326) * 50cqw);
+  --cx: 329.99;
+  --baseline: 112.09;
+  --size: 70;
+  font-family: bangers, "RPS Badge Fallback", Impact, "Arial Black", sans-serif;
+  color: var(--landing-white);
+  -webkit-text-stroke: calc(5 * var(--vb)) var(--landing-ink);
+}
+
+/* A-06: viewBox 0 0 512 512; text-anchor="middle" at x 256 is the centred line box. */
+.landing-help__glyph {
+  --vb: calc(100cqw / 512);
+  --baseline: 365;
+  right: 0;
+  left: 0;
+  color: var(--landing-white);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-weight: 900;
+  font-size: calc(330 * var(--vb));
+  text-align: center;
+  -webkit-text-stroke: calc(15 * var(--vb)) var(--landing-ink);
+}
+
+.landing-hands {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, calc(1100 * var(--u)));
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  pointer-events: none;
+}
+
+.landing-hand--player { width: calc(419 * var(--u)); }
+.landing-hand--computer { width: calc(412 * var(--u)); }
+
+.landing-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.landing-decor img {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+
+.landing-decor__star-a { left: calc(50% - 400 * var(--u)); top: calc(60 * var(--u)); width: calc(80 * var(--u)); }
+.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(200 * var(--u)); width: calc(70 * var(--u)); }
+.landing-decor__cloud-a { left: calc(50% - 440 * var(--u)); top: calc(330 * var(--u)); width: calc(90 * var(--u)); }
+.landing-decor__cloud-b { left: calc(50% + 350 * var(--u)); top: calc(380 * var(--u)); width: calc(90 * var(--u)); }
+
+/* Shared control treatment and a two-tone focus ring (white inside black) that
+   keeps >= 3:1 against blue, red, yellow and navy (AX-06). */
+.landing-control {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing-control:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+}
+
+.landing-control:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border: 3px solid var(--landing-ink);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.landing-help {
+  flex: none;
+  width: max(44px, calc(90 * var(--u)));
+  height: max(44px, calc(90 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 24%;
+  background: transparent;
+  container-type: inline-size;
+}
+
+.landing-help img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.landing-play,
+.landing-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  border-color: var(--landing-ink);
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  transition: filter 120ms ease;
+}
+
+.landing-play:hover,
+.landing-options:hover { filter: brightness(1.08); }
+
+.landing-play {
+  margin-top: calc(20 * var(--u));
+  width: min(100% - 24px, max(calc(771 * var(--u)), 14rem));
+  min-height: max(44px, calc(160 * var(--u)));
+  gap: calc(28 * var(--u));
+  padding: calc(8 * var(--u)) calc(40 * var(--u));
+  border-width: max(3px, calc(10 * var(--u)));
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  font-size: max(1.75rem, calc(100 * var(--u)));
+  text-shadow: 0 2px 0 rgb(255 255 255 / 0.6);
+  box-shadow:
+    inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.45),
+    0 0 0 max(2px, calc(7 * var(--u))) var(--landing-white),
+    0 max(4px, calc(14 * var(--u))) 0 max(2px, calc(7 * var(--u))) var(--landing-ink);
+}
+
+.landing-play__icon {
+  flex: none;
+  width: max(1.75rem, calc(100 * var(--u)));
+  height: auto;
+}
+
+.landing-options {
+  margin-top: calc(35 * var(--u));
+  width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
+  min-height: max(44px, calc(100 * var(--u)));
+  gap: calc(20 * var(--u));
+  padding: calc(6 * var(--u)) calc(30 * var(--u));
+  border-width: max(2px, calc(8 * var(--u)));
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-size: max(1.125rem, calc(56 * var(--u)));
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) var(--landing-ink);
+}
+
+.landing-options__icon {
+  flex: none;
+  width: max(1.25rem, calc(60 * var(--u)));
+  height: auto;
+}
+
+.landing-strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: calc(35 * var(--u)) 0 0;
+  width: min(100% - 24px, max(calc(829 * var(--u)), 18rem));
+  padding: calc(14 * var(--u)) calc(10 * var(--u));
+  border: max(2px, calc(8 * var(--u))) solid var(--landing-gold);
+  border-radius: calc(36 * var(--u));
+  background: var(--landing-navy);
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-ink),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(17 17 17 / 0.55);
+  list-style: none;
+}
+
+.landing-strip__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  min-width: 0;
+  padding: 0 calc(8 * var(--u));
+  text-align: center;
+}
+
+.landing-strip__item + .landing-strip__item {
+  border-left: max(1px, calc(4 * var(--u))) solid rgb(255 255 255 / 0.35);
+}
+
+.landing-strip__icon {
+  flex: none;
+  width: max(1.5rem, calc(72 * var(--u)));
+  height: auto;
+}
+
+.landing-strip__label {
+  color: var(--landing-white);
+  font-family: var(--font-display);
+  font-size: max(1rem, calc(42 * var(--u)));
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+/* RPS-016: phone portrait spacing between PLAY NOW, GAME OPTIONS and the mode strip. Two empty spacers
+   (the ::before / ::after flex items of .landing-main, placed between the controls by `order`) take the
+   frame's spare height ahead of the hands area and stop at --landing-control-gap of visible background
+   between adjacent controls. The visible gap is a margin minus the outer box-shadows that overhang it
+   (the upper control's drop shadow and the lower control's outline ring); the spacer adds what is missing.
+   Spacers only use existing spare height, so a phone without any keeps the previous spacing and never
+   scrolls because of them. Margins, sizes and the tablet / desktop composition are unchanged. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .landing-main { --landing-control-gap: 22px; }
+
+  .landing-main::before,
+  .landing-main::after {
+    content: "";
+    flex: 1000 0 0;
+    pointer-events: none;
+  }
+
+  .landing-main::before {
+    order: 1;
+    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u)))));
+  }
+
+  .landing-options { order: 2; }
+
+  .landing-main::after {
+    order: 3;
+    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
+  }
+
+  .landing-strip { order: 4; }
+}
+
+/* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
+@media (min-width: 768px) and (orientation: landscape) {
+  .landing {
+    --u: min(calc(100cqw / 1672), calc(100dvh / 941), 1px);
+    justify-content: center;
+  }
+
+  .landing-header {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: calc(1672 * var(--u));
+    transform: translateX(-50%);
+    align-items: flex-start;
+    padding: calc(38 * var(--u)) calc(84 * var(--u)) 0;
+    pointer-events: none;
+  }
+
+  .landing-header > * { pointer-events: auto; }
+
+  .landing-brand { width: max(120px, calc(360 * var(--u))); }
+
+  .landing-help {
+    width: max(44px, calc(84 * var(--u)));
+    height: max(44px, calc(84 * var(--u)));
+  }
+
+  /* RPS-017: desktop spacing between the logo, PLAY NOW, GAME OPTIONS and the mode strip. Each control's
+     margin is the shared visible gap plus the outer box-shadows that overhang it (the upper control's drop
+     shadow and the lower control's outline ring, same max() terms as the shadows), so the painted gaps are
+     equal instead of 41.5u / -7u / -2u. Above PLAY NOW the ring (7u) and the logo artwork's transparent
+     bottom (6.5u) cancel out, so the margin is the gap itself. The height comes from the former logo gap and
+     8u of top padding; the stack is 2u shorter than before, so the 941u frame still fits. */
+  .landing-main {
+    --landing-control-gap: calc(13 * var(--u));
+    flex: none;
+    width: calc(1672 * var(--u));
+    min-height: calc(941 * var(--u));
+    margin: auto;
+    padding: calc(20 * var(--u)) 0 calc(30 * var(--u));
+  }
+
+  .landing-logo {
+    margin-top: 0;
+    width: calc(479 * var(--u));
+  }
+
+  .landing-hands {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .landing-hand--player {
+    position: absolute;
+    top: calc(150 * var(--u));
+    left: calc(17 * var(--u));
+    width: calc(413 * var(--u));
+  }
+
+  .landing-hand--computer {
+    position: absolute;
+    top: calc(207 * var(--u));
+    right: calc(17 * var(--u));
+    width: calc(363 * var(--u));
+  }
+
+  .landing-decor__star-a { left: calc(500 * var(--u)); top: calc(110 * var(--u)); width: calc(70 * var(--u)); }
+  .landing-decor__star-b { left: calc(1215 * var(--u)); top: calc(40 * var(--u)); width: calc(55 * var(--u)); }
+  .landing-decor__cloud-a { left: calc(470 * var(--u)); top: calc(380 * var(--u)); width: calc(80 * var(--u)); }
+  .landing-decor__cloud-b { left: calc(1120 * var(--u)); top: calc(120 * var(--u)); width: calc(90 * var(--u)); }
+
+  .landing-play {
+    margin-top: var(--landing-control-gap);
+    width: min(100% - 24px, max(calc(670 * var(--u)), 14rem));
+    min-height: max(44px, calc(140 * var(--u)));
+    border-width: max(3px, calc(9 * var(--u)));
+    font-size: max(1.75rem, calc(90 * var(--u)));
+  }
+
+  .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
+
+  .landing-options {
+    /* gap + PLAY NOW drop shadow (offset + spread) + GAME OPTIONS outline ring */
+    margin-top: calc(var(--landing-control-gap) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u))));
+    width: min(100% - 24px, max(calc(468 * var(--u)), 11rem));
+    min-height: max(44px, calc(75 * var(--u)));
+    font-size: max(1.125rem, calc(46 * var(--u)));
+  }
+
+  .landing-options__icon { width: max(1.25rem, calc(50 * var(--u))); }
+
+  .landing-strip {
+    /* gap + GAME OPTIONS drop shadow (offset + spread) + mode strip outline ring */
+    margin-top: calc(var(--landing-control-gap) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u))));
+    width: min(100% - 24px, max(calc(1070 * var(--u)), 18rem));
+    padding: calc(14 * var(--u)) calc(16 * var(--u));
+    border-radius: calc(30 * var(--u));
+  }
+
+  .landing-strip__item {
+    flex-direction: row;
+    gap: calc(16 * var(--u));
+  }
+
+  .landing-strip__icon { width: max(1.5rem, calc(64 * var(--u))); }
+
+  .landing-strip__label {
+    font-size: max(1rem, calc(32 * var(--u)));
+    text-align: left;
+  }
+}
+
+/* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font; Bangers is display-only. */
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(7 29 80 / 0.72);
+}
+
+.help-panel {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 4px solid var(--landing-ink);
+  border-radius: 1.25rem;
+  background: var(--landing-white);
+  color: #0f172a;
+  box-shadow: 0 8px 0 var(--landing-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-play,
+  .landing-options { transition: none; }
+}

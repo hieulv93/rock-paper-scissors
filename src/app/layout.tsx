@@ -1,8 +1,19 @@
 import type { Metadata } from "next";
+import localFont from "next/font/local";
 import "./globals.css";
 
+// RPS-010 §13.2 (OP-10): Bangers Regular 400, SIL OFL 1.1 (licence: ./fonts/OFL.txt).
+// Display use only; the face carries its own slant, so no synthetic italic is applied.
+const bangers = localFont({
+  src: "./fonts/Bangers-Regular.ttf",
+  weight: "400",
+  style: "normal",
+  display: "swap",
+  variable: "--font-bangers",
+});
+
 export const metadata: Metadata = {
-  title: "Rock, Paper, Scissors",
+  title: "RPS ARENA",
   description: "Play Rock, Paper, Scissors against the computer.",
 };
 
@@ -10,7 +21,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className="h-full antialiased"
+      className={`${bangers.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

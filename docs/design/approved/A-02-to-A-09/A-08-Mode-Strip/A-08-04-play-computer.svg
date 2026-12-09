@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs><path d="M112 150 Q80 145 65 190 L25 330 Q10 395 72 410 Q105 415 145 360 L365 360 Q405 415 445 410 Q505 395 487 330 L447 190 Q432 145 400 150 Q360 150 330 190 H182 Q150 150 112 150Z" fill="url(#gold)" stroke="#111" stroke-width="22"/><path d="M130 235 V315 M90 275 H170" stroke="#111" stroke-width="24" stroke-linecap="round"/><g fill="#111"><circle cx="355" cy="235" r="18"/><circle cx="405" cy="275" r="18"/><circle cx="355" cy="315" r="18"/><circle cx="305" cy="275" r="18"/></g></svg>

@@ -26,3 +26,34 @@ See [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md) for canonical versions, 
 
 ## Change control
 Changes to approved product decisions, frozen Computer domain rules, architecture choices, dependencies or external services require explicit authorization and applicable review.
+
+## RPS-010 document index
+
+Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork. Consult this index before selecting project documents.
+
+### Current Authoritative Documents
+| Document | Purpose | Status | Path |
+|---|---|---|---|
+| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; G-4 granted; **implemented and committed** (originally `9ee8ab8` on `feat/rps-010-landing-v3`, with refinements RPS-013, RPS-015, RPS-016 and RPS-017); PO visual acceptance given | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
+| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 granted; RPS-010 implementation complete. The record's own G-4 entries predate the grant and were not edited. | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
+
+Approved artwork is in `design/approved/`.
+
+### Draft Documents
+None.
+
+### Archived Documents
+| Document | Replaced by | Path |
+|---|---|---|
+| RPS-010-SPEC V0.1, V0.2, V0.3 DRAFT, V0.4 DRAFT, V0.5 DRAFT | RPS-010-SPEC V1.0 (sequence V0.1 → V0.2 → V0.3 DRAFT → V0.4 DRAFT → V0.5 DRAFT → V1.0, per V1.0 §18) | [implementation/archive/RPS-010/](implementation/archive/RPS-010/) |
+| RPS-010-DR-01 V1.0 | RPS-010-DR-01 V1.1 | [decisions/archive/RPS-010/](decisions/archive/RPS-010/) |
+
+Historical review of V0.2: [reviews/RPS-010-V0.2-Independent-Verification-Report.md](reviews/RPS-010-V0.2-Independent-Verification-Report.md).
+
+### Usage Rules
+- Use only documents listed under Current Authoritative Documents as current references.
+- Archived documents are retained for historical traceability and must not be used as current implementation instructions.
+- Draft documents are for review only and are not implementation authorization.
+- PO approval of a specification or artwork does NOT automatically grant G-4 implementation authorization.
+- Implementation authorization must be confirmed separately.
+- Git commit authorization (for example C4, C5) is separate from G-4 and does not authorize source integration.

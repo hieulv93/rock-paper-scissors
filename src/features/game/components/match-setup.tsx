@@ -20,6 +20,7 @@ interface MatchSetupProps {
   onModeChange: (mode: GameMode) => void;
   onDifficultyChange: (difficulty: Difficulty) => void;
   onStart: () => void;
+  onBackHome: () => void;
 }
 
 export function MatchSetup({
@@ -28,6 +29,7 @@ export function MatchSetup({
   onModeChange,
   onDifficultyChange,
   onStart,
+  onBackHome,
 }: MatchSetupProps) {
   return (
     <section
@@ -40,9 +42,9 @@ export function MatchSetup({
 
       <h1
         id="setup-heading"
-        className="mt-1 text-3xl font-bold tracking-tight text-slate-950 sm:text-4xl"
+        className="mt-1 font-display text-3xl font-normal tracking-wide text-slate-950 sm:text-4xl"
       >
-        Rock, Paper, Scissors
+        Game Options
       </h1>
 
       <p className="mt-3 max-w-xl text-slate-600">
@@ -127,14 +129,24 @@ export function MatchSetup({
         </div>
       </fieldset>
 
-      <button
-        className="primary-button mt-8 w-full sm:w-auto"
-        type="button"
-        onClick={onStart}
-        disabled={!mode || !difficulty}
-      >
-        Start game
-      </button>
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        <button
+          className="primary-button w-full sm:w-auto"
+          type="button"
+          onClick={onStart}
+          disabled={!mode || !difficulty}
+        >
+          Start game
+        </button>
+
+        <button
+          className="secondary-button w-full sm:w-auto"
+          type="button"
+          onClick={onBackHome}
+        >
+          Back to Home
+        </button>
+      </div>
     </section>
   );
 }

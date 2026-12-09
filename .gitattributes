@@ -1,0 +1,8 @@
+# Byte-preserving storage for PO-approved artwork whose exact SHA-256 hashes are
+# recorded in RPS-010-DR-01 V1.1 §5. These SVGs contain
+# CRLF or mixed line endings that must not be normalised on add or checkout.
+# Scoped to these paths only; text conversion elsewhere is unchanged.
+docs/design/approved/A-02-to-A-05-revision/**/*.svg -text
+public/images/landing/*.svg -text
+src/app/fonts/OFL.txt -text
+docs/design/approved/A-02-to-A-09/**/*.svg -text
