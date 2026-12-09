@@ -27,21 +27,20 @@ See [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md) for canonical versions, 
 ## Change control
 Changes to approved product decisions, frozen Computer domain rules, architecture choices, dependencies or external services require explicit authorization and applicable review.
 
-## RPS-010 / RPS-011 document index
+## RPS-010 document index
 
-Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork; `design/drafts/` draft artwork and revision notes. Consult this index before selecting project documents.
+Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork. Consult this index before selecting project documents.
 
 ### Current Authoritative Documents
 | Document | Purpose | Status | Path |
 |---|---|---|---|
-| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implementation NOT authorized (G-4 pending) | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
-| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 NOT granted | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
-| RPS-011-DR-01 V1.0 | RPS-011 gesture artwork approval, D-8, D-9, artwork hashes | PO APPROVED; G-4 NOT granted | [decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md](decisions/active/RPS-011-Gesture-Artwork-Decision-Record-V1.0.md) |
+| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; G-4 granted; **implemented and committed** (originally `9ee8ab8` on `feat/rps-010-landing-v3`, with refinements RPS-013, RPS-015, RPS-016 and RPS-017); PO visual acceptance given | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
+| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 granted; RPS-010 implementation complete. The record's own G-4 entries predate the grant and were not edited. | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
 
-Approved artwork is in `design/approved/`. Artwork revision notes are in `design/drafts/A-02-to-A-05-revision/README.md` and `design/drafts/RPS-011-gestures/README.md`.
+Approved artwork is in `design/approved/`.
 
 ### Draft Documents
-None. No RPS-011 Gameplay Animation Implementation Specification exists in the repository; RPS-011-DR-01 records that one is required before G-4 for RPS-011.
+None.
 
 ### Archived Documents
 | Document | Replaced by | Path |
