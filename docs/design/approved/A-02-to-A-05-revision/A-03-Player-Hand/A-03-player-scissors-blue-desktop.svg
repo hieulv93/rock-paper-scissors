@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="435" height="400" viewBox="9 49 483 444">
+<!-- RPS-010 Checkpoint 0.8 DRAFT (not approved). Player hand: drawing verbatim from approved A-03; size/placement framing only (P-2, P-3). Variant: desktop. -->
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)" stroke="#111" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M28 340 L155 285 190 385 70 470 Q35 455 28 420Z" fill="url(#skin)" stroke-width="16"/>
+ <path d="M115 300 Q65 265 90 190 Q108 135 158 151 L238 225 328 85 Q352 50 382 69 Q409 89 389 119 L324 230 420 190 Q458 180 470 215 Q482 249 444 268 L329 316 428 317 Q468 320 462 358 Q456 391 415 388 L295 378 Q252 430 185 402Z" fill="url(#skin)" stroke-width="17"/>
+ <path d="M105 298 Q145 328 198 337 L279 343 280 412 Q209 454 151 405Z" fill="url(#blue)" stroke-width="16"/>
+ <path d="M173 362 l20 -25 21 25 -21 27Z" fill="#fff" stroke-width="8"/>
+ <path d="M155 212 Q181 188 209 218" fill="none" stroke-width="13"/>
+ <path d="M249 252 Q275 232 293 255" fill="none" stroke-width="12"/>
+ <path d="M234 282 Q260 324 293 292" fill="#ed2635" stroke-width="12"/>
+ <ellipse cx="155" cy="280" rx="20" ry="11" fill="#ff7b80" stroke="none"/>
+</g></svg>

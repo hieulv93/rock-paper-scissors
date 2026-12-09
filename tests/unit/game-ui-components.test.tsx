@@ -16,6 +16,9 @@ describe("Game Screen", () => {
     const user = userEvent.setup();
     render(<GameScreen />);
 
+    // RPS-010: the app opens on Landing; setup controls live in the Game Options view.
+    await user.click(screen.getByRole("button", { name: /game options/i }));
+
     await user.click(screen.getByRole("radio", { name: /single round/i }));
     await user.click(screen.getByRole("radio", { name: /easy/i }));
     const start = screen.getByRole("button", { name: /start game/i });

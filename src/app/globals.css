@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", monospace;
+  --font-display: var(--font-bangers), Impact, "Arial Black", sans-serif;
 }
 
 body {
@@ -27,3 +28,424 @@ body {
 .text-button { @apply rounded-xl px-3 py-3 font-semibold text-slate-700 underline decoration-2 underline-offset-4 hover:text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:text-slate-400; }
 .move-button { @apply flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border-2 border-slate-300 bg-white p-3 font-semibold text-slate-950 transition hover:border-slate-950 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700 disabled:cursor-not-allowed disabled:border-slate-200 disabled:bg-slate-100 disabled:text-slate-500; }
 .game-badge { @apply rounded-full bg-slate-100 px-3 py-1 text-slate-700; }
+
+/* ------------------------------------------------------------------------
+   RPS-010 Landing Screen V3 (Landing and Help only).
+   Colour values come from the PO-approved production artwork A-02 – A-08
+   (navy plate #071d50, outline #111, gold gradient #fff75a / #ffc400 / #f07800),
+   per RPS-010 §3.2 and OP-12 condition 4. No value is invented here.
+
+   Layout: each composition is drawn against its reference frame and scaled
+   to fit ("contain"): --u is one reference-frame pixel in CSS px.
+     Mobile          (< 768px, any orientation)       frame  941 × 1672
+     Tablet portrait (>= 768px, portrait)              frame  941 × 1672
+     Desktop         (>= 768px, landscape)             frame 1672 × 941, scale <= 1
+   Interactive controls never go below 44 × 44 CSS px (OP-09); text has rem
+   minimums so it still grows with the user's text size (WCAG 1.4.4).
+   ------------------------------------------------------------------------ */
+:root {
+  --landing-navy: #071d50;
+  --landing-ink: #111;
+  --landing-white: #fff;
+  --landing-gold-light: #fff75a;
+  --landing-gold: #ffc400;
+  --landing-gold-dark: #f07800;
+}
+
+.landing-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--landing-navy);
+}
+
+.landing-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+}
+
+.landing-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.landing {
+  /* Portrait frame (mobile and tablet portrait). */
+  --u: min(calc(100cqw / 941), calc(100dvh / 1672));
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.landing-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: calc(33 * var(--u)) max(12px, calc(28 * var(--u))) 0;
+}
+
+.landing-brand {
+  flex: 0 1 auto;
+  width: max(120px, calc(340 * var(--u)));
+  min-width: 0;
+  line-height: 0;
+}
+
+.landing-brand img,
+.landing-logo img,
+.landing-hand,
+.landing-hand img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.landing-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  padding-bottom: calc(70 * var(--u));
+}
+
+.landing-logo {
+  position: relative;
+  z-index: 1;
+  margin: calc(18 * var(--u)) 0 0;
+  /* M-03: about 70% of the frame width when the height allows it; never smaller than the contain-fitted size. */
+  width: clamp(calc(477 * var(--u)), calc((100dvh - 1177 * var(--u) - 8px) * 479 / 470), calc(659 * var(--u)));
+  line-height: 0;
+}
+
+.landing-hands {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  width: min(100%, calc(1100 * var(--u)));
+  padding: calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  pointer-events: none;
+}
+
+.landing-hand--player { width: calc(419 * var(--u)); }
+.landing-hand--computer { width: calc(412 * var(--u)); }
+
+.landing-decor {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.landing-decor img {
+  position: absolute;
+  display: block;
+  height: auto;
+}
+
+.landing-decor__star-a { left: calc(50% - 400 * var(--u)); top: calc(60 * var(--u)); width: calc(80 * var(--u)); }
+.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(200 * var(--u)); width: calc(70 * var(--u)); }
+.landing-decor__cloud-a { left: calc(50% - 440 * var(--u)); top: calc(330 * var(--u)); width: calc(90 * var(--u)); }
+.landing-decor__cloud-b { left: calc(50% + 350 * var(--u)); top: calc(380 * var(--u)); width: calc(90 * var(--u)); }
+
+/* Shared control treatment and a two-tone focus ring (white inside black) that
+   keeps >= 3:1 against blue, red, yellow and navy (AX-06). */
+.landing-control {
+  position: relative;
+  z-index: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.landing-control:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+}
+
+.landing-control:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: -10px;
+  border: 3px solid var(--landing-ink);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.landing-help {
+  flex: none;
+  width: max(44px, calc(90 * var(--u)));
+  height: max(44px, calc(90 * var(--u)));
+  padding: 0;
+  border: 0;
+  border-radius: 24%;
+  background: transparent;
+}
+
+.landing-help img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.landing-play,
+.landing-options {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-style: solid;
+  border-color: var(--landing-ink);
+  border-radius: 9999px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-align: center;
+  text-transform: uppercase;
+  transition: filter 120ms ease;
+}
+
+.landing-play:hover,
+.landing-options:hover { filter: brightness(1.08); }
+
+.landing-play {
+  margin-top: calc(20 * var(--u));
+  width: min(100% - 24px, max(calc(771 * var(--u)), 14rem));
+  min-height: max(44px, calc(160 * var(--u)));
+  gap: calc(28 * var(--u));
+  padding: calc(8 * var(--u)) calc(40 * var(--u));
+  border-width: max(3px, calc(10 * var(--u)));
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  font-size: max(1.75rem, calc(100 * var(--u)));
+  text-shadow: 0 2px 0 rgb(255 255 255 / 0.6);
+  box-shadow:
+    inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.45),
+    0 0 0 max(2px, calc(7 * var(--u))) var(--landing-white),
+    0 max(4px, calc(14 * var(--u))) 0 max(2px, calc(7 * var(--u))) var(--landing-ink);
+}
+
+.landing-play__icon {
+  flex: none;
+  width: max(1.75rem, calc(100 * var(--u)));
+  height: auto;
+}
+
+.landing-options {
+  margin-top: calc(35 * var(--u));
+  width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
+  min-height: max(44px, calc(100 * var(--u)));
+  gap: calc(20 * var(--u));
+  padding: calc(6 * var(--u)) calc(30 * var(--u));
+  border-width: max(2px, calc(8 * var(--u)));
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-size: max(1.125rem, calc(56 * var(--u)));
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) var(--landing-ink);
+}
+
+.landing-options__icon {
+  flex: none;
+  width: max(1.25rem, calc(60 * var(--u)));
+  height: auto;
+}
+
+.landing-strip {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: calc(35 * var(--u)) 0 0;
+  width: min(100% - 24px, max(calc(829 * var(--u)), 18rem));
+  padding: calc(14 * var(--u)) calc(10 * var(--u));
+  border: max(2px, calc(8 * var(--u))) solid var(--landing-gold);
+  border-radius: calc(36 * var(--u));
+  background: var(--landing-navy);
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-ink),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(17 17 17 / 0.55);
+  list-style: none;
+}
+
+.landing-strip__item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(8 * var(--u));
+  min-width: 0;
+  padding: 0 calc(8 * var(--u));
+  text-align: center;
+}
+
+.landing-strip__item + .landing-strip__item {
+  border-left: max(1px, calc(4 * var(--u))) solid rgb(255 255 255 / 0.35);
+}
+
+.landing-strip__icon {
+  flex: none;
+  width: max(1.5rem, calc(72 * var(--u)));
+  height: auto;
+}
+
+.landing-strip__label {
+  color: var(--landing-white);
+  font-family: var(--font-display);
+  font-size: max(1rem, calc(42 * var(--u)));
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+}
+
+/* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
+@media (min-width: 768px) and (orientation: landscape) {
+  .landing {
+    --u: min(calc(100cqw / 1672), calc(100dvh / 941), 1px);
+    justify-content: center;
+  }
+
+  .landing-header {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    width: calc(1672 * var(--u));
+    transform: translateX(-50%);
+    align-items: flex-start;
+    padding: calc(38 * var(--u)) calc(84 * var(--u)) 0;
+    pointer-events: none;
+  }
+
+  .landing-header > * { pointer-events: auto; }
+
+  .landing-brand { width: max(120px, calc(360 * var(--u))); }
+
+  .landing-help {
+    width: max(44px, calc(84 * var(--u)));
+    height: max(44px, calc(84 * var(--u)));
+  }
+
+  .landing-main {
+    flex: none;
+    width: calc(1672 * var(--u));
+    min-height: calc(941 * var(--u));
+    margin-block: auto;
+    padding: calc(28 * var(--u)) 0 calc(30 * var(--u));
+  }
+
+  .landing-logo {
+    margin-top: 0;
+    width: calc(479 * var(--u));
+  }
+
+  .landing-hands {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: auto;
+    padding: 0;
+  }
+
+  .landing-hand--player {
+    position: absolute;
+    top: calc(150 * var(--u));
+    left: calc(17 * var(--u));
+    width: calc(413 * var(--u));
+  }
+
+  .landing-hand--computer {
+    position: absolute;
+    top: calc(207 * var(--u));
+    right: calc(17 * var(--u));
+    width: calc(363 * var(--u));
+  }
+
+  .landing-decor__star-a { left: calc(500 * var(--u)); top: calc(110 * var(--u)); width: calc(70 * var(--u)); }
+  .landing-decor__star-b { left: calc(1215 * var(--u)); top: calc(40 * var(--u)); width: calc(55 * var(--u)); }
+  .landing-decor__cloud-a { left: calc(470 * var(--u)); top: calc(380 * var(--u)); width: calc(80 * var(--u)); }
+  .landing-decor__cloud-b { left: calc(1120 * var(--u)); top: calc(120 * var(--u)); width: calc(90 * var(--u)); }
+
+  .landing-play {
+    margin-top: calc(42 * var(--u));
+    width: min(100% - 24px, max(calc(670 * var(--u)), 14rem));
+    min-height: max(44px, calc(140 * var(--u)));
+    border-width: max(3px, calc(9 * var(--u)));
+    font-size: max(1.75rem, calc(90 * var(--u)));
+  }
+
+  .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
+
+  .landing-options {
+    margin-top: calc(20 * var(--u));
+    width: min(100% - 24px, max(calc(468 * var(--u)), 11rem));
+    min-height: max(44px, calc(75 * var(--u)));
+    font-size: max(1.125rem, calc(46 * var(--u)));
+  }
+
+  .landing-options__icon { width: max(1.25rem, calc(50 * var(--u))); }
+
+  .landing-strip {
+    margin-top: calc(20 * var(--u));
+    width: min(100% - 24px, max(calc(1070 * var(--u)), 18rem));
+    padding: calc(14 * var(--u)) calc(16 * var(--u));
+    border-radius: calc(30 * var(--u));
+  }
+
+  .landing-strip__item {
+    flex-direction: row;
+    gap: calc(16 * var(--u));
+  }
+
+  .landing-strip__icon { width: max(1.5rem, calc(64 * var(--u))); }
+
+  .landing-strip__label {
+    font-size: max(1rem, calc(32 * var(--u)));
+    text-align: left;
+  }
+}
+
+/* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font; Bangers is display-only. */
+.help-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgb(7 29 80 / 0.72);
+}
+
+.help-panel {
+  width: 100%;
+  max-width: 28rem;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem 1.5rem;
+  border: 4px solid var(--landing-ink);
+  border-radius: 1.25rem;
+  background: var(--landing-white);
+  color: #0f172a;
+  box-shadow: 0 8px 0 var(--landing-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-play,
+  .landing-options { transition: none; }
+}
