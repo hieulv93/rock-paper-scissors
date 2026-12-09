@@ -1,6 +1,6 @@
-import Image from "next/image";
 import type { Ref } from "react";
-import { landingAssets } from "./landing-assets";
+import { helpWebP, landingAssets } from "./landing-assets";
+import { ResponsiveWebPImage } from "./responsive-webp-image";
 
 interface HelpButtonProps {
   onClick: () => void;
@@ -20,7 +20,8 @@ export function HelpButton({ onClick, expanded, ref }: HelpButtonProps) {
       aria-expanded={expanded}
       onClick={onClick}
     >
-      <Image {...landingAssets.help} alt="" aria-hidden="true" loading="eager" />
+      {/* RPS-017. SVG rollback: <Image {...landingAssets.help} alt="" aria-hidden="true" loading="eager" /> */}
+      <ResponsiveWebPImage variants={helpWebP} width={landingAssets.help.width} height={landingAssets.help.height} ariaHidden />
       <span className="landing-help__glyph" aria-hidden="true">
         ?
       </span>
