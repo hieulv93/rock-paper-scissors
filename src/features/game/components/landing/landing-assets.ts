@@ -1,8 +1,8 @@
 /**
  * PO-approved RPS-010 production artwork (RPS-010-DR-01 V1.1), served byte-identical from
  * public/images/landing/. Files must not be edited; see the decision record for hashes.
- * RPS-015 background groups BG-02 – BG-04 are byte-identical to the candidates in
- * docs/design/drafts/RPS-015-Background-Groups/ (hashes in its README); BG-01 is A-01a.
+ * RPS-015 background groups BG-02 – BG-04 are the approved responsive backgrounds, served byte-identical
+ * from public/images/landing/; BG-01 is A-01a.
  *
  * Typography refactor: A-02, A-05 and A-06 are served as "-artwork" derivatives — the approved file with
  * only its lettering removed (every other element byte-identical). The lettering is rendered as HTML text
