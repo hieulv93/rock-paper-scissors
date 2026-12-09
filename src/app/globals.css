@@ -422,6 +422,38 @@ body {
   letter-spacing: 0.02em;
 }
 
+/* RPS-016: phone portrait spacing between PLAY NOW, GAME OPTIONS and the mode strip. Two empty spacers
+   (the ::before / ::after flex items of .landing-main, placed between the controls by `order`) take the
+   frame's spare height ahead of the hands area and stop at --landing-control-gap of visible background
+   between adjacent controls. The visible gap is a margin minus the outer box-shadows that overhang it
+   (the upper control's drop shadow and the lower control's outline ring); the spacer adds what is missing.
+   Spacers only use existing spare height, so a phone without any keeps the previous spacing and never
+   scrolls because of them. Margins, sizes and the tablet / desktop composition are unchanged. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .landing-main { --landing-control-gap: 22px; }
+
+  .landing-main::before,
+  .landing-main::after {
+    content: "";
+    flex: 1000 0 0;
+    pointer-events: none;
+  }
+
+  .landing-main::before {
+    order: 1;
+    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u)))));
+  }
+
+  .landing-options { order: 2; }
+
+  .landing-main::after {
+    order: 3;
+    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
+  }
+
+  .landing-strip { order: 4; }
+}
+
 /* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
 @media (min-width: 768px) and (orientation: landscape) {
   .landing {
