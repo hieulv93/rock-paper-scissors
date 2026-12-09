@@ -5,14 +5,20 @@ import * as gameControllerModule from "@/features/game/controllers/use-game-cont
 import type { ControllerPhase, GameSetup } from "@/features/game/controllers/use-game-controller";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { GameScreen, PLAY_NOW_INPUT_GUARD_MS } from "@/features/game/components/game-screen";
+import { finishResultHold, finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
 type GameHook = ReturnType<typeof gameControllerModule.useGameController>;
 
 // Vitest globals are off, so Testing Library does not auto-clean between tests.
 afterEach(() => {
   cleanup();
+  // RPS-011 V2.0: tests that assert a Quick Play result advance fake time past the presentation.
+  restorePresentationTimers();
   vi.restoreAllMocks();
 });
+
+/** RPS-011 V2.0 OP-QP-11: the single Quick Play result announcement. */
+const RESULT_ANNOUNCEMENT = /^(You win\.|You lose\.|Draw\.) You played (Rock|Paper|Scissors); the computer played (Rock|Paper|Scissors)\.$/;
 
 /** Real-time wait past the PLAY NOW double-tap guard, after which pointer input reaches gameplay normally. */
 const waitOutPlayNowGuard = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, PLAY_NOW_INPUT_GUARD_MS + 20)));
@@ -113,8 +119,11 @@ describe("RPS-010 Landing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(landingHeading()).toBeNull();
     expect(screen.getByRole("button", { name: /play rock/i })).toBeEnabled();
-    expect(screen.getByText("Single Round")).toBeInTheDocument();
-    expect(screen.getByText("Normal")).toBeInTheDocument();
+    // RPS-011 V2.0 (QP-06, OP-QP-14): Single Round / Normal is shown as the Quick Play view, which has no badges.
+    const quickPlay = screen.getByTestId("quick-play");
+    expect(quickPlay).toHaveAttribute("data-mode", "single");
+    expect(quickPlay).toHaveAttribute("data-difficulty", "normal");
+    expect(document.querySelector(".game-badge")).toBeNull();
   });
 
   it("R-12: a repeated PLAY NOW activation starts exactly one match and raises no error", () => {
@@ -348,12 +357,15 @@ describe("RPS-010 Game Options", () => {
 
 describe("RPS-010 Back to Home", () => {
   it("AC-15: the result screen returns to Landing, not Game Options", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.click(gameOptions());
     await user.click(screen.getByRole("button", { name: /start game/i }));
     await user.click(screen.getByRole("button", { name: /play rock/i }));
+    // RPS-011 V2.0: the Quick Play result actions appear after the presentation and the 2 s Result Hold.
+    finishRoundPresentation();
+    finishResultHold();
 
     expect(screen.queryByRole("button", { name: /return to setup/i })).toBeNull();
     await user.click(screen.getByRole("button", { name: /back to home/i }));
@@ -497,7 +509,7 @@ describe("RPS-010 Help dialog", () => {
 
 describe("RPS-010 keyboard paths (AC-10)", () => {
   it("Landing → PLAY NOW → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -508,11 +520,12 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const rock = screen.getByRole("button", { name: /play rock/i });
     rock.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    finishRoundPresentation();
+    expect(screen.getByRole("status")).toHaveTextContent(RESULT_ANNOUNCEMENT);
   });
 
   it("Landing → GAME OPTIONS → Start game → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -528,7 +541,8 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const paper = screen.getByRole("button", { name: /play paper/i });
     paper.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    finishRoundPresentation();
+    expect(screen.getByRole("status")).toHaveTextContent(RESULT_ANNOUNCEMENT);
   });
 
   it("Landing → Help → Escape → focus on Help", async () => {

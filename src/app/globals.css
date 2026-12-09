@@ -598,3 +598,317 @@ body {
   .landing-play,
   .landing-options { transition: none; }
 }
+
+/* ------------------------------------------------------------------------
+   RPS-011 Gameplay Animation (presentation only).
+   Timeline (§3): Ready 0 – 0.5 s, Rhythm 0.5 – 3.0 s (three 833 ms beats),
+   Reveal at 3.0 s, battle effect 700 ms (§18 A-1). The timeline itself is
+   driven by use-round-presentation; CSS only decorates each stage.
+   Movement is applied only through `motion-safe:` (§9). `motion-reduce:`
+   keeps a short fade for the battle effect; the unknown-preference
+   fallback is static.
+   ------------------------------------------------------------------------ */
+@theme {
+  --animate-rps-hand-ready: rps-hand-ready 500ms ease-out both;
+  --animate-rps-hand-pump: rps-hand-pump 833.333ms ease-in-out 3;
+  --animate-rps-hand-reveal: rps-hand-reveal 300ms ease-out both;
+  --animate-rps-flash: rps-flash 600ms ease-out both;
+  --animate-rps-beat: rps-beat 300ms ease-out both;
+  --animate-rps-effect-burst: rps-effect-burst 700ms ease-out both;
+  --animate-rps-effect-fade: rps-effect-fade 700ms linear both;
+
+  @keyframes rps-hand-ready {
+    from { transform: translateY(14%) scale(0.9); opacity: 0.4; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-hand-pump {
+    0%, 100% { transform: none; }
+    45% { transform: translateY(-16%) rotate(var(--rps-tilt)); }
+  }
+  @keyframes rps-hand-reveal {
+    from { transform: scale(0.82); }
+    60% { transform: scale(1.08); }
+    to { transform: none; }
+  }
+  @keyframes rps-flash {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-beat {
+    from { transform: scale(1.6); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-effect-burst {
+    0% { transform: scale(0.3); opacity: 0; }
+    25% { transform: scale(1.15); opacity: 1; }
+    75% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(1.1); opacity: 0; }
+  }
+  @keyframes rps-effect-fade {
+    0% { opacity: 0; }
+    25%, 75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+.battle-hand {
+  --rps-tilt: -10deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-block: 0.25rem;
+  transform-origin: 50% 80%;
+}
+.battle-hand--computer { --rps-tilt: 10deg; }
+@media (min-width: 640px) {
+  .battle-hand { width: 8rem; height: 8rem; }
+}
+.battle-hand__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.battle-hand__img[hidden] { display: none; }
+
+/* AC-06: the final Rock is distinguished from the preparatory fist by a gold
+   halo. The halo is static (always visible) and only bursts under motion-safe.
+   It stays inside the hand box (inset 4% + 2px ring), also during the hand's
+   1.08 reveal pop, so it never covers the caption or the move label. */
+.battle-hand__flash {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  border: 4px solid #ffc400;
+  background: radial-gradient(circle, rgb(255 247 90 / 0.95) 0%, rgb(255 196 0 / 0.55) 45%, rgb(255 196 0 / 0) 70%);
+  box-shadow: 0 0 0 2px #111;
+}
+
+.battle-center {
+  display: grid;
+  place-items: center;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+}
+@media (min-width: 640px) {
+  .battle-center { min-width: 6rem; }
+}
+
+.battle-countdown {
+  display: grid;
+  place-items: center;
+  min-width: 3rem;
+  height: 3rem;
+  padding-inline: 0.5rem;
+  border: 3px solid #0f172a;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.battle-effect {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+}
+@media (min-width: 640px) {
+  .battle-effect { width: 6rem; height: 6rem; }
+}
+.battle-effect__shape {
+  position: absolute;
+  inset: 0;
+  border: 3px solid #111;
+}
+.battle-effect__label {
+  position: relative;
+  padding: 0 0.25rem;
+  border-radius: 0.25rem;
+  background: #fff;
+  color: #111;
+  font-family: var(--font-display);
+  font-size: 1rem;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+/* Crush / impact (Rock + Scissors): jagged starburst. */
+.battle-effect--crush .battle-effect__shape {
+  border: 0;
+  background: #f07800;
+  clip-path: polygon(50% 0, 61% 30%, 95% 18%, 72% 45%, 100% 62%, 66% 66%, 72% 100%, 50% 76%, 28% 100%, 34% 66%, 0 62%, 28% 45%, 5% 18%, 39% 30%);
+}
+/* Cut / slash (Scissors + Paper): diagonal blade strokes. */
+.battle-effect--slash .battle-effect__shape {
+  border: 0;
+  background:
+    linear-gradient(135deg, transparent 38%, #0ea5e9 39%, #0ea5e9 45%, transparent 46%),
+    linear-gradient(135deg, transparent 54%, #111 55%, #111 59%, transparent 60%);
+}
+/* Wrap / cover (Paper + Rock): enclosing ring. */
+.battle-effect--wrap .battle-effect__shape {
+  border-width: 6px;
+  border-color: #16a34a;
+  border-radius: 9999px;
+  background: rgb(22 163 74 / 0.2);
+}
+/* Draw clash (same move): two meeting sparks. */
+.battle-effect--clash .battle-effect__shape {
+  border: 0;
+  background:
+    radial-gradient(circle at 30% 50%, #ffc400 0 22%, transparent 23%),
+    radial-gradient(circle at 70% 50%, #94a3b8 0 22%, transparent 23%);
+}
+
+/* ------------------------------------------------------------------------
+   RPS-011 V2.0 Quick Play – Computer Mode (Single Round matches).
+   Background: the Landing V3 responsive background, reused unchanged
+   (OP-QP-06); a white comic plate with the Landing ink outline keeps text
+   and controls legible over the artwork. Player Blue, Computer Red (QP-04).
+   Controls are at least 44 × 44 CSS px. The result actions keep their space
+   during the Result Hold, so nothing shifts when they appear (OP-QP-04).
+   ------------------------------------------------------------------------ */
+.quick-play-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--landing-navy);
+}
+
+.quick-play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.75rem 1.25rem;
+}
+
+.quick-play__bar {
+  display: flex;
+  align-self: stretch;
+  justify-content: flex-start;
+  min-height: 3rem;
+}
+
+.quick-play__home {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 3px solid var(--landing-ink);
+  box-shadow: 0 4px 0 var(--landing-ink);
+}
+
+.quick-play__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(100%, 44rem);
+  margin-block: auto;
+  padding: 1rem;
+  border: 4px solid var(--landing-ink);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 0.95);
+  box-shadow: 0 8px 0 var(--landing-ink);
+}
+@media (min-width: 640px) {
+  .quick-play__panel { padding: 1.5rem; }
+}
+
+.quick-play__stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quick-play__side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.quick-play__name {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.quick-play__side--player .quick-play__name { color: #1d4ed8; }
+.quick-play__side--computer .quick-play__name { color: #b91c1c; }
+
+.quick-play .battle-hand {
+  width: clamp(5.5rem, 24vw, 10rem);
+  height: clamp(5.5rem, 24vw, 10rem);
+}
+
+.quick-play__hint {
+  margin-bottom: 0.5rem;
+  color: #334155;
+  font-weight: 600;
+  text-align: center;
+}
+.quick-play__hint[hidden] { display: none; }
+
+.quick-play-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.quick-play-result__label {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 12vw, 4.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.05em;
+}
+.quick-play-result__label--win { color: #1d4ed8; }
+.quick-play-result__label--lose { color: #b91c1c; }
+.quick-play-result__label--draw { color: #0f172a; }
+
+.quick-play-result__moves {
+  color: #334155;
+  font-weight: 600;
+}
+
+.quick-play-result__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 3.25rem;
+}
+@media (max-width: 359px) {
+  .quick-play-result__actions {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 6.75rem;
+  }
+}
+
+.quick-play__action {
+  min-width: 9rem;
+  min-height: 44px;
+}
+
+.quick-play__error {
+  padding: 1rem;
+  border: 1px solid #991b1b;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+}

@@ -1,7 +1,10 @@
 
 import { expect, test } from "@playwright/test";
+import { finishResultHold, finishRoundPresentation, installPresentationClock, pausePresentationClock } from "./presentation-helpers";
 
 test("configures and plays a match with accessible controls", async ({ page }) => {
+  // RPS-011 V2.0: a Single Round match is Quick Play; its result and actions follow the presentation (page.clock, A-3).
+  await installPresentationClock(page);
   await page.goto("/");
 
   // RPS-010: the app opens on Landing; setup controls live in the Game Options view.
@@ -35,7 +38,10 @@ test("configures and plays a match with accessible controls", async ({ page }) =
     page.getByRole("button", { name: /play rock/i })
   ).toBeVisible();
 
+  await pausePresentationClock(page);
   await page.getByRole("button", { name: /play rock/i }).click();
+  await finishRoundPresentation(page);
+  await finishResultHold(page);
 
   await expect(
     page.getByRole("button", { name: /back to home/i })
