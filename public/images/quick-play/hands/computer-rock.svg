@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- RPS-011 Quick Play hand: Computer rock (red) — closed fist, thumb across the fingers. Comic style, no face; pending PO review. -->
+<defs>
+  <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="370"><stop offset="0" stop-color="#ffe7d4"/><stop offset="1" stop-color="#f3b58f"/></linearGradient>
+  <linearGradient id="sleeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset="1" stop-color="#c1001b"/></linearGradient>
+</defs>
+<g transform="matrix(-1 0 0 1 512 30)" fill="none">
+  <path d="M170 178 Q172 150 206 149 L300 149 Q332 151 334 182 L336 330 Q332 364 298 366 L206 366 Q172 364 170 334 Z" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="290" y="150" width="96" height="54" rx="27" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="290" y="202" width="106" height="54" rx="27" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="290" y="254" width="102" height="54" rx="27" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="290" y="306" width="88" height="54" rx="27" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <g transform="rotate(-7 280 286)">
+    <rect x="214" y="260" width="128" height="54" rx="27" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="304" y="270" width="28" height="34" rx="12" fill="#ffd9c4" stroke="#111" stroke-width="5"/>
+  </g>
+  <path d="M198 178 Q238 166 276 170" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="10" stroke-linecap="round"/>
+  <path d="M44 206 Q30 263 44 322 L154 336 Q164 263 154 190 Z" fill="url(#sleeve)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M60 222 Q54 248 58 274" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="#fff"/>
+  <rect x="152" y="182" width="14" height="162" fill="#9e0016"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="none" stroke="#111" stroke-width="10"/>
+</g>
+</svg>

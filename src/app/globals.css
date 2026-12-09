@@ -602,7 +602,8 @@ body {
 /* ------------------------------------------------------------------------
    RPS-011 Gameplay Animation (presentation only).
    Timeline (§3): Ready 0 – 0.5 s, Rhythm 0.5 – 3.0 s (three 833 ms beats),
-   Reveal at 3.0 s, battle effect 700 ms (§18 A-1). The timeline itself is
+   Reveal at 3.0 s, battle effect 2,500 ms (PO change to Quick Play V2.0,
+   replacing the 700 ms of §18 A-1). The timeline itself is
    driven by use-round-presentation; CSS only decorates each stage.
    Movement is applied only through `motion-safe:` (§9). `motion-reduce:`
    keeps a short fade for the battle effect; the unknown-preference
@@ -614,8 +615,9 @@ body {
   --animate-rps-hand-reveal: rps-hand-reveal 300ms ease-out both;
   --animate-rps-flash: rps-flash 600ms ease-out both;
   --animate-rps-beat: rps-beat 300ms ease-out both;
-  --animate-rps-effect-burst: rps-effect-burst 700ms ease-out both;
-  --animate-rps-effect-fade: rps-effect-fade 700ms linear both;
+  /* Battle effect: 2,500 ms = PRESENTATION_TIMING.battleEffect (use-round-presentation.ts). */
+  --animate-rps-effect-burst: rps-effect-burst 2500ms ease-out both;
+  --animate-rps-effect-fade: rps-effect-fade 2500ms linear both;
 
   @keyframes rps-hand-ready {
     from { transform: translateY(14%) scale(0.9); opacity: 0.4; }
@@ -638,16 +640,24 @@ body {
     from { transform: scale(1.6); opacity: 0; }
     to { transform: none; opacity: 1; }
   }
+  /* Active for the whole 2,500 ms: burst in, then repeated impacts, ending exactly in the static state
+     (scale 1, opacity 1) that the result view keeps (RH-02), so there is no fade-out and no jump at 5.5 s. */
   @keyframes rps-effect-burst {
-    0% { transform: scale(0.3); opacity: 0; }
-    25% { transform: scale(1.15); opacity: 1; }
-    75% { transform: scale(1); opacity: 1; }
-    100% { transform: scale(1.1); opacity: 0; }
+    0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+    10% { transform: scale(1.25) rotate(-6deg); opacity: 1; }
+    18% { transform: scale(0.95) rotate(3deg); }
+    26% { transform: scale(1) rotate(0deg); }
+    38% { transform: scale(1.14) rotate(-5deg); }
+    48% { transform: scale(1) rotate(0deg); }
+    60% { transform: scale(1.14) rotate(5deg); }
+    70% { transform: scale(1) rotate(0deg); }
+    82% { transform: scale(1.08) rotate(-3deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
   }
+  /* Reduced motion (D-8): a short fade in, then the effect stays visible and still for the rest of the 2,500 ms. */
   @keyframes rps-effect-fade {
     0% { opacity: 0; }
-    25%, 75% { opacity: 1; }
-    100% { opacity: 0; }
+    12%, 100% { opacity: 1; }
   }
 }
 
@@ -711,67 +721,103 @@ body {
   line-height: 1;
 }
 
+/* Battle effect: comic impact ("BOOM") between the two hands (PO visual feedback).
+   Layers: impact flash, rotating impact rays, black-outlined starburst coloured by
+   the move pair, comic word. The size comes from --rps-fx (set by the Quick Play
+   view). Movement runs only under motion-safe, for the full 2,500 ms
+   (PRESENTATION_TIMING.battleEffect), and every layer ends in the static state
+   kept by the result view: the rays turn by a multiple of their 18° period and
+   the flash is gone. */
+@theme {
+  --animate-rps-rays: rps-rays 2500ms linear both;
+  --animate-rps-impact-flash: rps-impact-flash 2500ms ease-out both;
+
+  /* Full strength at the impact, settling to the static opacity of .battle-effect__rays (0.45), so the rays
+     never hide the revealed gestures during the Result Hold and there is no jump at the end. */
+  @keyframes rps-rays {
+    from { transform: rotate(0deg); opacity: 1; }
+    60% { opacity: 1; }
+    to { transform: rotate(180deg); opacity: 0.45; }
+  }
+  @keyframes rps-impact-flash {
+    0% { opacity: 0; transform: scale(0.4); }
+    6% { opacity: 1; transform: scale(1); }
+    32% { opacity: 0; transform: scale(1.45); }
+    100% { opacity: 0; transform: scale(1.45); }
+  }
+}
+
 .battle-effect {
+  --rps-star: polygon(50% 0%, 56.4% 17.6%, 69.1% 3.8%, 70.6% 19.2%, 85.4% 14.6%, 77.4% 31.7%, 96.2% 30.9%, 86.3% 42.8%, 100% 50%, 82.4% 56.4%, 96.2% 69.1%, 80.8% 70.6%, 85.4% 85.4%, 68.3% 77.4%, 69.1% 96.2%, 57.2% 86.3%, 50% 100%, 43.6% 82.4%, 30.9% 96.2%, 29.4% 80.8%, 14.6% 85.4%, 22.6% 68.3%, 3.8% 69.1%, 13.7% 57.2%, 0% 50%, 17.6% 43.6%, 3.8% 30.9%, 19.2% 29.4%, 14.6% 14.6%, 31.7% 22.6%, 30.9% 3.8%, 42.8% 13.7%);
   position: relative;
   display: grid;
   place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: var(--rps-fx, 7rem);
+  height: var(--rps-fx, 7rem);
 }
-@media (min-width: 640px) {
-  .battle-effect { width: 6rem; height: 6rem; }
+
+.battle-effect__flash {
+  position: absolute;
+  inset: -35%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 28%, rgb(255 255 255 / 0.85) 42%, rgb(255 247 90 / 0) 70%);
+  opacity: 0;
 }
+
+.battle-effect__rays {
+  position: absolute;
+  inset: -20%;
+  border-radius: 9999px;
+  opacity: 0.45;
+  background: repeating-conic-gradient(from 0deg, #ffe600 0deg 7deg, transparent 7deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 30%, #000 34% 56%, transparent 70%);
+  mask-image: radial-gradient(circle, transparent 0 30%, #000 34% 56%, transparent 70%);
+}
+
+.battle-effect__burst-outline,
 .battle-effect__shape {
   position: absolute;
   inset: 0;
-  border: 3px solid #111;
+  clip-path: var(--rps-star);
 }
+.battle-effect__burst-outline { background: #111; }
+.battle-effect__shape {
+  inset: 5%;
+  background: radial-gradient(circle at 50% 46%, #fff8b0 0 16%, var(--rps-fx-core) 42%, var(--rps-fx-edge) 100%);
+}
+
 .battle-effect__label {
   position: relative;
-  padding: 0 0.25rem;
-  border-radius: 0.25rem;
-  background: #fff;
-  color: #111;
+  z-index: 1;
   font-family: var(--font-display);
-  font-size: 1rem;
-  line-height: 1.2;
+  font-size: calc(var(--rps-fx, 7rem) * 0.23);
+  font-weight: 400;
+  line-height: 1;
   letter-spacing: 0.04em;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #111;
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.07em 0 #111;
+  transform: rotate(-8deg);
+  white-space: nowrap;
 }
-/* Crush / impact (Rock + Scissors): jagged starburst. */
-.battle-effect--crush .battle-effect__shape {
-  border: 0;
-  background: #f07800;
-  clip-path: polygon(50% 0, 61% 30%, 95% 18%, 72% 45%, 100% 62%, 66% 66%, 72% 100%, 50% 76%, 28% 100%, 34% 66%, 0 62%, 28% 45%, 5% 18%, 39% 30%);
-}
-/* Cut / slash (Scissors + Paper): diagonal blade strokes. */
-.battle-effect--slash .battle-effect__shape {
-  border: 0;
-  background:
-    linear-gradient(135deg, transparent 38%, #0ea5e9 39%, #0ea5e9 45%, transparent 46%),
-    linear-gradient(135deg, transparent 54%, #111 55%, #111 59%, transparent 60%);
-}
-/* Wrap / cover (Paper + Rock): enclosing ring. */
-.battle-effect--wrap .battle-effect__shape {
-  border-width: 6px;
-  border-color: #16a34a;
-  border-radius: 9999px;
-  background: rgb(22 163 74 / 0.2);
-}
-/* Draw clash (same move): two meeting sparks. */
-.battle-effect--clash .battle-effect__shape {
-  border: 0;
-  background:
-    radial-gradient(circle at 30% 50%, #ffc400 0 22%, transparent 23%),
-    radial-gradient(circle at 70% 50%, #94a3b8 0 22%, transparent 23%);
-}
+
+/* Colour by move pair (the pair says nothing about the winner). */
+.battle-effect--crush { --rps-fx-core: #ffa21a; --rps-fx-edge: #e0300b; }
+.battle-effect--slash { --rps-fx-core: #3cc4ff; --rps-fx-edge: #1d4ed8; }
+.battle-effect--wrap { --rps-fx-core: #4ade80; --rps-fx-edge: #15803d; }
+.battle-effect--clash { --rps-fx-core: #ffd84a; --rps-fx-edge: #9333ea; }
 
 /* ------------------------------------------------------------------------
    RPS-011 V2.0 Quick Play – Computer Mode (Single Round matches).
    Background: the Landing V3 responsive background, reused unchanged
-   (OP-QP-06); a white comic plate with the Landing ink outline keeps text
-   and controls legible over the artwork. Player Blue, Computer Red (QP-04).
-   Controls are at least 44 × 44 CSS px. The result actions keep their space
-   during the Result Hold, so nothing shifts when they appear (OP-QP-04).
+   (OP-QP-06). The gameplay panel is a light, translucent plate (no black
+   frame); its blue-to-red tint follows Player Blue / Computer Red (QP-04).
+   The two hands are the focus: --rps-hand scales with the viewport width and
+   height, so the whole view fits without scrolling. VS / the battle effect
+   (--rps-fx) sit over the gap between the hands and overlap only their inner
+   edge. Controls are at least 44 × 44 CSS px. The result actions keep their
+   space during the Result Hold, so nothing shifts when they appear (OP-QP-04).
    ------------------------------------------------------------------------ */
 .quick-play-root {
   position: relative;
@@ -785,19 +831,148 @@ body {
 }
 
 .quick-play {
+  --rps-hand: clamp(7rem, min(36vw, 40vh), 22rem);
+  --rps-fx: clamp(5rem, min(22vw, 28vh), 13rem);
   display: flex;
   flex: 1;
   flex-direction: column;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem 0.75rem 1.25rem;
+  padding: 0.75rem 0.5rem 1rem;
+}
+@media (min-width: 640px) {
+  .quick-play { padding: 1rem 1.5rem 1.5rem; }
 }
 
+/* Top bar: the Back to Home slot, kept at a fixed height when the button is hidden. */
 .quick-play__bar {
   display: flex;
   align-self: stretch;
-  justify-content: flex-start;
+}
+.quick-play__bar-home {
+  display: flex;
+  align-items: center;
   min-height: 3rem;
+}
+
+/* The board holds the session strip and the gameplay panel together, centred as one block, so the strip stays on
+   the panel. Narrow / short screens: the strip sits directly above the panel (6px apart). Wide, tall landscape
+   screens: the strip becomes a tab over the panel's top edge, in the panel's top padding between the YOU and
+   COMPUTER labels, so the panel does not grow and nothing covers the hands or the battle effect. */
+.quick-play__board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: min(100%, 68rem);
+  margin-block: auto;
+}
+
+/* Session strip: recent results above the session statistics. Light, slightly translucent plate with a thin white
+   edge and a soft shadow (no dark frame), so it reads on the blue–red background without competing with the hands. */
+.quick-play-session {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(100%, 20rem);
+  padding: 0.375rem 0.75rem 0.4375rem;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.86);
+  box-shadow: 0 6px 18px rgb(7 29 80 / 0.25);
+}
+@media (min-width: 1024px) and (min-height: 640px) and (orientation: landscape) {
+  .quick-play-session {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    z-index: 3;
+    transform: translate(-50%, -58%);
+  }
+}
+
+/* The row is taller than a badge and never clips, so every badge keeps its full circle and outline. */
+.quick-play-session__recent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  height: 1.75rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.125rem;
+  list-style: none;
+}
+
+/* A true circle: fixed width, aspect-ratio 1 / 1, border included in the box; the letter is centred both ways. */
+.quick-play-session__badge {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border: 2px solid var(--landing-ink);
+  border-radius: 50%;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+}
+/* W green and L red with white letters (contrast 5.0:1 and 4.8:1); D orange with a dark letter (7.0:1). */
+.quick-play-session__badge--win { background: #15803d; }
+.quick-play-session__badge--lose { background: #dc2626; }
+.quick-play-session__badge--draw { background: #f97316; color: #111827; }
+/* Narrow phones: ten badges (10 × 1.375rem + 9 × 0.25rem) fit inside the strip without clipping. */
+@media (max-width: 359px) {
+  .quick-play-session__recent { gap: 0.25rem; }
+  .quick-play-session__badge { width: 1.375rem; font-size: 0.6875rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quick-play-session__badge:last-child { animation: rps-badge-in 280ms ease-out both; }
+}
+@keyframes rps-badge-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+.quick-play-session__empty {
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+.quick-play-session__stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.quick-play-session__stats dt {
+  color: #475569;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.quick-play-session__stats dd {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  white-space: nowrap;
 }
 
 .quick-play__home {
@@ -811,47 +986,102 @@ body {
   display: flex;
   flex-direction: column;
   gap: 1rem;
-  width: min(100%, 44rem);
-  margin-block: auto;
-  padding: 1rem;
-  border: 4px solid var(--landing-ink);
-  border-radius: 1.5rem;
-  background: rgb(255 255 255 / 0.95);
-  box-shadow: 0 8px 0 var(--landing-ink);
+  width: 100%; /* the board sets the maximum width and the vertical centring */
+  padding: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 1.75rem;
+  background: linear-gradient(90deg, rgb(219 234 254 / 0.94), rgb(255 255 255 / 0.94) 50%, rgb(254 226 226 / 0.94));
+  box-shadow: 0 18px 40px rgb(7 29 80 / 0.35);
 }
 @media (min-width: 640px) {
-  .quick-play__panel { padding: 1.5rem; }
+  .quick-play__panel { padding: 1.25rem 2rem 1.5rem; }
 }
 
 .quick-play__stage {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.quick-play__side {
   display: flex;
   flex-direction: column;
-  align-items: center;
   gap: 0.25rem;
-  min-width: 0;
+}
+
+.quick-play__names,
+.quick-play__arena {
+  width: min(100%, calc(2 * var(--rps-hand) + 0.85 * var(--rps-fx) + 1rem));
+  margin-inline: auto;
+}
+
+.quick-play__names {
+  display: flex;
+  justify-content: space-between;
 }
 
 .quick-play__name {
+  width: var(--rps-hand);
   font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-size: clamp(1.25rem, 3vw, 2rem);
   line-height: 1;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
+  text-align: center;
   text-transform: uppercase;
 }
-.quick-play__side--player .quick-play__name { color: #1d4ed8; }
-.quick-play__side--computer .quick-play__name { color: #b91c1c; }
+.quick-play__name--player { color: #1d4ed8; }
+.quick-play__name--computer { color: #b91c1c; }
+
+.quick-play__arena {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quick-play__side {
+  display: grid;
+  place-items: center;
+  width: var(--rps-hand);
+  min-width: 0;
+}
 
 .quick-play .battle-hand {
-  width: clamp(5.5rem, 24vw, 10rem);
-  height: clamp(5.5rem, 24vw, 10rem);
+  width: var(--rps-hand);
+  height: var(--rps-hand);
+  margin: 0;
 }
+
+.quick-play .battle-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.quick-play .battle-countdown {
+  min-width: calc(var(--rps-fx) * 0.44);
+  height: calc(var(--rps-fx) * 0.44);
+  border-width: 4px;
+  font-size: calc(var(--rps-fx) * 0.2);
+  box-shadow: 0 4px 0 #0f172a;
+}
+
+/* The zone below the arena. The play layer (hint + move controls) and the result layer (label, moves line,
+   actions) share one grid cell, so the zone is always as tall as the taller layer and both layers always take
+   part in layout: the panel has one size in every state, and nothing above or below it moves. A layer that is
+   not active is hidden in place (visibility), never removed; the play layer is also inert / aria-hidden then. */
+.quick-play__zone {
+  --rps-result-size: clamp(2.5rem, min(9vw, 8vh), 4.5rem);
+  display: grid;
+  width: min(100%, 44rem);
+  margin-inline: auto;
+}
+
+.quick-play__layer {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+}
+.quick-play__layer:not([data-active]) { visibility: hidden; }
 
 .quick-play__hint {
   margin-bottom: 0.5rem;
@@ -859,7 +1089,8 @@ body {
   font-weight: 600;
   text-align: center;
 }
-.quick-play__hint[hidden] { display: none; }
+/* Hidden from T0 without giving up its line, so pressing a move does not shift the panel. */
+.quick-play__hint:not([data-visible]) { visibility: hidden; }
 
 .quick-play-result {
   display: flex;
@@ -869,41 +1100,77 @@ body {
   text-align: center;
 }
 
+/* Reserved slots: each has a fixed height that its content never exceeds (single line, no wrapping). */
+.quick-play-result__slot--label {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--rps-result-size);
+}
+
 .quick-play-result__label {
   font-family: var(--font-display);
-  font-size: clamp(3rem, 12vw, 4.5rem);
+  font-size: var(--rps-result-size);
   font-weight: 400;
   line-height: 1;
   letter-spacing: 0.05em;
+  white-space: nowrap;
 }
 .quick-play-result__label--win { color: #1d4ed8; }
 .quick-play-result__label--lose { color: #b91c1c; }
 .quick-play-result__label--draw { color: #0f172a; }
+/* A light fade-in inside the reserved slot (opacity / scale only: no layout change). */
+@media (prefers-reduced-motion: no-preference) {
+  .quick-play-result__label { animation: rps-result-in 280ms ease-out both; }
+}
+@keyframes rps-result-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
 
 .quick-play-result__moves {
+  max-width: 100%;
+  height: 1.5rem;
+  overflow: hidden;
   color: #334155;
+  font-size: clamp(0.8rem, 3.6vw, 1rem);
   font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
 }
 
 .quick-play-result__actions {
   display: flex;
-  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
   gap: 0.75rem;
   width: 100%;
-  min-height: 3.25rem;
+  height: 3.5rem;
 }
 @media (max-width: 359px) {
   .quick-play-result__actions {
     flex-direction: column;
     align-items: stretch;
-    min-height: 6.75rem;
+    justify-content: center;
+    height: 7.25rem;
   }
 }
 
 .quick-play__action {
   min-width: 9rem;
   min-height: 44px;
+}
+
+/* Quick Play move controls only (MoveSelection is shared with the multi-round view, which is unchanged):
+   the emoji is 2.5rem instead of 1.5rem (×1.67), with line-height 1 and a tighter gap, so the button keeps its
+   existing 6rem height (2px border + 0.75rem padding + 2.5rem emoji + 0.25rem gap + 1.5rem label + 0.75rem
+   padding + 2px border = 96px). */
+.quick-play .move-button {
+  gap: 0.25rem;
+}
+.quick-play .move-button > span[aria-hidden="true"] {
+  font-size: 2.5rem;
+  line-height: 1;
 }
 
 .quick-play__error {

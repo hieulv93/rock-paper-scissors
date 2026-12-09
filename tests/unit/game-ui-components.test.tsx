@@ -17,7 +17,7 @@ afterEach(() => {
 
 describe("Game Screen", () => {
   it("provides accessible setup controls and starts a keyboard-playable match", async () => {
-    // RPS-011 V2.0: a Single Round match is Quick Play; its result follows the 3.7 s presentation (fake timers, A-3).
+    // RPS-011 V2.0: a Single Round match is Quick Play; its result follows the 5.5 s presentation (fake timers, A-3).
     const user = setupWithFakeTimers();
     render(<GameScreen />);
 

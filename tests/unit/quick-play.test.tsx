@@ -46,8 +46,8 @@ function observeController() {
 
 // The approved RPS-011 V2.0 boundaries, as literals: the tests must fail if the implementation constants drift.
 const reveal = 3000;
-const battleEffect = 700;
-const T_RESULT = 3700;
+const battleEffect = 2500;
+const T_RESULT = 5500;
 const resultHold = 2000;
 const labels: Record<RoundResult, string> = { win: "WIN", lose: "LOSE", draw: "DRAW" };
 const moveName: Record<Move, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
@@ -140,15 +140,15 @@ describe("RPS-011 V2.0 Quick Play — S1 Choose Move", () => {
 });
 
 describe("RPS-011 V2.0 Quick Play — timeline and Result Hold", () => {
-  it("§6: the presentation constants equal the approved timeline (reveal 3,000; effect 700; result 3,700; hold 2,000; actions 5,700)", () => {
+  it("§6: the presentation constants equal the approved timeline (reveal 3,000; effect 2,500; result 5,500; hold 2,000; actions 7,500)", () => {
     expect(PRESENTATION_TIMING.reveal).toBe(3000);
-    expect(PRESENTATION_TIMING.battleEffect).toBe(700);
+    expect(PRESENTATION_TIMING.battleEffect).toBe(2500);
     expect(PRESENTATION_TIMING.result).toBe(PRESENTATION_TIMING.reveal + PRESENTATION_TIMING.battleEffect);
     expect(PRESENTATION_TIMING.resultHold).toBe(2000);
-    expect(PRESENTATION_TIMING.actions).toBe(5700);
+    expect(PRESENTATION_TIMING.actions).toBe(7500);
   });
 
-  it("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 3,700 ms, actions at T_result + 2,000 ms", async () => {
+  it("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 5,500 ms, actions at T_result + 2,000 ms", async () => {
     const user = setupWithFakeTimers();
     const observed = observeController();
     render(<GameScreen />);
@@ -174,11 +174,11 @@ describe("RPS-011 V2.0 Quick Play — timeline and Result Hold", () => {
     expect(screen.getByTestId("battle-effect")).toHaveAttribute("data-effect", "crush");
     expect(screen.getByTestId("battle-effect")).not.toHaveAttribute("data-settled");
 
-    advance(battleEffect - 1); // 3,699 ms
+    advance(battleEffect - 1); // 5,499 ms
     expect(resultLabel()).toBeNull();
     expect(announcement()).toHaveTextContent("");
 
-    advance(1); // 3,700 ms = T_result: result shown, all motion ended, move controls removed
+    advance(1); // 5,500 ms = T_result: result shown, all motion ended, move controls removed
     expect(resultLabel()).toHaveTextContent("WIN");
     expect(screen.getByText("You: Rock · Computer: Scissors")).toBeInTheDocument();
     expect(announcement()).toHaveTextContent("You win. You played Rock; the computer played Scissors.");

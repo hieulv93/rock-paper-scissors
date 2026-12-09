@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { ControllerError, ControllerPhase } from "@/features/game/controllers/use-game-controller";
 import { useRoundPresentation, type CountdownBeat, type PresentationStage } from "@/features/game/hooks/use-round-presentation";
 import type { Match, Move, Round, RoundResult } from "@/features/game/types/domain";
@@ -6,6 +6,8 @@ import { BattleEffect } from "../battle/battle-effect";
 import { BattleHand } from "../battle/battle-hand";
 import { LandingBackground } from "../landing/landing-background";
 import { MoveSelection } from "../move-selection";
+import { recordRound, summarizeSession, type SessionEntry } from "./session-stats";
+import { SessionSummary } from "./session-summary";
 
 const moveLabels: Record<Move, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
 const resultLabels: Record<RoundResult, string> = { win: "WIN", lose: "LOSE", draw: "DRAW" };
@@ -54,9 +56,10 @@ function StageCentre({ stage, beat, round, settled }: { stage: PresentationStage
 
 /**
  * RPS-011 V2.0 Quick Play – Computer Mode (Single Round matches; OP-QP-01 / OP-QP-02).
- * S1 Choose Move → S2 – S4 presentation (3.0 s anticipation, reveal, 700 ms effect) → S5 Result Hold (2 s, no
- * actions) → S6 Result (no time limit). Presentation only: the result is the Engine's `round.result`, and no
- * timer ever calls a Controller action or navigates (RH-04, RH-05).
+ * S1 Choose Move → S2 – S4 presentation (3.0 s anticipation, reveal, 2,500 ms effect) → Result at 5.5 s with
+ * PLAY AGAIN and Back to Home usable at once (PO change: no Result Hold delay), shown with no time limit.
+ * Presentation only: the result is the Engine's `round.result`, and no timer ever calls a Controller action or
+ * navigates (RH-04, RH-05).
  */
 export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRetry, onPlayAgain, onBackHome, onLeaveBeforeMove }: QuickPlayScreenProps) {
   const presentation = useRoundPresentation({ latestRound, score: match.score, status: match.status });
@@ -67,9 +70,32 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
   // Closed fists until the reveal at 3.0 s; both hands then switch in the same render and stay revealed.
   const revealedRound = (presenting && stage === "battle") || resultShown ? latestRound : null;
   const choosing = latestRound === null;
+  // From the reveal on, the hands keep the battle-stage classes through the Result Hold: their reveal animation is
+  // never removed or restarted when the result appears, it simply stays on its final frame (no jump at T_result).
+  const handStage: PresentationStage = resultShown ? "battle" : stage;
 
-  // FC-02 / FC-03 / FC-04: nothing is focused during the Result Hold. When the actions appear, PLAY AGAIN takes
-  // focus only if focus was lost (body, none, or a removed element); a deliberately placed focus is kept.
+  // Session statistics: this view stays mounted through PLAY AGAIN and unmounts on Back to Home (and is new after a
+  // reload), so React state here is exactly one session. A round is recorded when its result is shown (T_result),
+  // never earlier, so the badges and totals do not reveal the result before the presentation does. It is recorded
+  // during this render (React's derived-state pattern), so the statistics update in the same frame as the result,
+  // and keyed by Round.id, so re-renders, Strict Mode and timers can never count a round twice.
+  const [session, setSession] = useState<SessionEntry[]>([]);
+  if (resultShown && latestRound) {
+    const recorded = recordRound(session, latestRound.id, latestRound.result);
+    if (recorded !== session) setSession(recorded);
+  }
+  const sessionSummary = summarizeSession(session);
+
+  // FC-01: from T_result the move controls are hidden (inert) in place. Focus left on one of them is released to
+  // the document body, so it never stays on a control that can no longer be used.
+  useEffect(() => {
+    if (!resultShown) return;
+    const focused = document.activeElement;
+    if (focused instanceof HTMLElement && movesRef.current?.contains(focused)) focused.blur();
+  }, [resultShown]);
+
+  // FC-03 / FC-04: when the actions appear (with the result, at T_result), PLAY AGAIN takes focus only if focus was
+  // lost (body, none, or a removed element); a deliberately placed focus is kept. Runs after the FC-01 effect above.
   useEffect(() => {
     if (!actionsAvailable) return;
     const focused = document.activeElement;
@@ -93,35 +119,74 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
         <h1 className="sr-only">Rock, Paper, Scissors</h1>
 
         <div className="quick-play__bar">
-          {choosing && (
-            <button type="button" className="secondary-button quick-play__home" onClick={onLeaveBeforeMove}>
-              Back to Home
-            </button>
-          )}
+          {/* The Back to Home slot keeps its height when the button is not shown, so nothing below it moves. */}
+          <div className="quick-play__bar-home">
+            {choosing && (
+              <button type="button" className="secondary-button quick-play__home" onClick={onLeaveBeforeMove}>
+                Back to Home
+              </button>
+            )}
+          </div>
         </div>
 
+        {/* The session strip sits on the gameplay panel: on wide screens as a tab over the panel's top edge (between
+            the YOU and COMPUTER labels), elsewhere directly above it. */}
+        <div className="quick-play__board">
+          <SessionSummary summary={sessionSummary} />
         <section className="quick-play__panel" aria-label="Quick Play">
+          {/* The two hands are the focus of the view; VS / the battle effect sit over the gap between them. */}
           <div className="quick-play__stage" aria-hidden="true" data-testid="battle-stage">
-            <div className="quick-play__side quick-play__side--player">
-              <span className="quick-play__name">You</span>
-              <BattleHand side="player" move={revealedRound?.playerMove ?? null} stage={stage} />
+            <div className="quick-play__names">
+              <span className="quick-play__name quick-play__name--player">You</span>
+              <span className="quick-play__name quick-play__name--computer">Computer</span>
             </div>
-            <div className="battle-center">
-              <StageCentre stage={stage} beat={beat} round={revealedRound} settled={resultShown} />
-            </div>
-            <div className="quick-play__side quick-play__side--computer">
-              <span className="quick-play__name">Computer</span>
-              <BattleHand side="computer" move={revealedRound?.computerMove ?? null} stage={stage} />
+            <div className="quick-play__arena">
+              <div className="quick-play__side quick-play__side--player">
+                <BattleHand side="player" move={revealedRound?.playerMove ?? null} stage={handStage} />
+              </div>
+              <div className="quick-play__side quick-play__side--computer">
+                <BattleHand side="computer" move={revealedRound?.computerMove ?? null} stage={handStage} />
+              </div>
+              <div className="battle-center">
+                <StageCentre stage={stage} beat={beat} round={revealedRound} settled={resultShown} />
+              </div>
             </div>
           </div>
 
-          {resultShown && latestRound ? (
-            <div className="quick-play-result" data-testid="quick-play-result" data-result={latestRound.result}>
-              <h2 className={`quick-play-result__label quick-play-result__label--${latestRound.result}`}>{resultLabels[latestRound.result]}</h2>
-              <p className="quick-play-result__moves">
-                You: {moveLabels[latestRound.playerMove]} · Computer: {moveLabels[latestRound.computerMove]}
+          {/* One fixed zone below the arena. The play layer and the result layer are stacked in the same grid cell, so
+              the zone is always as tall as the taller layer and the panel keeps one size through every state. Both
+              layers stay mounted; only their visibility changes (no unmount / mount, no layout shift). */}
+          <div className="quick-play__zone">
+            <div
+              className="quick-play__layer quick-play__moves"
+              ref={movesRef}
+              data-active={resultShown ? undefined : "true"}
+              aria-hidden={resultShown || undefined}
+              inert={resultShown}
+            >
+              <p className="quick-play__hint" data-visible={choosing ? "true" : undefined}>
+                Choose Rock, Paper, or Scissors to play.
               </p>
-              {/* OP-QP-04: not rendered during the Result Hold; the space is reserved so nothing shifts. */}
+              {/* Disabled from T0; hidden in place (inert) when the result takes the zone at T_result (UI-08). */}
+              <MoveSelection disabled={presenting || resultShown || phase === "resolving" || phase === "error"} onSelect={onMove} />
+            </div>
+
+            <div
+              className="quick-play__layer quick-play-result"
+              data-testid="quick-play-result"
+              data-active={resultShown ? "true" : undefined}
+              data-result={resultShown && latestRound ? latestRound.result : undefined}
+            >
+              {/* Reserved slots: label, moves line and actions keep their space before they are filled. */}
+              <div className="quick-play-result__slot quick-play-result__slot--label">
+                {resultShown && latestRound && (
+                  <h2 className={`quick-play-result__label quick-play-result__label--${latestRound.result}`}>{resultLabels[latestRound.result]}</h2>
+                )}
+              </div>
+              <p className="quick-play-result__moves">
+                {resultShown && latestRound && `You: ${moveLabels[latestRound.playerMove]} · Computer: ${moveLabels[latestRound.computerMove]}`}
+              </p>
+              {/* Rendered with the result at T_result; the space is reserved before, so nothing shifts. */}
               <div className="quick-play-result__actions" data-testid="quick-play-actions">
                 {actionsAvailable && (
                   <>
@@ -135,15 +200,7 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
                 )}
               </div>
             </div>
-          ) : (
-            <div className="quick-play__moves" ref={movesRef}>
-              <p className="quick-play__hint" hidden={!choosing}>
-                Choose Rock, Paper, or Scissors to play.
-              </p>
-              {/* Disabled from T0 until the result replaces them at T_result (UI-08). */}
-              <MoveSelection disabled={presenting || phase === "resolving" || phase === "error"} onSelect={onMove} />
-            </div>
-          )}
+          </div>
 
           {/* AN-01 / AN-02: the only live region of the Quick Play view. Empty until T_result; the result is then
               written into it once. Keyed by match, so PLAY AGAIN starts with an empty region. */}
@@ -163,6 +220,7 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
             </section>
           )}
         </section>
+        </div>
       </main>
     </div>
   );

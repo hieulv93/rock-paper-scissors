@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** RPS-011 V2.0 §6 timeline in ms (literals; the specs fail if the implementation drifts). */
-export const PRESENTATION = { reveal: 3000, battleEffect: 700, result: 3700, resultHold: 2000, actions: 5700 } as const;
+export const PRESENTATION = { reveal: 3000, battleEffect: 2500, result: 5500, resultHold: 2000, actions: 7500 } as const;
 
 // Fixed fake start time; pauseAt moves a little past it once the page has loaded.
 const CLOCK_START = new Date("2026-01-01T00:00:00Z");
@@ -20,7 +20,7 @@ export async function pausePresentationClock(page: Page) {
   await page.clock.pauseAt(CLOCK_PAUSE);
 }
 
-/** Runs a presentation started at T0 up to its Result stage, T_result (3.7 s). */
+/** Runs a presentation started at T0 up to its Result stage, T_result (5.5 s). */
 export async function finishRoundPresentation(page: Page) {
   await page.clock.runFor(PRESENTATION.result);
 }

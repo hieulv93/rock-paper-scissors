@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- RPS-011 Quick Play hand: Player scissors (blue) — index and middle finger in a V, other fingers curled. Comic style, no face; pending PO review. -->
+<defs>
+  <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="370"><stop offset="0" stop-color="#ffe7d4"/><stop offset="1" stop-color="#f3b58f"/></linearGradient>
+  <linearGradient id="sleeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f9bff"/><stop offset="1" stop-color="#0a46c8"/></linearGradient>
+</defs>
+<g transform="translate(0 30)" fill="none">
+  <path d="M170 182 Q172 154 206 152 L296 156 Q328 160 330 192 L332 330 Q328 362 296 364 L206 364 Q172 362 170 334 Z" fill="#111" stroke="#111" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M296 198 L466 140" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M300 236 L472 272" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M170 182 Q172 154 206 152 L296 156 Q328 160 330 192 L332 330 Q328 362 296 364 L206 364 Q172 362 170 334 Z" fill="url(#skin)"/>
+  <path d="M296 198 L466 140" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M300 236 L472 272" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <rect x="292" y="270" width="86" height="50" rx="25" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <rect x="290" y="316" width="74" height="46" rx="23" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <g transform="rotate(-6 280 312)">
+    <rect x="214" y="290" width="120" height="48" rx="24" fill="url(#skin)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+    <rect x="298" y="297" width="26" height="32" rx="11" fill="#ffd9c4" stroke="#111" stroke-width="5"/>
+  </g>
+  <path d="M198 180 Q236 168 272 172" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="10" stroke-linecap="round"/>
+  <path d="M44 206 Q30 263 44 322 L154 336 Q164 263 154 190 Z" fill="url(#sleeve)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M60 222 Q54 248 58 274" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="#fff"/>
+  <rect x="152" y="182" width="14" height="162" fill="#0a3aa8"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="none" stroke="#111" stroke-width="10"/>
+</g>
+</svg>

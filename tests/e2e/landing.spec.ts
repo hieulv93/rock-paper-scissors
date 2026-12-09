@@ -85,7 +85,7 @@ test.describe("RPS-010 Landing", () => {
   });
 
   test("AX-05 / AC-10: keyboard order Help → PLAY NOW → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
-    // RPS-011 V2.0: the Quick Play result follows a 3.7 s presentation, stepped with page.clock (A-3).
+    // RPS-011 V2.0: the Quick Play result follows a 5.5 s presentation, stepped with page.clock (A-3).
     await installPresentationClock(page);
     await openLanding(page);
     await expect(page.locator(":focus")).toHaveCount(0);
@@ -348,7 +348,7 @@ test.describe("PLAY NOW double-tap", () => {
       await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
       await expect(quickPlay.result(page)).toHaveCount(0);
 
-      // Normal gameplay: a deliberate move resolves the Single Round match (result after the 3.7 s presentation).
+      // Normal gameplay: a deliberate move resolves the Single Round match (result after the 5.5 s presentation).
       await page.getByRole("button", { name: /play rock/i }).click();
       await expect(quickPlay.result(page)).toBeVisible({ timeout: 10_000 });
     });

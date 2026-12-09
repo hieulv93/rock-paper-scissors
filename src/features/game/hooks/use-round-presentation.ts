@@ -3,18 +3,21 @@ import type { MatchScore, MatchStatus, Round } from "@/features/game/types/domai
 
 /**
  * Round presentation timeline in ms from the moment the Controller resolved the round (T0).
- * RPS-011 V1.0 §3 / §18 A-1, reused by RPS-011 V2.0 §6: reveal at 3.0 s, battle effect fixed at 700 ms
- * (OP-QP-10), result at T_result = reveal + effect. V2.0 §7 adds the Result Hold: the post-result actions
- * become available exactly `resultHold` ms after the result is first shown (T_actions = T_result + 2,000 ms).
+ * RPS-011 V1.0 §3, reused by RPS-011 V2.0 §6: reveal at 3.0 s, then the battle effect, now fixed at 2,500 ms
+ * (PO change to the Quick Play V2.0 timing; previously 700 ms, OP-QP-10). The result is shown when the effect
+ * ends: T_result = reveal + effect = 5,500 ms. PO change (replacing the 2,000 ms Result Hold of V2.0 §7 /
+ * QP-16): PLAY AGAIN and Back to Home appear and are usable at T_result itself, in the same render as the result
+ * (resultHold 0, T_actions = 5,500 ms). Nothing navigates, starts a round or hides the result automatically.
+ * The CSS effect animations (globals.css, --animate-rps-effect-*) run for the same 2,500 ms.
  */
 export const PRESENTATION_TIMING = {
   readyEnd: 500,
   beats: [500, 1333, 2167] as const,
   reveal: 3000,
-  battleEffect: 700,
-  result: 3700,
-  resultHold: 2000,
-  actions: 5700,
+  battleEffect: 2500,
+  result: 5500,
+  resultHold: 0,
+  actions: 5500,
 } as const;
 
 /** `idle`: no presentation pending (settled values are shown). */
@@ -117,7 +120,12 @@ export function useRoundPresentation({ latestRound, score, status }: RoundPresen
       timers.current = [];
       setFinishedRoundId(presentingId);
       setCompletedRoundId(presentingId);
-      // T_actions is derived from T_result (V2.0 §6): exactly resultHold ms after the result is shown.
+      // T_actions is derived from T_result: resultHold ms after the result is shown. With no hold (PO change) the
+      // actions are enabled in this same callback, so they render together with the result, not one tick later.
+      if (PRESENTATION_TIMING.resultHold <= 0) {
+        setActionsRoundId(presentingId);
+        return;
+      }
       holdTimer.current = setTimeout(() => {
         holdTimer.current = null;
         setActionsRoundId(presentingId);

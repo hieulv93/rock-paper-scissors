@@ -4,21 +4,21 @@ import type { PresentationStage } from "@/features/game/hooks/use-round-presenta
 type Side = "player" | "computer";
 
 /**
- * RPS-011 §4.1: the six PO-approved gestures, copied byte-identically into public/images/rps-011/
- * (SHA-256 per RPS-011-DR-01 §5 and RPS-010-DR-01 V1.0 §6). Rock doubles as the closed fist. Only the A-04
- * Computer Rock is mirrored in CSS to face the centre; the other Computer gestures already carry the approved
- * mirror transform.
+ * Quick Play hand gestures (PO visual feedback: redesigned comic hands without faces, so the move reads at a
+ * glance; pending PO review). Player hands are blue and point right; Computer hands are red and are drawn
+ * mirrored in the SVG, pointing left, so no CSS mirroring is needed. Rock doubles as the closed fist.
+ * The approved RPS-011 originals in public/images/rps-011/ are kept unchanged.
  */
 const gestures: Record<Side, Record<Move, { src: string; mirror: boolean }>> = {
   player: {
-    rock: { src: "/images/rps-011/player-rock-blue.svg", mirror: false },
-    paper: { src: "/images/rps-011/player-paper-blue.svg", mirror: false },
-    scissors: { src: "/images/rps-011/A-03-player-scissors-blue.svg", mirror: false },
+    rock: { src: "/images/quick-play/hands/player-rock.svg", mirror: false },
+    paper: { src: "/images/quick-play/hands/player-paper.svg", mirror: false },
+    scissors: { src: "/images/quick-play/hands/player-scissors.svg", mirror: false },
   },
   computer: {
-    rock: { src: "/images/rps-011/A-04-computer-rock-red.svg", mirror: true },
-    paper: { src: "/images/rps-011/computer-paper-red.svg", mirror: false },
-    scissors: { src: "/images/rps-011/computer-scissors-red.svg", mirror: false },
+    rock: { src: "/images/quick-play/hands/computer-rock.svg", mirror: false },
+    paper: { src: "/images/quick-play/hands/computer-paper.svg", mirror: false },
+    scissors: { src: "/images/quick-play/hands/computer-scissors.svg", mirror: false },
   },
 };
 

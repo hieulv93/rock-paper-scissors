@@ -55,7 +55,7 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await expect(page.locator(".landing-bg img")).toHaveCount(1); // Landing V3 background reused
   });
 
-  test("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 3,700 ms, actions at T_result + 2,000 ms", async ({ page }) => {
+  test("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 5,500 ms, actions at T_result + 2,000 ms", async ({ page }) => {
     await startQuickPlay(page);
     await quickPlay.move(page, "rock").click(); // T0
     for (const move of ["rock", "paper", "scissors"] as const) await expect(quickPlay.move(page, move)).toBeDisabled();
@@ -72,11 +72,11 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await expect(quickPlay.effect(page)).toBeVisible();
     const revealed = await poses(page);
 
-    await page.clock.runFor(PRESENTATION.battleEffect - 1); // 3,699 ms
+    await page.clock.runFor(PRESENTATION.battleEffect - 1); // 5,499 ms
     await expect(quickPlay.result(page)).toHaveCount(0);
     await expect(quickPlay.announcement(page)).toHaveText("");
 
-    await page.clock.runFor(1); // 3,700 ms = T_result
+    await page.clock.runFor(1); // 5,500 ms = T_result
     await expect(quickPlay.result(page)).toBeVisible();
     await expect(quickPlay.announcement(page)).toHaveText(RESULT_ANNOUNCEMENT);
     const spoken = (await quickPlay.announcement(page).textContent())!;

@@ -26,7 +26,7 @@ export function advance(ms: number) {
   });
 }
 
-/** Runs a presentation started at fake time 0 up to its Result stage, T_result (3.7 s). */
+/** Runs a presentation started at fake time 0 up to its Result stage, T_result (5.5 s). */
 export function finishRoundPresentation() {
   advance(PRESENTATION_TIMING.result);
 }
