@@ -489,7 +489,7 @@ Asset producer and delivery format remain an execution matter for the asset gate
 | Gate | Item | Status |
 |---|---|---|
 | G-1 | PO final approval of this specification (CI-01 – CI-08 already approved; CI-05 as revised) | **Met** — V1.0 PO APPROVED |
-| G-2 | Production assets (§13.1) prepared and **PO-approved** | **Pending** (OP-11) — see RPS-010-DR-01 |
+| G-2 | Production assets (§13.1) prepared and **PO-approved** | **Met** — A-01 – A-09 basis and revised A-02 – A-05 PO APPROVED; see [RPS-010-DR-01 V1.1](RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
 | G-3 | Bangers font file obtained from its licensed source with OFL text | **Met** — `docs/design/approved/fonts/` (see RPS-010-DR-01) |
 | G-4 | Separate PO implementation authorization | **Pending** |
 | — | Missing dependent documents | **Waived for RPS-010** (OP-12) |
@@ -628,6 +628,7 @@ None at product-direction level.
 | **V0.5 DRAFT** | **Correction 1 — tablet responsive composition:** width-only rule replaced by width + orientation rule (§5.1): < 768 px mobile; ≥ 768 px portrait tablet-portrait (mobile-based, adapted, T-01 – T-08); ≥ 768 px landscape desktop. 768 × 1024 and 820 × 1180 → tablet portrait; 1024 × 768 → desktop. CI-05, §5, §6, §6.1→§6.3, AC-02 – AC-04, AC-17, §12, §13.1 A-01, §14.2, §16 (R-10, R-12 – R-14) and §17 updated. 44 × 44 clamp made explicit. **Correction 2 — FR-04 source verification:** hook exposes `setup` via `{ ...snapshot }` (`use-game-controller.ts:36-42, 277-287`); correct reference is `game.setup` (`game-screen.tsx:12`); V0.4's bare `setup` corrected; verified handler in §4.6 with repeated-activation guard. No other PO decision changed. | PO approved subject to AC-11 clarification |
 | **V1.0** | **Final PO approval of the specification.** Single clarification: §11.2 AC-11 changed from "AX-01 – AX-25 verified against WCAG 2.2 AA plus OP-09." to "All accessibility requirements listed in §9 are verified against their referenced WCAG 2.2 success criteria, plus OP-09." Document-control fields (Version, Status, Supersedes, end line) updated. No other requirement, decision or technical content changed from V0.5 DRAFT. | **PO APPROVED — implementation NOT authorized** |
 | V1.0 (status correction, 2026-12-08) | §14.1 gate status only: G-1 stale reference to "V0.5 … Pending" corrected to Met (V1.0 PO APPROVED); G-3 marked Met (Bangers TTF + OFL committed); G-2 cross-referenced to [RPS-010-DR-01](RPS-010-Asset-Revision-Decision-Record-V1.0.md). G-4 unchanged (Pending). No requirement changed. Asset revision decisions P-1 – P-11 are recorded in RPS-010-DR-01. | PO-authorized editorial correction (Checkpoint 0.6) |
+| V1.0 (status correction, 2026-12-08) | §14.1 gate status only: G-2 marked Met — revised A-02 – A-05 artwork PO APPROVED and recorded with SHA-256 hashes in [RPS-010-DR-01 V1.1](RPS-010-Asset-Revision-Decision-Record-V1.1.md), which also records the approved A-02 lettering and A-05 pill/star refinements. G-4 unchanged (Pending). No requirement changed. | PO-authorized editorial correction (Development Ready documentation update) |
 
 ### Authorization boundary
 
