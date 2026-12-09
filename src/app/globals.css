@@ -97,6 +97,8 @@ body {
 }
 
 .landing-brand {
+  position: relative;
+  container-type: inline-size;
   flex: 0 1 auto;
   width: max(120px, calc(340 * var(--u)));
   min-width: 0;
@@ -129,6 +131,111 @@ body {
   /* M-03: about 70% of the frame width when the height allows it; never smaller than the contain-fitted size. */
   width: clamp(calc(477 * var(--u)), calc((100dvh - 1177 * var(--u) - 8px) * 479 / 470), calc(659 * var(--u)));
   line-height: 0;
+  container-type: inline-size;
+}
+
+/* ------------------------------------------------------------------------
+   Artwork lettering (typography refactor). The lettering that A-02, A-05 and
+   A-06 used to carry as outlined paths / SVG <text> is HTML text laid over the
+   "-artwork" image. Every value is the artwork's own, in its viewBox units
+   (--vb = one viewBox unit, from the host's container width), so the text
+   scales exactly with the image:
+     A-02  Bangers 81.9 / 81.9 / 75.1, #111 outline 11 painted under the fill
+     A-05  Bangers 70, white, #111 outline 5 painted under the fill
+     A-06  Arial Black 900, 330, white, #111 outline 15, centred on x 256
+   The ::before strut is a zero-width box as tall as the baseline's distance
+   from the viewBox top; with line-height 0 it puts the text baseline exactly
+   at the original baseline, independent of font ascent/descent metrics.
+   A-02 and A-05 words are anchored at their horizontal centre (--cx = the
+   centre of the word's Bangers advance box), so a fallback face of another
+   width, shown until Bangers loads or if it fails, stays centred on the
+   same axis instead of growing to the right. A-06 is centred by text-align.
+   ------------------------------------------------------------------------ */
+.landing-logo__word,
+.landing-brand__text,
+.landing-help__glyph {
+  position: absolute;
+  top: 0;
+  font-style: normal;
+  font-kerning: normal;
+  line-height: 0;
+  letter-spacing: normal;
+  white-space: nowrap;
+  paint-order: stroke fill;
+  pointer-events: none;
+}
+
+.landing-logo__word::before,
+.landing-brand__text::before,
+.landing-help__glyph::before {
+  content: "";
+  display: inline-block;
+  height: calc(var(--baseline) * var(--vb));
+}
+
+/* Fallback for the A-02 / A-05 lettering only (PO-approved, 2026-12-09): the same local Arial as
+   next/font's "bangers Fallback", at size-adjust 66% instead of 83.35%, so text shown before Bangers
+   loads (or if it fails) stays inside the logo plate and clear of the badge star. Bangers is unaffected. */
+@font-face {
+  font-family: "RPS Lettering Fallback";
+  src: local("Arial");
+  size-adjust: 66%;
+}
+
+/* A-05 only (PO-approved, 2026-12-09): 60% so the upright fallback R clears the badge crown. */
+@font-face {
+  font-family: "RPS Badge Fallback";
+  src: local("Arial");
+  size-adjust: 60%;
+}
+
+.landing-logo__word,
+.landing-brand__text {
+  left: calc(var(--offset-x, 0px) + var(--cx) * var(--vb));
+  translate: -50% 0;
+  /* "bangers" is the next/font family name (from the localFont const in app/layout.tsx); listing it
+     directly skips next/font's wider "bangers Fallback". Impact onwards is --font-display's own stack. */
+  font-family: bangers, "RPS Lettering Fallback", Impact, "Arial Black", sans-serif;
+  font-weight: 400;
+  font-size: calc(var(--size) * var(--vb));
+}
+
+/* A-02: viewBox 24 0 461 452, width-bound in the 479 × 470 box (0.17 px vertical letterbox). */
+.landing-logo__word {
+  --vb: calc(100cqw / 461);
+  top: calc((470 / 479 - 452 / 461) * 50cqw);
+  text-transform: uppercase;
+  -webkit-text-stroke: calc(11 * var(--vb)) var(--landing-ink);
+}
+
+.landing-logo__word--rock { --cx: 226.06; --baseline: 200.85; --size: 81.9; color: #ed1526; }
+.landing-logo__word--paper { --cx: 229.31; --baseline: 276.87; --size: 81.9; color: #ffcf00; }
+.landing-logo__word--scissors { --cx: 228.13; --baseline: 348.08; --size: 75.1; color: #00c9ed; }
+
+/* A-05: viewBox 0 22 586 171, height-bound in the 326 × 95 box (0.22 px horizontal letterbox). */
+.landing-brand__text {
+  --vb: calc(100cqw * 95 / 171 / 326);
+  --offset-x: calc((1 - 586 * 95 / 171 / 326) * 50cqw);
+  --cx: 329.99;
+  --baseline: 112.09;
+  --size: 70;
+  font-family: bangers, "RPS Badge Fallback", Impact, "Arial Black", sans-serif;
+  color: var(--landing-white);
+  -webkit-text-stroke: calc(5 * var(--vb)) var(--landing-ink);
+}
+
+/* A-06: viewBox 0 0 512 512; text-anchor="middle" at x 256 is the centred line box. */
+.landing-help__glyph {
+  --vb: calc(100cqw / 512);
+  --baseline: 365;
+  right: 0;
+  left: 0;
+  color: var(--landing-white);
+  font-family: "Arial Black", Arial, sans-serif;
+  font-weight: 900;
+  font-size: calc(330 * var(--vb));
+  text-align: center;
+  -webkit-text-stroke: calc(15 * var(--vb)) var(--landing-ink);
 }
 
 .landing-hands {
@@ -193,6 +300,7 @@ body {
   border: 0;
   border-radius: 24%;
   background: transparent;
+  container-type: inline-size;
 }
 
 .landing-help img {

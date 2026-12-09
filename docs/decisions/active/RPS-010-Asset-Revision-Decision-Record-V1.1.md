@@ -106,5 +106,32 @@ The 14 byte-identical SVGs under `docs/design/drafts/A-02-to-A-09/` remain exclu
 | V1.0 | P-1 – P-11 recorded; approved basis hashes; G-1 / G-3 Met; G-2 Pending |
 | V1.1 | Revised A-02 – A-05 PO APPROVED with hashes (§5); refinements R-A02 and R-A05 recorded (§3); P-12 – P-15 (§4); G-2 Met (§6); C4/C5 sequencing (§7). P-1 – P-11 unchanged. |
 | V1.1 (status correction, 2026-12-08) | C4 / C5 commit status only (header, §7, §8): "NOT authorized" corrected to completed (`deacd8b`, `7e0f1bc`). No decision, hash, gate or G-4 status changed. |
+| V1.1 (addendum, 2026-12-09) | §10 added: four artwork-only SVG derivatives and HTML rendering of the artwork lettering (Typography Rendering Refactor). §1 – §8, all decisions and all recorded hashes unchanged. |
+
+## 10. Addendum — Typography Rendering Refactor (2026-12-09)
+
+Authority: user/PO authorization of the Typography Rendering Refactor (Landing A-01 – A-09), 2026-12-09, delivered in the working session; implementation report accepted. Committed together with this addendum; no commit hash is recorded here.
+
+**Decision.** Lettering embedded in the Landing artwork is rendered as HTML text over an artwork-only image instead of inside the SVG. SVG keeps the artwork (plates, crown, star, outlines, shadow); HTML/CSS renders the typography. This is a rendering change, not a redesign: font, size, colour, outline, baseline and position are the artwork's own values, applied in each SVG's viewBox units so the text scales with the image.
+
+| Asset | Lettering | Rendering |
+|---|---|---|
+| A-02 logo (desktop, mobile) | ROCK / PAPER / SCISSORS (outlined Bangers paths, sizes 81.9 / 81.9 / 75.1, `#ed1526` / `#ffcf00` / `#00c9ed`, `#111` stroke 11 under the fill) | HTML text in the Landing H1 (`landing-logo.tsx`) |
+| A-05 brand badge | RPS ARENA (outlined Bangers path, size 70, white, `#111` stroke 5 under the fill) | HTML text, `aria-hidden`, inside the badge's `role="img"` named "RPS ARENA" (`brand-badge.tsx`) |
+| A-06 Help | `?` (SVG `<text>`, Arial Black 900, size 330, white, `#111` stroke 15, centred at x 256, baseline y 365) | HTML text, `aria-hidden`, inside the Help button named "Help" (`help-button.tsx`) |
+| A-01, A-03, A-04, A-07 – A-09 | none (shapes only) | Unchanged |
+
+**New artwork-only derivatives** (`public/images/landing/`, covered by the existing `-text` rule in `.gitattributes`). Each is its source file with only the lettering element(s) removed and a derivation note at line 2 (A-02, A-05: replacing the source's line-2 comment; A-06: inserted, as its source has no comment); every other byte is identical. Intrinsic size and viewBox are unchanged.
+
+| File | Derived from | Removed | SHA-256 | Line endings |
+|---|---|---|---|---|
+| `A-02-logo-lockup-desktop-artwork.svg` | `A-02-logo-lockup-desktop.svg` (§5) | 3 lettering paths | `66a515805c65914b6905f0fe24494a6f5411622f280e640b8dc01fba0ab78f5f` | CRLF (14 CR / 14 LF) |
+| `A-02-logo-lockup-mobile-artwork.svg` | `A-02-logo-lockup-mobile.svg` (§5) | 3 lettering paths | `089a7a42d953e42bc8a2ee8aa16c5c898065b53c38a12d09400a77e43a11e088` | CRLF (14 CR / 14 LF) |
+| `A-05-brand-badge-artwork.svg` | `A-05-brand-badge.svg` (§5) | 1 lettering path | `fd75b272c14d8587b9169b9614f72f8a84cd1e5dec60d5ff3a9b2dcdee8503d8` | Mixed (8 CR / 14 LF) |
+| `A-06-help-artwork.svg` | `A-06-help.svg` (approved basis, V1.0 §6) | 1 `<text>` element | `75f1f4e2213ca005bcf3447734c66329633e2bf9c666512eaffd07259ad0a470` | LF (8 LF) |
+
+**Approved originals.** The approved A-02, A-05 and A-06 files remain in `public/images/landing/` and in `docs/design/approved/`, unmodified; the §5 hashes were re-verified on 2026-12-09 against the files in `public/images/landing/`. They are no longer referenced by the Landing source.
+
+**Known rendering differences.** (1) Chromium applies a fixed join to HTML text stroke and ignores `stroke-linejoin`, so a few sharp outline corners of the A-02 lettering lose sub-pixel miter tips. (2) The lettering now depends on the self-hosted Bangers face (preloaded, `font-display: swap`); until it loads, or if it fails, the next/font fallback face (`bangers Fallback`, local Arial, `size-adjust` 83.35%) is shown. A-02 and A-05 words are anchored at the centre of their Bangers advance box (fallback-alignment fix, 2026-12-09), so fallback text stays centred on the same axis; A-06 is centred by `text-align`. Because that face is wider than Bangers, the A-02 and A-05 lettering use a dedicated fallback instead (PO-approved, 2026-12-09): `RPS Lettering Fallback`, the same local Arial at `size-adjust` 66%, listed directly after the Bangers family `bangers`. Measured with Bangers blocked (1920 × 1080 and 390 × 844): ROCK, PAPER and SCISSORS stay centred and inside the white plate including its outline (tightest: SCISSORS, 5.7 units left / 13.4 right); A-05 RPS ARENA uses its own fallback (PO-approved, 2026-12-09): `RPS Badge Fallback`, the same local Arial at `size-adjust` **60%**, because at 66% its upright R overlapped the crown's lower-right corner by about 8 units. Measured at 60% with Bangers blocked (1920 × 1080 and 390 × 844): centred at x 329.98 (design centre 329.99), 3.8 units clear of the crown and 11.1 units clear of the star, outline to outline. With Bangers loaded, the logo and badge render pixel-identical to the version without these fallbacks (0 changed pixels at 1920 × 1080, 768 × 1024, 390 × 844 and 844 × 390). PLAY NOW, GAME OPTIONS and A-06 keep their existing font stacks. Layout boxes are unaffected (measured CLS 0).
 
 **END — RPS-010-DR-01 V1.1.**

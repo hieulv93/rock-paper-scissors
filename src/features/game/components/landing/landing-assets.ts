@@ -3,6 +3,11 @@
  * public/images/landing/. Files must not be edited; see the decision record for hashes.
  * RPS-015 background groups BG-02 – BG-04 are byte-identical to the candidates in
  * docs/design/drafts/RPS-015-Background-Groups/ (hashes in its README); BG-01 is A-01a.
+ *
+ * Typography refactor: A-02, A-05 and A-06 are served as "-artwork" derivatives — the approved file with
+ * only its lettering removed (every other element byte-identical). The lettering is rendered as HTML text
+ * at the original font, size, colour, outline and position (landing-logo.tsx, brand-badge.tsx,
+ * help-button.tsx); the approved originals stay in place, unchanged.
  */
 const base = "/images/landing";
 
@@ -12,14 +17,14 @@ export const landingAssets = {
   backgroundWidescreen: { src: `${base}/BG-02-desktop-widescreen-3840x1600.png`, width: 3840, height: 1600 },
   backgroundTabletPortrait: { src: `${base}/BG-03-tablet-portrait-2048x2732.png`, width: 2048, height: 2732 },
   backgroundMobilePortrait: { src: `${base}/BG-04-mobile-portrait-1290x2796.png`, width: 1290, height: 2796 },
-  logoDesktop: { src: `${base}/A-02-logo-lockup-desktop.svg`, width: 479, height: 470 },
-  logoMobile: { src: `${base}/A-02-logo-lockup-mobile.svg`, width: 479, height: 470 },
+  logoDesktop: { src: `${base}/A-02-logo-lockup-desktop-artwork.svg`, width: 479, height: 470 },
+  logoMobile: { src: `${base}/A-02-logo-lockup-mobile-artwork.svg`, width: 479, height: 470 },
   playerHandDesktop: { src: `${base}/A-03-player-scissors-blue-desktop.svg`, width: 435, height: 400 },
   playerHandMobile: { src: `${base}/A-03-player-scissors-blue-mobile.svg`, width: 419, height: 385 },
   computerHandDesktop: { src: `${base}/A-04-computer-rock-red-desktop.svg`, width: 363, height: 340 },
   computerHandMobile: { src: `${base}/A-04-computer-rock-red-mobile.svg`, width: 412, height: 385 },
-  brandBadge: { src: `${base}/A-05-brand-badge.svg`, width: 326, height: 95 },
-  help: { src: `${base}/A-06-help.svg`, width: 512, height: 512 },
+  brandBadge: { src: `${base}/A-05-brand-badge-artwork.svg`, width: 326, height: 95 },
+  help: { src: `${base}/A-06-help-artwork.svg`, width: 512, height: 512 },
   gear: { src: `${base}/A-07-gear.svg`, width: 512, height: 512 },
   play: { src: `${base}/A-07-play.svg`, width: 512, height: 512 },
   modeSingleRound: { src: `${base}/A-08-01-single-round.svg`, width: 512, height: 512 },

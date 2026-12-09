@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="479" height="470" viewBox="24 0 461 452">
+<!-- Artwork-only derivative of A-02-logo-lockup-mobile.svg (approved artwork, RPS-010-DR-01 V1.1). Typography refactor: the ROCK / PAPER / SCISSORS lettering paths removed and rendered as HTML text by landing-logo.tsx. All other elements are byte-identical to the source. -->
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<g filter="url(#shadow)">
+ <path d="M42 190 L82 105 150 126 205 48 260 120 338 78 375 145 468 160 425 225 466 292 385 326 340 405 255 374 185 430 130 365 49 350 82 277Z" fill="#ffcf00" stroke="#111" stroke-width="16" stroke-linejoin="round"/>
+ <path d="M70 175 Q256 30 442 175 L430 337 Q256 470 82 337Z" fill="#fff" stroke="#111" stroke-width="17"/>
+ <path d="M175 66 L195 22 221 57 256 10 288 57 320 22 335 72Z" fill="url(#gold)" stroke="#111" stroke-width="12" stroke-linejoin="round"/>
+ <circle cx="256" cy="20" r="12" fill="#fff45b" stroke="#111" stroke-width="7"/>
+</g></svg>
