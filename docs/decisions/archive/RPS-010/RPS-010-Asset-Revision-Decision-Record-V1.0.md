@@ -7,7 +7,7 @@
 | Status | **PO APPROVED decisions P-1 – P-11.** Artwork revision is **NOT authorized**. G-4 (source implementation) is **NOT granted**. |
 | Approval date | 2026-12-08 |
 | Phase | Phase 1 — Computer Mode |
-| Governing specification | [RPS-010 V1.0](RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) (PO APPROVED) |
+| Governing specification | [RPS-010 V1.0](../../../implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) (PO APPROVED) |
 | Source of decisions | RPS-010 Checkpoint 0.5 — Git & Asset Readiness Preparation report, 2026-12-08, §11 "Remaining PO Decisions" (P-1 – P-11). The report was delivered in the working session and is not stored in the repository; the findings it relied on are summarised in §2 below. |
 | Repository basis | Branch `docs/rps-010-specification` @ `bbc2d0f` (V1.0 specification) |
 

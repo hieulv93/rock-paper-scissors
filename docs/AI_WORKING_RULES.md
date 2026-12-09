@@ -6,6 +6,7 @@
 3. Read the frozen S1.1 Game Domain Specification before changing Engine behavior.
 4. Inspect actual source/tests before proposing or editing.
 5. Before using Next.js APIs, read the installed guides under `node_modules/next/dist/docs/` and follow generated Next.js agent instructions.
+6. Select specifications, decision records and artwork through the index and folder conventions in `docs/README.md`. Do not use archived documents as current implementation instructions.
 
 ## Evidence discipline
 - Label facts as implemented, product-approved, architecture-proposed, open or not found.
@@ -34,6 +35,7 @@
 - Do not add/remove/upgrade dependencies without explicit approval.
 - Do not change configuration, deployment, database, OAuth, secrets or environment variables without explicit authorization.
 - Do not commit, push, create branches/PRs or deploy unless explicitly authorized.
+- G-4 implementation authorization is separate from specification or artwork approval and from Git commit authorization; none implies the others.
 - For non-trivial changes, state intended files and impact first.
 - After changes, report files, rationale, tests, results and limitations.
 
