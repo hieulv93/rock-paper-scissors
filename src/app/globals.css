@@ -481,12 +481,19 @@ body {
     height: max(44px, calc(84 * var(--u)));
   }
 
+  /* RPS-017: desktop spacing between the logo, PLAY NOW, GAME OPTIONS and the mode strip. Each control's
+     margin is the shared visible gap plus the outer box-shadows that overhang it (the upper control's drop
+     shadow and the lower control's outline ring, same max() terms as the shadows), so the painted gaps are
+     equal instead of 41.5u / -7u / -2u. Above PLAY NOW the ring (7u) and the logo artwork's transparent
+     bottom (6.5u) cancel out, so the margin is the gap itself. The height comes from the former logo gap and
+     8u of top padding; the stack is 2u shorter than before, so the 941u frame still fits. */
   .landing-main {
+    --landing-control-gap: calc(13 * var(--u));
     flex: none;
     width: calc(1672 * var(--u));
     min-height: calc(941 * var(--u));
     margin: auto;
-    padding: calc(28 * var(--u)) 0 calc(30 * var(--u));
+    padding: calc(20 * var(--u)) 0 calc(30 * var(--u));
   }
 
   .landing-logo {
@@ -522,7 +529,7 @@ body {
   .landing-decor__cloud-b { left: calc(1120 * var(--u)); top: calc(120 * var(--u)); width: calc(90 * var(--u)); }
 
   .landing-play {
-    margin-top: calc(42 * var(--u));
+    margin-top: var(--landing-control-gap);
     width: min(100% - 24px, max(calc(670 * var(--u)), 14rem));
     min-height: max(44px, calc(140 * var(--u)));
     border-width: max(3px, calc(9 * var(--u)));
@@ -532,7 +539,8 @@ body {
   .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
 
   .landing-options {
-    margin-top: calc(20 * var(--u));
+    /* gap + PLAY NOW drop shadow (offset + spread) + GAME OPTIONS outline ring */
+    margin-top: calc(var(--landing-control-gap) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u))));
     width: min(100% - 24px, max(calc(468 * var(--u)), 11rem));
     min-height: max(44px, calc(75 * var(--u)));
     font-size: max(1.125rem, calc(46 * var(--u)));
@@ -541,7 +549,8 @@ body {
   .landing-options__icon { width: max(1.25rem, calc(50 * var(--u))); }
 
   .landing-strip {
-    margin-top: calc(20 * var(--u));
+    /* gap + GAME OPTIONS drop shadow (offset + spread) + mode strip outline ring */
+    margin-top: calc(var(--landing-control-gap) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u))));
     width: min(100% - 24px, max(calc(1070 * var(--u)), 18rem));
     padding: calc(14 * var(--u)) calc(16 * var(--u));
     border-radius: calc(30 * var(--u));

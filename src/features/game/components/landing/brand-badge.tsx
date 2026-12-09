@@ -1,5 +1,5 @@
-import Image from "next/image";
-import { landingAssets } from "./landing-assets";
+import { brandBadgeWebP, landingAssets } from "./landing-assets";
+import { ResponsiveWebPImage } from "./responsive-webp-image";
 
 /**
  * Static "RPS ARENA" brand badge (A-05). Not interactive (RPS-010 Q8). The badge artwork is an image and the
@@ -8,7 +8,8 @@ import { landingAssets } from "./landing-assets";
 export function BrandBadge() {
   return (
     <div className="landing-brand" role="img" aria-label="RPS ARENA">
-      <Image {...landingAssets.brandBadge} alt="" loading="eager" />
+      {/* RPS-017. SVG rollback: <Image {...landingAssets.brandBadge} alt="" loading="eager" /> */}
+      <ResponsiveWebPImage variants={brandBadgeWebP} width={landingAssets.brandBadge.width} height={landingAssets.brandBadge.height} />
       <span className="landing-brand__text" aria-hidden="true">
         RPS ARENA
       </span>
