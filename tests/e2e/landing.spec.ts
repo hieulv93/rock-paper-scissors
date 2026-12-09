@@ -308,10 +308,12 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
   });
 });
 
-// PLAY NOW double-tap (release audit P1): at 390 × 844 the gameplay view renders Play Paper under PLAY NOW, so the
-// second tap of a double-tap used to play an unintended move. Both projects run this at the reproduction viewport.
+// PLAY NOW double-tap (release audit P1): on phones where the gameplay view renders Play Paper under PLAY NOW, the
+// second tap of a double-tap used to play an unintended move. Found at 390 × 844; since the RPS-016 control spacing
+// moved PLAY NOW up there, 430 × 932 is the reproduction viewport (PLAY NOW's centre is inside Play Paper). Both
+// projects run this at that viewport.
 test.describe("PLAY NOW double-tap", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true });
 
   for (const input of ["touch", "mouse"] as const) {
     test(`${input}: two taps ~120 ms apart start one match and play no move; gameplay input then works`, async ({ page }) => {
