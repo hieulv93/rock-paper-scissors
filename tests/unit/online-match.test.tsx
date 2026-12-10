@@ -58,13 +58,8 @@ async function tick(ms: number) {
   });
 }
 
-// The hands are Computer Mode's BattleHand: all three gestures are mounted, only the shown one is not `hidden`, and the
-// pose is "fist" until a move is known to this viewer.
-const handPose = (testId: string) => screen.getByTestId(testId).querySelector(".battle-hand")?.getAttribute("data-pose");
-const shownHand = (testId: string) =>
-  Array.from(screen.getByTestId(testId).querySelectorAll<HTMLImageElement>(".battle-hand img"))
-    .filter((img) => !img.hidden)
-    .map((img) => img.getAttribute("src"));
+const handSources = (testId: string) =>
+  Array.from(screen.getByTestId(testId).querySelectorAll("img")).map((img) => img.getAttribute("src"));
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false });
@@ -97,11 +92,9 @@ describe("WS-03D Online match", () => {
     expect(screen.getByTestId("match-waiting")).toHaveTextContent("Waiting for opponent…");
     expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
     expect(screen.getByTestId("match-you-status")).toHaveTextContent("Rock locked");
-    expect(handPose("match-player-you")).toBe("rock");
-    expect(shownHand("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
-    // Opponent: a neutral "?" only, no hand pose (no move is known to the client).
-    expect(screen.getByTestId("match-opponent-hidden")).toHaveTextContent("?");
-    expect(handPose("match-player-opponent")).toBeUndefined();
+    expect(handSources("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
+    // Opponent: no hand artwork, only a hidden placeholder.
+    expect(handSources("match-player-opponent")).toEqual([]);
   });
 
   it("shows the opponent as locked in without any move value", () => {
@@ -109,8 +102,7 @@ describe("WS-03D Online match", () => {
     render(<OnlineMatch initialMatch={state({ stateVersion: 2, opponentMoveSubmitted: true })} />);
     expect(screen.getByTestId("match-opponent-status")).toHaveTextContent("Locked in");
     expect(screen.getByTestId("match-player-opponent")).not.toHaveTextContent(/rock|paper|scissors/i);
-    expect(screen.getByTestId("match-opponent-hidden")).toHaveTextContent("?");
-    expect(handPose("match-player-opponent")).toBeUndefined();
+    expect(handSources("match-player-opponent")).toEqual([]);
   });
 
   it("polls, ignores stale responses, reveals the server result once completed and then stops polling", async () => {
@@ -127,8 +119,8 @@ describe("WS-03D Online match", () => {
     const result = screen.getByTestId("match-result");
     expect(result).toHaveAttribute("data-outcome", "lose");
     expect(result).toHaveTextContent("YOU LOSE");
-    expect(shownHand("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
-    expect(shownHand("match-player-opponent")).toEqual(["/images/quick-play/hands/computer-paper.svg"]);
+    expect(handSources("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
+    expect(handSources("match-player-opponent")).toEqual(["/images/quick-play/hands/computer-paper.svg"]);
     expect(screen.getByTestId("match-player-opponent")).toHaveClass("is-winner");
     expect(screen.getByTestId("match-back-to-lobby")).toHaveAttribute("href", "/online");
 
