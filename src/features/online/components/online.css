@@ -618,7 +618,8 @@
   .online-match__result-label { animation: rps-result-in 280ms ease-out both; }
 }
 
-/* Back to Online Lobby after the result: Computer Mode's result action button (.primary-button .quick-play__action). */
+/* Back to Online Lobby after the result: Computer Mode's result action button shape (.primary-button
+   .quick-play__action) in the RPS ARENA gold: the yellow → orange gradient of the gold buttons with navy text. */
 .online-match .online-match__lobby {
   display: inline-flex;
   align-items: center;
@@ -626,7 +627,15 @@
   align-self: center;
   min-width: 9rem;
   min-height: 44px;
+  border: 2px solid var(--landing-ink-soft);
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.5);
   text-decoration: none;
+}
+
+.online-match .online-match__lobby:hover {
+  filter: brightness(1.08);
 }
 
 .online-match__leave {

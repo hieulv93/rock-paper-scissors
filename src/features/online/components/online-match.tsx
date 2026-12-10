@@ -32,7 +32,7 @@ const HAND_SRC: Record<"you" | "opponent", Record<Move, string>> = {
 };
 
 // Upper-case labels, as Computer Mode's result labels ("WIN" / "LOSE" / "DRAW").
-const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE", draw: "DRAW!" } as const;
+const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE!", draw: "DRAW!" } as const;
 
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 
