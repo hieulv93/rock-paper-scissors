@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { BattleHand } from "@/features/game/components/battle/battle-hand";
 import type { Move } from "@/features/game/types/domain";
 import { toMatchViewModel, type MatchViewModel } from "../match-result";
 import type { MatchStateView } from "../server-api";
@@ -17,18 +18,11 @@ const MOVES: { value: Move; label: string }[] = [
 
 const MOVE_LABEL: Record<Move, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
 
-// Existing Quick Play hand artwork (static files, reused read-only): the viewer is Blue, the opponent is Red.
-const HAND_SRC: Record<"you" | "opponent", Record<Move, string>> = {
-  you: {
-    rock: "/images/quick-play/hands/player-rock.svg",
-    paper: "/images/quick-play/hands/player-paper.svg",
-    scissors: "/images/quick-play/hands/player-scissors.svg",
-  },
-  opponent: {
-    rock: "/images/quick-play/hands/computer-rock.svg",
-    paper: "/images/quick-play/hands/computer-paper.svg",
-    scissors: "/images/quick-play/hands/computer-scissors.svg",
-  },
+// Move-button icons: the existing Quick Play hand artwork (static files, reused read-only), in the viewer's Blue.
+const MOVE_ICON: Record<Move, string> = {
+  rock: "/images/quick-play/hands/player-rock.svg",
+  paper: "/images/quick-play/hands/player-paper.svg",
+  scissors: "/images/quick-play/hands/player-scissors.svg",
 };
 
 // Upper-case labels, as Computer Mode's result labels ("WIN" / "LOSE" / "DRAW").
@@ -39,29 +33,6 @@ type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 /** Newer (or equal) authoritative state replaces the view; stale responses are ignored. */
 function newest(current: MatchStateView, next: MatchStateView) {
   return next.stateVersion >= current.stateVersion ? next : current;
-}
-
-function Hand({ side, move }: { side: "you" | "opponent"; move: Move | null }) {
-  if (!move) {
-    return (
-      <span aria-hidden="true" className="online-match__hand online-match__hand--hidden">
-        ?
-      </span>
-    );
-  }
-  return (
-    // Plain <img>, as in Quick Play: static SVG artwork served as-is.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={HAND_SRC[side][move]}
-      alt=""
-      aria-hidden="true"
-      width={512}
-      height={512}
-      draggable={false}
-      className="online-match__hand"
-    />
-  );
 }
 
 function PlayerPanel({ view, side }: { view: MatchViewModel; side: "you" | "opponent" }) {
@@ -85,7 +56,17 @@ function PlayerPanel({ view, side }: { view: MatchViewModel; side: "you" | "oppo
       <p className="online-match__name">
         {isYou ? "You" : "Opponent"} <span className="online-match__seat">P{seat}</span>
       </p>
-      <Hand side={side} move={view.phase === "completed" || isYou ? move : null} />
+      {/* Computer Mode's hand (reused read-only). The opponent's move stays hidden behind a neutral "?" (never a hand
+          pose) until the match is completed; only then is it passed to the hand. */}
+      <div className="online-match__hand-slot">
+        {!isYou && view.phase !== "completed" ? (
+          <span aria-hidden="true" className="online-match__hidden" data-testid="match-opponent-hidden">
+            ?
+          </span>
+        ) : (
+          <BattleHand side={isYou ? "player" : "computer"} move={move} stage="idle" />
+        )}
+      </div>
       <p className="online-match__state" data-testid={`match-${side}-status`}>
         {status}
       </p>
@@ -189,11 +170,17 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
 
       <div className="online-match__arena">
         <PlayerPanel view={view} side="you" />
-        <span aria-hidden="true" className="online-match__vs">
+        <span aria-hidden="true" className="battle-countdown online-match__vs">
           VS
         </span>
         <PlayerPanel view={view} side="opponent" />
       </div>
+
+      {view.phase === "choose" ? (
+        <p aria-hidden="true" className="online-match__hint">
+          Choose your move
+        </p>
+      ) : null}
 
       {view.phase === "choose" ? (
         <div role="group" aria-label="Choose your move" className="online-match__moves" data-testid="match-moves">
@@ -201,14 +188,14 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
             <button
               key={value}
               type="button"
-              className={`online-match__move${submitting === value || localMove === value ? " is-selected" : ""}`}
+              className={`move-button online-match__move${submitting === value || localMove === value ? " is-selected" : ""}`}
               disabled={submitting !== null}
               onClick={() => void submit(value)}
               aria-label={`Play ${label}`}
               data-testid={`match-move-${value}`}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={HAND_SRC.you[value]} alt="" aria-hidden="true" width={512} height={512} draggable={false} />
+              <img src={MOVE_ICON[value]} alt="" aria-hidden="true" width={512} height={512} draggable={false} />
               <span>{submitting === value ? "Sending…" : label}</span>
             </button>
           ))}
