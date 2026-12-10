@@ -1,0 +1,429 @@
+/* Online entry, Login Screen and Lobby. Scoped to `online-*` classes; loaded only by the /online layout.
+   Reuses the Landing V3 palette (navy, gold, white rings, Bangers display type, Blue vs Red backdrop) without
+   new artwork. */
+.online-shell {
+  display: flex;
+  flex: 1;
+  min-height: 100dvh;
+  padding: 1.5rem 1rem;
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 247 90 / 0.35), transparent 45%),
+    linear-gradient(100deg, #1e6bff 0%, #1e6bff 49.5%, #ff2d3a 50.5%, #ff2d3a 100%);
+}
+
+.online-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: min(100%, 34rem);
+  margin: auto;
+  color: var(--landing-white);
+}
+
+.online-heading {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-shadow:
+    0 3px 0 var(--landing-ink-soft),
+    0 0 12px rgb(7 29 80 / 0.45);
+}
+
+
+.online-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 4px solid var(--landing-gold);
+  border-radius: 1.5rem;
+  background: var(--landing-navy);
+  box-shadow:
+    0 0 0 4px var(--landing-white),
+    0 8px 0 4px rgb(7 29 80 / 0.45);
+}
+
+/* Login card only: white panel like the gameplay UI (--landing-white), yellow border kept. Text uses the gameplay
+   panel's navy/slate colours so it stays readable on white. */
+.online-card--light {
+  background: var(--landing-white);
+  color: #334155;
+}
+
+.online-card--light .online-subheading {
+  color: var(--landing-navy);
+}
+
+.online-card--light .online-status {
+  color: #475569;
+  opacity: 1;
+}
+
+.online-subheading {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: var(--landing-gold);
+}
+
+.online-note {
+  opacity: 0.9;
+}
+
+.online-error {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fff1ef;
+  color: #9b1c12;
+  font-weight: 600;
+}
+
+.online-providers,
+.online-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.online-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 1.25rem;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 3px var(--landing-white),
+    0 5px 0 3px rgb(7 29 80 / 0.5);
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+
+.online-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.online-button--secondary {
+  background: var(--landing-navy);
+  color: var(--landing-white);
+}
+
+/* Provider buttons: brand mark pinned to the left edge; equal inline padding keeps the label centred. */
+.online-button--provider {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+  padding-inline: 3.5rem;
+  background: var(--landing-white);
+  color: var(--landing-ink-main);
+  font-size: 1.125rem;
+}
+
+/* Facebook: the "Coming soon" badge sits under the label at every size, so the label stays centred. */
+.online-button--badged {
+  flex-direction: column;
+  row-gap: 0.25rem;
+}
+
+/* Disabled provider buttons mute the label only; brand marks stay in full colour so they remain recognizable. */
+.online-button.online-button--provider:disabled {
+  filter: none;
+  opacity: 1;
+  background: #e4e8f1;
+  color: rgb(21 26 48 / 0.55);
+}
+
+.online-provider-logo {
+  position: absolute;
+  top: 50%;
+  left: 1.125rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  transform: translateY(-50%);
+}
+
+.online-login__heading {
+  text-align: center;
+  font-size: 2rem;
+}
+
+.online-login__lead {
+  margin-top: -0.5rem;
+  text-align: center;
+}
+
+.online-status {
+  text-align: center;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.online-button--small {
+  width: auto;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.online-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.online-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.online-button:focus-visible,
+.online-input:focus-visible,
+.online-page a:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+.online-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.online-join .online-button {
+  width: auto;
+}
+
+.online-input {
+  min-height: 48px;
+  width: 12rem;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 0.75rem;
+  background: var(--landing-white);
+  color: var(--landing-ink-main);
+  font-family: ui-monospace, monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.online-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.online-footer {
+  text-align: center;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(7 29 80 / 0.6);
+}
+
+.online-page a {
+  text-decoration: underline;
+}
+
+/* Login card: clean, standard sign-in style. Modern sans-serif type (no Bangers or italic inside the card), a bold
+   plain heading and minimal outlined provider buttons with normal-weight labels. Scoped to the Login card only. */
+.online-card--light {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.online-card--light .online-subheading.online-login__heading {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #101828;
+}
+
+.online-card--light .online-login__lead {
+  margin-top: -0.625rem;
+  color: #475467;
+  font-size: 0.9375rem;
+}
+
+.online-card--light .online-button.online-button--provider {
+  min-height: 48px;
+  border: 1px solid #d0d5dd;
+  border-radius: 0.625rem;
+  background: var(--landing-white);
+  color: #344054;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  transition: background-color 120ms ease;
+}
+
+.online-card--light .online-button.online-button--provider:hover:not(:disabled) {
+  filter: none;
+  background: #f9fafb;
+}
+
+.online-card--light .online-button.online-button--provider:disabled {
+  border-color: #e4e7ec;
+  background: #f9fafb;
+  color: #98a2b3;
+  box-shadow: none;
+}
+
+.online-card--light .online-button.online-button--provider:focus-visible {
+  outline: 2px solid #1e6bff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.online-card--light .online-provider-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.online-card--light .online-badge {
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid #e4e7ec;
+  background: #f2f4f7;
+  color: #475467;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  /* DOM text stays "Coming soon" (the button's accessible description); shown as "Coming Soon". */
+  text-transform: capitalize;
+}
+
+/* Online Lobby card: same light card and yellow border as the Login card, with a soft shadow instead of the heavy
+   white ring + offset shadow, plain sans-serif type (inherited from .online-card--light) and no Bangers/italic.
+   Scoped to .online-lobby only, so the Login card and Landing are unchanged. */
+.online-card.online-lobby {
+  gap: 1.25rem;
+  box-shadow: 0 4px 16px rgb(7 29 80 / 0.18);
+}
+
+.online-card--light .online-subheading.online-lobby__heading {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-align: center;
+  color: #101828;
+}
+
+.online-lobby .online-button {
+  min-height: 48px;
+  border: 1px solid var(--landing-navy);
+  border-radius: 0.625rem;
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  transition: background-color 120ms ease;
+}
+
+.online-lobby .online-button:hover:not(:disabled) {
+  filter: none;
+  background: #0d2c73;
+}
+
+.online-lobby .online-button.online-button--secondary {
+  border-color: #d0d5dd;
+  background: var(--landing-white);
+  color: #344054;
+}
+
+.online-lobby .online-button.online-button--secondary:hover:not(:disabled) {
+  background: #f9fafb;
+}
+
+.online-lobby .online-button:disabled {
+  filter: none;
+  opacity: 0.55;
+}
+
+.online-lobby .online-button:focus-visible,
+.online-lobby .online-input:focus-visible {
+  outline: 2px solid #1e6bff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Join form: field and button share a row on wider screens and stack full-width on narrow ones. */
+.online-lobby .online-join {
+  gap: 0.75rem;
+}
+
+.online-lobby__field {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: #344054;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.online-lobby .online-input {
+  width: 100%;
+  border: 1px solid #d0d5dd;
+  border-radius: 0.625rem;
+  color: #101828;
+  font-family: inherit;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+}
+
+.online-lobby .online-join .online-button {
+  flex: 1 1 8rem;
+}
+
+/* Account row (SIGN OUT) at the bottom of the card, separated by a hairline. */
+.online-lobby__account {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+  border-top: 1px solid #eaecf0;
+}
+
+.online-lobby .online-button.online-button--small {
+  width: auto;
+  min-height: 44px;
+  padding-inline: 1.5rem;
+  font-size: 0.8125rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online-button { transition: none; }
+}

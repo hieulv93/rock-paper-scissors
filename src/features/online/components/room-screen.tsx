@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { createServerSupabase } from "../supabase/server";
+import { getRoomState, isRoomId } from "../server-api";
+import { authErrorMessages, roomErrorMessage } from "./messages";
+import { RoomView } from "./room-view";
+
+/** WS-02 room page body. Membership is checked by the database for this session before anything is rendered. */
+export async function RoomScreen({ params }: { params: Promise<{ roomId: string }> }) {
+  const { roomId } = await params;
+
+  const supabase = await createServerSupabase();
+  if (!supabase) return <p className="online-card online-note">{authErrorMessages.not_configured}</p>;
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    // Return here after login. Only the room id travels in the URL (it grants nothing without membership); join codes
+    // never do. The callback re-validates the path.
+    const signInHref = isRoomId(roomId) ? `/online?next=${encodeURIComponent(`/online/room/${roomId}`)}` : "/online";
+    return (
+      <p className="online-card online-note" data-testid="room-sign-in-required">
+        Please{" "}
+        <Link href={signInHref} prefetch={false}>
+          sign in
+        </Link>{" "}
+        to open this room. You will come back here afterwards.
+      </p>
+    );
+  }
+
+  const result = isRoomId(roomId) ? await getRoomState(supabase, roomId) : null;
+  if (!result || !result.ok) {
+    return (
+      <p role="alert" className="online-error" data-testid="room-unavailable">
+        {roomErrorMessage(result ? result.code : "ROOM_NOT_FOUND")}
+      </p>
+    );
+  }
+
+  return <RoomView initialRoom={result.data} />;
+}

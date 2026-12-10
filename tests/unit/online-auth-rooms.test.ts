@@ -1,0 +1,321 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { NextRequest } from "next/server";
+
+vi.mock("server-only", () => ({}));
+
+type RpcResult = { data: unknown; error: { message: string; code?: string } | null };
+
+const fake = vi.hoisted(() => ({
+  configured: true,
+  exchangeError: null as null | { message: string },
+  rpc: vi.fn<(fn: string, args?: Record<string, unknown>) => Promise<RpcResult>>(),
+  exchangeCodeForSession: vi.fn(),
+  signOut: vi.fn(),
+}));
+
+vi.mock("@/features/online/supabase/server", () => ({
+  createServerSupabase: async () =>
+    fake.configured
+      ? {
+          rpc: fake.rpc,
+          auth: { exchangeCodeForSession: fake.exchangeCodeForSession, signOut: fake.signOut },
+        }
+      : null,
+}));
+
+import { GET as callback } from "@/app/auth/callback/route";
+import { POST as signOutRoute } from "@/app/auth/sign-out/route";
+import { POST as createRoom } from "@/app/api/online/rooms/route";
+import { POST as joinRoom } from "@/app/api/online/rooms/join/route";
+import { GET as roomState } from "@/app/api/online/rooms/[roomId]/route";
+import { safeNextPath, parseAuthErrorCode } from "@/features/online/redirect";
+import { normalizeJoinCode, isRoomId } from "@/features/online/room-code";
+import { toOnlineErrorCode } from "@/features/online/errors";
+import { getSupabasePublicConfig } from "@/features/online/config";
+import { config as proxyConfig, proxy } from "@/proxy";
+
+const ORIGIN = "http://localhost:3000";
+const ROOM_ID = "11111111-2222-4333-8444-555555555555";
+const room = {
+  roomId: ROOM_ID,
+  joinCode: "ABCD2345",
+  status: "waiting",
+  stateVersion: 1,
+  createdAt: "2026-12-10T00:00:00Z",
+  updatedAt: "2026-12-10T00:00:00Z",
+  viewerSeat: 1,
+  members: [{ seat: 1, isViewer: true, joinedAt: "2026-12-10T00:00:00Z" }],
+};
+
+function get(path: string) {
+  return new NextRequest(`${ORIGIN}${path}`);
+}
+
+function post(path: string, body?: unknown, origin: string | null = ORIGIN) {
+  const headers = new Headers({ "content-type": "application/json", host: new URL(ORIGIN).host });
+  if (origin) headers.set("origin", origin);
+  return new NextRequest(`${ORIGIN}${path}`, {
+    method: "POST",
+    headers,
+    body: body === undefined ? undefined : typeof body === "string" ? body : JSON.stringify(body),
+  });
+}
+
+function location(response: Response) {
+  const value = response.headers.get("location");
+  if (!value) return null;
+  const url = new URL(value, ORIGIN);
+  return url.pathname + url.search;
+}
+
+function ctx(roomId: string) {
+  return { params: Promise.resolve({ roomId }) } as RouteContext<"/api/online/rooms/[roomId]">;
+}
+
+beforeEach(() => {
+  fake.configured = true;
+  fake.rpc.mockReset();
+  fake.exchangeCodeForSession.mockReset().mockImplementation(async () => ({ error: fake.exchangeError }));
+  fake.signOut.mockReset().mockResolvedValue({ error: null });
+  fake.exchangeError = null;
+});
+
+describe("WS-01 OAuth callback", () => {
+  it("exchanges the code, resolves the RPS identity once and redirects to the Online home", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+
+    const response = await callback(get("/auth/callback?code=one-time-code&next=/online"));
+
+    expect(fake.exchangeCodeForSession).toHaveBeenCalledExactlyOnceWith("one-time-code");
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_resolve_identity", undefined);
+    expect(response.status).toBe(303);
+    expect(location(response)).toBe("/online");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+    expect(fake.signOut).not.toHaveBeenCalled();
+  });
+
+  it("treats a provider access_denied as a cancelled login without exchanging anything", async () => {
+    const response = await callback(get("/auth/callback?error=access_denied&error_description=User+cancelled"));
+    expect(location(response)).toBe("/online?auth_error=cancelled");
+    expect(fake.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it("never echoes provider error text into the redirect", async () => {
+    const response = await callback(get("/auth/callback?error=server_error&error_description=%3Cscript%3E"));
+    expect(location(response)).toBe("/online?auth_error=provider_error");
+  });
+
+  it("rejects a missing code and a failed exchange", async () => {
+    expect(location(await callback(get("/auth/callback")))).toBe("/online?auth_error=missing_code");
+    fake.exchangeError = { message: "invalid grant" };
+    expect(location(await callback(get("/auth/callback?code=stale")))).toBe("/online?auth_error=exchange_failed");
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["IDENTITY_COLLISION", "identity_collision"],
+    ["UNLINKED_IDENTITY", "unlinked_identity"],
+    ["UNSUPPORTED_PROVIDER", "unsupported_provider"],
+    ["something internal", "identity_error"],
+  ])("PD-12: identity failure %s signs the session out and reports %s", async (dbError, code) => {
+    fake.rpc.mockResolvedValue({ data: null, error: { message: dbError } });
+
+    const response = await callback(get("/auth/callback?code=c"));
+
+    expect(fake.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(location(response)).toBe(`/online?auth_error=${code}`);
+  });
+
+  it("blocks open redirects through the next parameter", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    for (const next of ["https://evil.example", "//evil.example", "/\\evil.example", "/", "/api/online/rooms"]) {
+      const response = await callback(get(`/auth/callback?code=c&next=${encodeURIComponent(next)}`));
+      expect(location(response)).toBe("/online");
+    }
+  });
+
+  it("reports not_configured when Supabase settings are absent", async () => {
+    fake.configured = false;
+    expect(location(await callback(get("/auth/callback?code=c")))).toBe("/online?auth_error=not_configured");
+  });
+
+  it("redirects with a relative Location, so LAN and localhost browsers stay on their own origin (never 0.0.0.0)", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    for (const origin of ["http://localhost:3000", "http://192.168.110.169:3000", "http://0.0.0.0:3000"]) {
+      const success = await callback(new NextRequest(`${origin}/auth/callback?code=c`));
+      expect(success.headers.get("location")).toBe("/online");
+      const failure = await callback(new NextRequest(`${origin}/auth/callback`));
+      expect(failure.headers.get("location")).toBe("/online?auth_error=missing_code");
+    }
+  });
+
+  it("returns to the validated path from the callback cookie and clears the cookie", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    const request = new NextRequest(`${ORIGIN}/auth/callback?code=c`, {
+      headers: { cookie: `rps_auth_next=${encodeURIComponent(`/online/room/${ROOM_ID}`)}` },
+    });
+
+    const response = await callback(request);
+
+    expect(location(response)).toBe(`/online/room/${ROOM_ID}`);
+    const setCookie = response.headers.get("set-cookie") ?? "";
+    expect(setCookie).toContain("rps_auth_next=;");
+    expect(setCookie).toContain("Path=/auth/callback");
+    expect(setCookie).toMatch(/Max-Age=0/i);
+  });
+
+  it("rejects an unsafe return path from the callback cookie", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    for (const next of ["https://evil.example", "//evil.example", "/api/online/rooms"]) {
+      const request = new NextRequest(`${ORIGIN}/auth/callback?code=c`, {
+        headers: { cookie: `rps_auth_next=${encodeURIComponent(next)}` },
+      });
+      expect(location(await callback(request))).toBe("/online");
+    }
+  });
+});
+
+describe("WS-01 sign-out", () => {
+  it("signs out this browser session and returns to the Online home", async () => {
+    const response = await signOutRoute(post("/auth/sign-out"));
+    expect(fake.signOut).toHaveBeenCalledExactlyOnceWith({ scope: "local" });
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe("/online");
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("rejects cross-site sign-out requests", async () => {
+    expect((await signOutRoute(post("/auth/sign-out", undefined, "https://evil.example"))).status).toBe(403);
+    expect((await signOutRoute(post("/auth/sign-out", undefined, null))).status).toBe(403);
+    expect(fake.signOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("WS-02 room API", () => {
+  it("creates a room for the session user; the request body cannot choose the creator", async () => {
+    fake.rpc.mockResolvedValue({ data: room, error: null });
+
+    const response = await createRoom(post("/api/online/rooms", { rpsUserId: "spoofed", seat: 2 }));
+
+    expect(response.status).toBe(201);
+    expect(await response.json()).toEqual({ room });
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_create_private_room", undefined);
+  });
+
+  it("joins with a normalized code and passes only the code to the database", async () => {
+    fake.rpc.mockResolvedValue({ data: { ...room, status: "full" }, error: null });
+
+    const response = await joinRoom(post("/api/online/rooms/join", { code: " abcd-2345 ", rpsUserId: "spoofed" }));
+
+    expect(response.status).toBe(200);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_join_private_room", { p_code: "ABCD2345" });
+  });
+
+  it("rejects malformed join codes before reaching the database", async () => {
+    for (const body of [{ code: "ABC" }, { code: "ABCD234O" }, { code: 12345678 }, {}, "not json"]) {
+      const response = await joinRoom(post("/api/online/rooms/join", body));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: { code: "INVALID_CODE" } });
+    }
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [{ message: "ROOM_FULL", code: "P0001" }, 409, "ROOM_FULL"],
+    [{ message: "ROOM_NOT_FOUND", code: "P0001" }, 404, "ROOM_NOT_FOUND"],
+    [{ message: "IDENTITY_NOT_MAPPED", code: "P0001" }, 403, "IDENTITY_NOT_MAPPED"],
+    [{ message: "permission denied for function rps_join_private_room", code: "42501" }, 401, "NOT_AUTHENTICATED"],
+    [{ message: 'relation "x" does not exist', code: "42P01" }, 500, "SERVER_ERROR"],
+  ])("maps database error %j to HTTP %i / %s without leaking detail", async (error, status, code) => {
+    fake.rpc.mockResolvedValue({ data: null, error });
+
+    const response = await joinRoom(post("/api/online/rooms/join", { code: "ABCD2345" }));
+
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: { code } });
+  });
+
+  it("returns room state only through the membership-checked function", async () => {
+    fake.rpc.mockResolvedValue({ data: room, error: null });
+    const response = await roomState(get(`/api/online/rooms/${ROOM_ID}`), ctx(ROOM_ID));
+    expect(response.status).toBe(200);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_get_room_state", { p_room_id: ROOM_ID });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("gives non-members the same answer as a missing room", async () => {
+    fake.rpc.mockResolvedValue({ data: null, error: { message: "ROOM_NOT_FOUND", code: "P0001" } });
+    const response = await roomState(get(`/api/online/rooms/${ROOM_ID}`), ctx(ROOM_ID));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: { code: "ROOM_NOT_FOUND" } });
+  });
+
+  it("rejects malformed room ids and cross-site mutations", async () => {
+    expect((await roomState(get("/api/online/rooms/not-a-uuid"), ctx("not-a-uuid"))).status).toBe(400);
+    expect((await createRoom(post("/api/online/rooms", {}, "https://evil.example"))).status).toBe(403);
+    expect((await joinRoom(post("/api/online/rooms/join", { code: "ABCD2345" }, null))).status).toBe(403);
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it("reports NOT_CONFIGURED (503) when Online is not configured", async () => {
+    fake.configured = false;
+    expect((await createRoom(post("/api/online/rooms"))).status).toBe(503);
+  });
+});
+
+describe("Online helpers", () => {
+  it("safeNextPath keeps Online paths only", () => {
+    expect(safeNextPath(null)).toBe("/online");
+    expect(safeNextPath("/online/room/abc")).toBe("/online/room/abc");
+    expect(safeNextPath("/online?x=1")).toBe("/online?x=1");
+    expect(safeNextPath("/onlinex")).toBe("/online");
+    expect(safeNextPath("/online\u0000")).toBe("/online");
+  });
+
+  it("parses only known auth error codes", () => {
+    expect(parseAuthErrorCode("cancelled")).toBe("cancelled");
+    expect(parseAuthErrorCode("<script>")).toBeNull();
+  });
+
+  it("normalizes join codes and validates room ids", () => {
+    expect(normalizeJoinCode("abcd 2345")).toBe("ABCD2345");
+    expect(normalizeJoinCode("ABCD1234")).toBeNull(); // 1 is excluded from the alphabet
+    expect(isRoomId(ROOM_ID)).toBe(true);
+    expect(isRoomId("x")).toBe(false);
+  });
+
+  it("maps unknown messages to SERVER_ERROR", () => {
+    expect(toOnlineErrorCode("ROOM_FULL")).toBe("ROOM_FULL");
+    expect(toOnlineErrorCode("duplicate key value violates unique constraint")).toBe("SERVER_ERROR");
+    expect(toOnlineErrorCode(undefined)).toBe("SERVER_ERROR");
+  });
+});
+
+describe("Supabase configuration and proxy", () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it("reads only public settings and prefers the publishable key", () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    expect(getSupabasePublicConfig()).toBeNull();
+    process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+    expect(getSupabasePublicConfig()).toEqual({ url: "https://example.supabase.co", key: "anon" });
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "publishable";
+    expect(getSupabasePublicConfig()?.key).toBe("publishable");
+  });
+
+  it("runs only on Online routes, never on Computer Mode", () => {
+    expect(proxyConfig.matcher).toEqual(["/online/:path*", "/auth/:path*", "/api/online/:path*"]);
+    expect(proxyConfig.matcher.some((pattern) => pattern === "/" || pattern.startsWith("/:"))).toBe(false);
+  });
+
+  it("passes requests through untouched when Online is not configured", async () => {
+    delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const response = await proxy(get("/online"));
+    expect(response.status).toBe(200);
+    expect(response.headers.get("set-cookie")).toBeNull();
+  });
+});

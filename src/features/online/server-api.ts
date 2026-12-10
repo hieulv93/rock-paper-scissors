@@ -1,0 +1,67 @@
+import "server-only";
+
+import type { ServerSupabase } from "./supabase/server";
+import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
+
+export { isRoomId, normalizeJoinCode } from "./room-code";
+
+/**
+ * Thin, server-only wrappers around the WS-01/WS-02 database functions. All identity, membership and room rules are
+ * enforced inside those SECURITY DEFINER functions using the caller's validated session (auth.uid()); nothing here
+ * accepts a client-supplied user, player or seat identifier.
+ */
+
+export type RoomMemberView = {
+  seat: 1 | 2;
+  isViewer: boolean;
+  joinedAt: string;
+};
+
+export type RoomStateView = {
+  roomId: string;
+  joinCode: string;
+  status: "waiting" | "full";
+  stateVersion: number;
+  createdAt: string;
+  updatedAt: string;
+  viewerSeat: 1 | 2;
+  members: RoomMemberView[];
+};
+
+export type OnlineResult<T> = { ok: true; data: T } | { ok: false; code: OnlineErrorCode };
+
+async function callRpc<T>(
+  supabase: ServerSupabase,
+  fn: string,
+  args?: Record<string, unknown>,
+): Promise<OnlineResult<T>> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (error) {
+    // Guests hold no EXECUTE grant on these functions: Postgres "insufficient privilege" means not signed in.
+    if (error.code === "42501") return { ok: false, code: "NOT_AUTHENTICATED" };
+    return { ok: false, code: toOnlineErrorCode(error.message) };
+  }
+  return { ok: true, data: data as T };
+}
+
+/** Called once after OAuth code exchange: maps the provider identity to the stable RPS User ID (PD-12 checks). */
+export function resolveRpsIdentity(supabase: ServerSupabase) {
+  return callRpc<string>(supabase, "rps_resolve_identity");
+}
+
+/** Read-only lookup of the caller's RPS User ID; never creates or links identities. */
+export function getCurrentRpsUserId(supabase: ServerSupabase) {
+  return callRpc<string | null>(supabase, "rps_current_user_id");
+}
+
+export function createPrivateRoom(supabase: ServerSupabase) {
+  return callRpc<RoomStateView>(supabase, "rps_create_private_room");
+}
+
+export function joinPrivateRoom(supabase: ServerSupabase, code: string) {
+  return callRpc<RoomStateView>(supabase, "rps_join_private_room", { p_code: code });
+}
+
+export function getRoomState(supabase: ServerSupabase, roomId: string) {
+  return callRpc<RoomStateView>(supabase, "rps_get_room_state", { p_room_id: roomId });
+}
