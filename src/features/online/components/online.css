@@ -596,8 +596,11 @@
   border-radius: 1rem;
   background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
   color: var(--landing-navy);
-  font-family: var(--font-display), sans-serif;
+  /* Upright, bold sans-serif label (not the slanted Bangers face); size, colour, case and spacing unchanged. */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.25rem;
+  font-style: normal;
+  font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   box-shadow: 0 0 0 3px var(--landing-white), 0 5px 0 3px rgb(7 29 80 / 0.5);
@@ -638,9 +641,13 @@
   padding: 0.5rem 1rem;
   border-radius: 9999px;
   background: rgb(255 255 255 / 0.12);
-  font-family: var(--font-display), sans-serif;
+  /* Upright, bold sans-serif in capitals (as the Bangers face showed it); size, colour and spacing unchanged. */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 700;
   letter-spacing: 0.03em;
+  text-transform: uppercase;
   text-align: center;
 }
 
