@@ -580,6 +580,8 @@
 }
 
 .online-match__moves {
+  /* Size container for the shared move-label font size (cqi). Its width comes from the card, so layout is unchanged. */
+  container-type: inline-size;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.625rem;
@@ -596,9 +598,11 @@
   border-radius: 1rem;
   background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
   color: var(--landing-navy);
-  /* Upright, bold sans-serif label (not the slanted Bangers face); size, colour, case and spacing unchanged. */
+  /* Upright, bold sans-serif label (not the slanted Bangers face). One shared size for ROCK, PAPER and SCISSORS that
+     follows the width of the card row (container .online-match__moves), so the longest label fits its card on narrow
+     phones; capped at the desktop size (1.25rem), so desktop typography is unchanged. */
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 1.25rem;
+  font-size: clamp(0.6875rem, 4.2cqi, 1.25rem);
   font-style: normal;
   font-weight: 700;
   letter-spacing: 0.03em;

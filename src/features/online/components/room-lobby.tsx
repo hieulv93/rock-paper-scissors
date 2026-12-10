@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { normalizeJoinCode } from "../room-code";
 import type { RoomStateView } from "../server-api";
@@ -21,10 +21,28 @@ export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
   const [pending, setPending] = useState<"create" | "join" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
+  // Set when this Lobby has opened a room. With Cache Components, Next.js keeps the /online route mounted but hidden
+  // (React <Activity>) while the room is open, and shows it again with its state when the player comes back ("Back to
+  // Online Lobby"). Without a reset the Lobby would reappear stuck on "Creating…"/"Joining…" with the previous room
+  // code filled in.
+  const resetOnHide = useRef(false);
 
   useEffect(() => {
     if (joining) codeRef.current?.focus();
   }, [joining]);
+
+  // Clear the transient Lobby state when Activity hides this route after a room was opened, so returning shows a
+  // fresh Lobby. Only this client-side UI state is reset: no room is left, rejoined, created or changed.
+  useLayoutEffect(() => {
+    return () => {
+      if (!resetOnHide.current) return;
+      resetOnHide.current = false;
+      setPending(null);
+      setJoining(false);
+      setCode("");
+      setError(null);
+    };
+  }, []);
 
   async function submit(kind: "create" | "join", url: string, body?: unknown) {
     setPending(kind);
@@ -41,6 +59,7 @@ export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
         setPending(null);
         return;
       }
+      resetOnHide.current = true;
       router.push(`/online/room/${payload.room.roomId}`);
     } catch {
       setError(roomErrorMessage(undefined));
