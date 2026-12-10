@@ -280,25 +280,27 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     await expect(landing.heading(page)).toBeVisible();
     await landing.playNow(page).click();
 
-    const badges = page.locator(".game-badge");
-    await expect(badges.nth(0)).toHaveText("Best of 5");
-    await expect(badges.nth(1)).toHaveText("Hard");
+    const format = page.getByTestId("match-format");
+    await expect(format).toHaveText("Best of 5 · Hard");
 
-    await page.getByRole("button", { name: /abandon match/i }).click();
+    // Back to Home leaves the match in progress (abandon + return in one step).
     await page.getByRole("button", { name: /back to home/i }).click();
     await expect(landing.heading(page)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Game Options" })).toHaveCount(0);
 
+    await page.waitForTimeout(600); // past the Back to Home double-tap guard
     await landing.playNow(page).click();
-    await expect(badges.nth(0)).toHaveText("Best of 5");
-    await expect(badges.nth(1)).toHaveText("Hard");
+    await expect(format).toHaveText("Best of 5 · Hard");
   });
 
   test("AX-08 regression measurement: existing gameplay and result controls (report only)", async ({ page }, testInfo) => {
+    await installPresentationClock(page);
     await openLanding(page);
     await landing.gameOptions(page).click();
     await page.locator("label.option-card").filter({ hasText: "Endless" }).click();
     await page.getByRole("button", { name: /start game/i }).click();
+    await pausePresentationClock(page);
+    await page.clock.runFor(600);
 
     const measure = async (name: RegExp) => {
       const box = await boxOf(page.getByRole("button", { name }));
@@ -308,10 +310,12 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
       await measure(/play rock/i),
       await measure(/play paper/i),
       await measure(/play scissors/i),
-      await measure(/end match/i),
-      await measure(/abandon match/i),
+      await measure(/back to home/i),
     ];
-    await page.getByRole("button", { name: /end match/i }).click();
+    await page.getByRole("button", { name: /play rock/i }).click();
+    await finishRoundPresentation(page);
+    sizes.push(await measure(/^next round$/i), await measure(/end game/i));
+    await page.getByRole("button", { name: /end game/i }).click();
     sizes.push(await measure(/play again/i), await measure(/back to home/i));
 
     testInfo.annotations.push({ type: "AX-08 gameplay control sizes", description: sizes.join("; ") });

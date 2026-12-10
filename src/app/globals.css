@@ -854,7 +854,9 @@ body {
 }
 .quick-play__bar-home {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  gap: 0.5rem;
   min-height: 3rem;
 }
 
@@ -1002,6 +1004,60 @@ body {
 @media (min-width: 640px) {
   .quick-play__panel { padding: 1.25rem 2rem 1.5rem; }
 }
+
+/* Best of 3 / 5 and Endless: the match bar at the top of the panel (format, score, round progress). The hands are
+   a little smaller in these modes so the panel keeps the Single Round height budget on phones. */
+.quick-play-root:not([data-mode="single"]) .quick-play {
+  --rps-hand: clamp(6.5rem, min(34vw, 33vh), 20rem);
+}
+/* The match bar already names both sides (You … Computer, in their colours) right above the hands. */
+.quick-play-root:not([data-mode="single"]) .quick-play__names { display: none; }
+.quick-play-match {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  text-align: center;
+}
+.quick-play-match__format {
+  color: #475569;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+.quick-play-match__score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.75rem;
+  line-height: 1;
+}
+.quick-play-match__side {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 3.4vw, 1.5rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.quick-play-match__side--player { color: #1d4ed8; }
+.quick-play-match__side--computer { color: #b91c1c; }
+.quick-play-match__points {
+  color: var(--landing-navy);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  letter-spacing: 0.04em;
+  text-shadow: 0.05em 0.05em 0 var(--landing-gold);
+  white-space: nowrap;
+}
+.quick-play-match__progress {
+  color: #334155;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+/* The match result uses the result slot's size but a slightly smaller face, so "MATCH LOST" fits narrow phones. */
+.quick-play-result__label--match { font-size: calc(var(--rps-result-size) * 0.8); }
 
 .quick-play__stage {
   display: flex;

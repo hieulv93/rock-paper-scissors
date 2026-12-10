@@ -506,18 +506,18 @@ describe("RPS-011 V2.0 Quick Play — boundaries", () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("QP-AC-19: multi-round matches keep the existing gameplay view", async () => {
+  it("multi-round matches use the Quick Play view with a match bar (PO: Best of 3 / 5 and Endless)", async () => {
     const user = setupWithFakeTimers();
     render(<GameScreen />);
     await user.click(screen.getByRole("button", { name: /game options/i }));
     await user.click(screen.getByRole("radio", { name: /best of 3/i }));
     await user.click(screen.getByRole("button", { name: /start game/i }));
 
-    expect(screen.queryByTestId("quick-play")).toBeNull();
-    const badges = [...document.querySelectorAll(".game-badge")].map((badge) => badge.textContent);
-    expect(badges).toEqual(["Best of 3", "Normal", "Match in progress"]);
-    expect(screen.getByRole("region", { name: "Scoreboard" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /abandon match/i })).toBeInTheDocument();
+    expect(quickPlay()).toHaveAttribute("data-mode", "best_of_3");
+    expect(screen.getByTestId("match-format")).toHaveTextContent("Best of 3 · Normal");
+    expect(screen.getByRole("region", { name: "Match score" })).toBeInTheDocument();
+    expect(document.querySelector(".game-badge")).toBeNull(); // the legacy gameplay view is no longer used
+    expect(screen.queryByRole("button", { name: /abandon match/i })).toBeNull();
   });
 });
 

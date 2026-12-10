@@ -316,7 +316,7 @@ describe("RPS-010 Game Options", () => {
   });
 
   it("UX-04 / FR-06: the selection persists after a finished match and Back to Home", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     const observed = observeRealController();
     render(<GameScreen />);
 
@@ -325,13 +325,17 @@ describe("RPS-010 Game Options", () => {
     await user.click(screen.getByRole("radio", { name: /hard/i }));
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     await user.click(playNow());
-    await waitOutPlayNowGuard();
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1));
     await user.click(screen.getByRole("button", { name: /play rock/i }));
-    await user.click(screen.getByRole("button", { name: /end match/i }));
+    finishRoundPresentation();
+    // Endless ends only by End game (S1.1 §8.5).
+    await user.click(screen.getByRole("button", { name: /end game/i }));
     expect(observed.latest?.match?.status).toBe("completed");
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the End game double-tap guard
 
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     expect(landingHeading()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the Back to Home double-tap guard
 
     await user.click(playNow());
     expect(observed.latest?.match?.mode).toBe("endless");
@@ -339,7 +343,7 @@ describe("RPS-010 Game Options", () => {
   });
 
   it("FR-07: Play again is unchanged and reuses the current setup", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     const observed = observeRealController();
     render(<GameScreen />);
 
@@ -347,7 +351,10 @@ describe("RPS-010 Game Options", () => {
     await user.click(screen.getByRole("radio", { name: /endless/i }));
     await user.click(screen.getByRole("radio", { name: /easy/i }));
     await user.click(screen.getByRole("button", { name: /start game/i }));
-    await user.click(screen.getByRole("button", { name: /end match/i }));
+    await user.click(screen.getByRole("button", { name: /play rock/i }));
+    finishRoundPresentation();
+    await user.click(screen.getByRole("button", { name: /end game/i }));
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the End game double-tap guard
     await user.click(screen.getByRole("button", { name: /play again/i }));
 
     expect(observed.latest?.phase).toBe("active");
@@ -416,7 +423,7 @@ describe("RPS-010 Back to Home", () => {
     await user.click(gameOptions());
     await user.click(screen.getByRole("radio", { name: /endless/i }));
     await user.click(screen.getByRole("button", { name: /start game/i }));
-    await user.click(screen.getByRole("button", { name: /abandon match/i }));
+    // Back to Home leaves the Endless match in progress (abandon + return in one step).
     await user.click(screen.getByRole("button", { name: /back to home/i }));
 
     expect(landingHeading()).toBeInTheDocument();

@@ -55,6 +55,7 @@ test("configures and plays a match with accessible controls", async ({ page }) =
 });
 
 test("remains within the mobile viewport across game states", async ({ page }) => {
+  await installPresentationClock(page);
   await page.goto("/");
 
   const expectNoHorizontalOverflow = async () => {
@@ -101,16 +102,17 @@ await expect(
 
   await expectNoHorizontalOverflow();
 
-  // Completed match
-  await page.getByRole("button", { name: /end match/i }).click();
+  // A round result (Endless keeps going)
+  await pausePresentationClock(page);
+  await page.getByRole("button", { name: /play rock/i }).click();
+  await finishRoundPresentation(page);
+  await expect(page.getByRole("button", { name: /^next round$/i })).toBeVisible();
+  await expectNoHorizontalOverflow();
 
-await expect(
-  page.getByRole("heading", { name: /the match ended in a draw/i })
-).toBeVisible();
-
-await expect(
-  page.getByText("Match complete")
-).toBeVisible();
+  // Completed match: End game shows the match result
+  await page.getByRole("button", { name: /end game/i }).click();
+  await expect(page.getByRole("heading", { level: 2, name: /^MATCH (WON|LOST|TIED)$/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /play again/i })).toBeVisible();
 
   await expectNoHorizontalOverflow();
 });
