@@ -30,6 +30,28 @@ export type RoomStateView = {
 
 export type OnlineResult<T> = { ok: true; data: T } | { ok: false; code: OnlineErrorCode };
 
+export type MatchPlayerView = {
+  seat: 1 | 2;
+  isViewer: boolean;
+};
+
+export type MatchStateView = {
+  matchId: string;
+  sourceType: "private_room" | "quick_match" | "direct_challenge";
+  roomId: string | null;
+  status: "ready" | "in_progress" | "completed";
+  stateVersion: number;
+  viewerSeat: 1 | 2;
+  players: MatchPlayerView[];
+  viewerMoveSubmitted: boolean;
+  opponentMoveSubmitted: boolean;
+  moves: Array<{ seat: 1 | 2; move: "rock" | "paper" | "scissors" }> | null;
+  winnerSeat: 1 | 2 | null;
+  createdAt: string;
+  startedAt: string | null;
+  completedAt: string | null;
+};
+
 async function callRpc<T>(
   supabase: ServerSupabase,
   fn: string,
