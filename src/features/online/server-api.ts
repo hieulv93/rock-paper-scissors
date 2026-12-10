@@ -1,5 +1,6 @@
 import "server-only";
 
+import type { Move } from "@/features/game/types/domain";
 import type { ServerSupabase } from "./supabase/server";
 import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
 
@@ -44,8 +45,11 @@ export type MatchStateView = {
   viewerSeat: 1 | 2;
   players: MatchPlayerView[];
   viewerMoveSubmitted: boolean;
+  /** WS-03C: the viewer's OWN move (never the opponent's); absent before the WS-03C migration. */
+  viewerMove?: Move | null;
   opponentMoveSubmitted: boolean;
-  moves: Array<{ seat: 1 | 2; move: "rock" | "paper" | "scissors" }> | null;
+  /** Both moves, present only once the match is completed. */
+  moves: Array<{ seat: 1 | 2; move: Move }> | null;
   winnerSeat: 1 | 2 | null;
   createdAt: string;
   startedAt: string | null;
@@ -96,4 +100,20 @@ export function startOnlineMatch(supabase: ServerSupabase, roomId: string) {
 /** WS-03A: participant-only, viewer-specific match state; moves are returned only once the match is completed. */
 export function getOnlineMatchState(supabase: ServerSupabase, matchId: string) {
   return callRpc<MatchStateView>(supabase, "rps_get_match_state", { p_match_id: matchId });
+}
+
+/**
+ * WS-03B: submit the caller's one hidden move. Only the match ID and move are sent; the participant and seat are
+ * derived from the session inside the database. Returns the same viewer-specific state as getOnlineMatchState.
+ */
+export function submitOnlineMove(supabase: ServerSupabase, matchId: string, move: Move) {
+  return callRpc<MatchStateView>(supabase, "rps_submit_move", { p_match_id: matchId, p_move: move });
+}
+
+/**
+ * WS-03C: member-only read of the room's latest match (active or completed), or null when none exists yet. Used on
+ * (re-)entry so a player recovers the existing match instead of starting a new one.
+ */
+export function getRoomMatch(supabase: ServerSupabase, roomId: string) {
+  return callRpc<MatchStateView | null>(supabase, "rps_get_room_match", { p_room_id: roomId });
 }

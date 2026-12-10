@@ -30,3 +30,20 @@ export const roomErrorMessages: Record<string, string> = {
 export function roomErrorMessage(code: string | undefined): string {
   return (code && roomErrorMessages[code]) || "Something went wrong. Please try again.";
 }
+
+export const matchErrorMessages: Record<string, string> = {
+  NOT_AUTHENTICATED: "Please sign in first.",
+  IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
+  MATCH_NOT_FOUND: "Match not found.",
+  ROOM_NOT_FOUND: "Room not found.",
+  ROOM_NOT_FULL: "Waiting for your opponent to join.",
+  MATCH_NOT_ACTIVE: "This match is no longer accepting moves.",
+  INVALID_MOVE: "Choose Rock, Paper or Scissors.",
+  MOVE_ALREADY_SUBMITTED: "Your move is already locked in.",
+  NOT_CONFIGURED: "Online play is not configured in this environment.",
+  FORBIDDEN_ORIGIN: "Request rejected.",
+};
+
+export function matchErrorMessage(code: string | undefined): string {
+  return (code && matchErrorMessages[code]) || "Something went wrong. Please try again.";
+}

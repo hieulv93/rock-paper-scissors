@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createServerSupabase } from "../supabase/server";
-import { getRoomState, isRoomId } from "../server-api";
+import { getRoomMatch, getRoomState, isRoomId } from "../server-api";
 import { authErrorMessages, roomErrorMessage } from "./messages";
 import { RoomView } from "./room-view";
 
@@ -38,5 +38,9 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
     );
   }
 
-  return <RoomView initialRoom={result.data} />;
+  // Re-entry: recover the room's existing match (active or completed) on the server render. A failed read falls back to
+  // the client, which retries before ever starting a match.
+  const match = result.data.status === "full" ? await getRoomMatch(supabase, roomId) : null;
+
+  return <RoomView initialRoom={result.data} initialMatch={match?.ok ? match.data : null} />;
 }

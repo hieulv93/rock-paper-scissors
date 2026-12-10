@@ -28,8 +28,9 @@ import { POST as signOutRoute } from "@/app/auth/sign-out/route";
 import { POST as createRoom } from "@/app/api/online/rooms/route";
 import { POST as joinRoom } from "@/app/api/online/rooms/join/route";
 import { GET as roomState } from "@/app/api/online/rooms/[roomId]/route";
-import { POST as startMatch } from "@/app/api/online/rooms/[roomId]/match/route";
+import { GET as roomMatch, POST as startMatch } from "@/app/api/online/rooms/[roomId]/match/route";
 import { GET as matchState } from "@/app/api/online/matches/[matchId]/route";
+import { POST as submitMove } from "@/app/api/online/matches/[matchId]/moves/route";
 import { safeNextPath, parseAuthErrorCode } from "@/features/online/redirect";
 import { normalizeJoinCode, isRoomId } from "@/features/online/room-code";
 import { toOnlineErrorCode } from "@/features/online/errors";
@@ -338,6 +339,143 @@ describe("WS-03A match routes", () => {
     expect(bad.status).toBe(400);
     expect(await bad.json()).toEqual({ error: { code: "INVALID_MATCH_ID" } });
     expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  describe("WS-03C room match recovery", () => {
+    it("returns the room's existing match through the member-checked function", async () => {
+      const completed = { ...match, status: "completed", stateVersion: 3, winnerSeat: 2 };
+      fake.rpc.mockResolvedValue({ data: completed, error: null });
+      const response = await roomMatch(get(`/api/online/rooms/${ROOM_ID}/match`), roomCtx(ROOM_ID));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ match: completed });
+      expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_get_room_match", { p_room_id: ROOM_ID });
+      expect(response.headers.get("cache-control")).toContain("no-store");
+    });
+
+    it("returns { match: null } when the room has no match yet (and never starts one)", async () => {
+      fake.rpc.mockResolvedValue({ data: null, error: null });
+      const response = await roomMatch(get(`/api/online/rooms/${ROOM_ID}/match`), roomCtx(ROOM_ID));
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ match: null });
+      expect(fake.rpc).not.toHaveBeenCalledWith("rps_start_match", expect.anything());
+    });
+
+    it("gives non-members ROOM_NOT_FOUND and rejects malformed ids", async () => {
+      fake.rpc.mockResolvedValue({ data: null, error: { message: "ROOM_NOT_FOUND", code: "P0001" } });
+      const response = await roomMatch(get(`/api/online/rooms/${ROOM_ID}/match`), roomCtx(ROOM_ID));
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({ error: { code: "ROOM_NOT_FOUND" } });
+
+      fake.rpc.mockClear();
+      expect((await roomMatch(get("/api/online/rooms/x/match"), roomCtx("x"))).status).toBe(400);
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it("returns the resolved, completed state from the second submission", async () => {
+      const resolved = {
+        ...match,
+        status: "completed",
+        stateVersion: 3,
+        viewerSeat: 2,
+        viewerMoveSubmitted: true,
+        viewerMove: "scissors",
+        opponentMoveSubmitted: true,
+        moves: [
+          { seat: 1, move: "rock" },
+          { seat: 2, move: "scissors" },
+        ],
+        winnerSeat: 1,
+      };
+      fake.rpc.mockResolvedValue({ data: resolved, error: null });
+      const response = await submitMove(
+        post(`/api/online/matches/${MATCH_ID}/moves`, { move: "scissors", winnerSeat: 2, status: "completed" }),
+        { params: Promise.resolve({ matchId: MATCH_ID }) } as RouteContext<"/api/online/matches/[matchId]/moves">,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ match: resolved });
+      // Client-supplied result fields never reach the database.
+      expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: "scissors" });
+    });
+  });
+
+  describe("WS-03B move submission", () => {
+    const movesPath = `/api/online/matches/${MATCH_ID}/moves`;
+    const movesCtx = (matchId: string) =>
+      ({ params: Promise.resolve({ matchId }) }) as RouteContext<"/api/online/matches/[matchId]/moves">;
+    const submitted = { ...match, stateVersion: 2, viewerMoveSubmitted: true };
+
+    it("submits a valid move passing only the match id and move, ignoring identity, seat and result fields", async () => {
+      fake.rpc.mockResolvedValue({ data: submitted, error: null });
+      const response = await submitMove(
+        post(movesPath, {
+          move: "rock",
+          rpsUserId: "spoofed",
+          userId: "spoofed",
+          seat: 2,
+          opponentMove: "scissors",
+          winnerSeat: 1,
+          status: "completed",
+        }),
+        movesCtx(MATCH_ID),
+      );
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ match: submitted });
+      expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: "rock" });
+      expect(response.headers.get("cache-control")).toContain("no-store");
+    });
+
+    it.each(["paper", "scissors"])("accepts %s", async (move) => {
+      fake.rpc.mockResolvedValue({ data: submitted, error: null });
+      expect((await submitMove(post(movesPath, { move }), movesCtx(MATCH_ID))).status).toBe(200);
+      expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: move });
+    });
+
+    it("rejects invalid or missing moves and malformed JSON before the database", async () => {
+      for (const body of [{ move: "lizard" }, { move: "Rock" }, { move: " rock" }, { move: 1 }, { move: null }, {}, [], "not json"]) {
+        const response = await submitMove(post(movesPath, body), movesCtx(MATCH_ID));
+        expect(response.status).toBe(400);
+        expect(await response.json()).toEqual({ error: { code: "INVALID_MOVE" } });
+      }
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it("rejects cross-site, origin-less and malformed-id submissions before the database", async () => {
+      expect((await submitMove(post(movesPath, { move: "rock" }, "https://evil.example"), movesCtx(MATCH_ID))).status).toBe(403);
+      expect((await submitMove(post(movesPath, { move: "rock" }, null), movesCtx(MATCH_ID))).status).toBe(403);
+      const bad = await submitMove(post("/api/online/matches/x/moves", { move: "rock" }), movesCtx("x"));
+      expect(bad.status).toBe(400);
+      expect(await bad.json()).toEqual({ error: { code: "INVALID_MATCH_ID" } });
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      [{ message: "permission denied for function rps_submit_move", code: "42501" }, 401, "NOT_AUTHENTICATED"],
+      [{ message: "IDENTITY_NOT_MAPPED", code: "P0001" }, 403, "IDENTITY_NOT_MAPPED"],
+      // Non-participants receive the same answer as a missing match.
+      [{ message: "MATCH_NOT_FOUND", code: "P0001" }, 404, "MATCH_NOT_FOUND"],
+      [{ message: "MATCH_NOT_ACTIVE", code: "P0001" }, 409, "MATCH_NOT_ACTIVE"],
+      [{ message: "INVALID_MOVE", code: "P0001" }, 400, "INVALID_MOVE"],
+      [{ message: "MOVE_ALREADY_SUBMITTED", code: "P0001" }, 409, "MOVE_ALREADY_SUBMITTED"],
+      [{ message: "MOVE_IMMUTABLE", code: "P0001" }, 500, "SERVER_ERROR"],
+      [{ message: 'duplicate key value violates unique constraint "rps_match_moves_pkey"', code: "23505" }, 500, "SERVER_ERROR"],
+    ])("maps database error %j to HTTP %i / %s without leaking detail", async (error, status, code) => {
+      fake.rpc.mockResolvedValue({ data: null, error });
+      const response = await submitMove(post(movesPath, { move: "paper" }), movesCtx(MATCH_ID));
+      expect(response.status).toBe(status);
+      const text = await response.text();
+      expect(JSON.parse(text)).toEqual({ error: { code } });
+      expect(text).not.toContain("paper");
+    });
+
+    it("passes the hidden database state through unchanged (no moves before completion)", async () => {
+      const bothSubmitted = { ...match, stateVersion: 3, viewerMoveSubmitted: true, opponentMoveSubmitted: true };
+      fake.rpc.mockResolvedValue({ data: bothSubmitted, error: null });
+      const response = await submitMove(post(movesPath, { move: "scissors" }), movesCtx(MATCH_ID));
+      const body = await response.json();
+      expect(body).toEqual({ match: bothSubmitted });
+      expect(body.match.moves).toBeNull();
+      expect(body.match.status).toBe("in_progress");
+    });
   });
 });
 

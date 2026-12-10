@@ -1,26 +1,43 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { RoomStateView } from "../server-api";
+import type { MatchStateView, RoomStateView } from "../server-api";
 import { roomErrorMessage } from "./messages";
+import { OnlineMatch } from "./online-match";
 
 const POLL_MS = 3000;
+const START_RETRY_MS = 3000;
+
+type MatchResponse = { match?: MatchStateView | null; error?: { code?: string } };
 
 /**
- * WS-02 room view. Shows the persisted, server-authoritative room state and re-reads it periodically, so both members
- * converge on the same stateVersion. (Realtime notification is a later work package; persisted state is the source of
- * truth either way.) Access loss (401/404) stops polling and hides the room.
+ * WS-02 room view, extended by WS-03D. Shows the persisted, server-authoritative room state and re-reads it
+ * periodically until the match exists, so both members converge on the same stateVersion. Access loss (401/404) stops
+ * polling and hides the room.
+ *
+ * When the room is full, the room's existing match (active or completed) is recovered first; only when the room has
+ * none is the idempotent start called. Both players therefore land on the same match, and reopening the room after
+ * the result never starts another one.
  */
-export function RoomView({ initialRoom }: { initialRoom: RoomStateView }) {
+export function RoomView({
+  initialRoom,
+  initialMatch = null,
+}: {
+  initialRoom: RoomStateView;
+  initialMatch?: MatchStateView | null;
+}) {
   const [room, setRoom] = useState(initialRoom);
+  const [match, setMatch] = useState<MatchStateView | null>(initialMatch);
   const [lost, setLost] = useState<string | null>(null);
+  const roomId = initialRoom.roomId;
+  const full = room.status === "full";
 
   useEffect(() => {
-    if (lost) return;
+    if (lost || match) return;
     let cancelled = false;
     const timer = window.setInterval(async () => {
       try {
-        const response = await fetch(`/api/online/rooms/${initialRoom.roomId}`, { cache: "no-store" });
+        const response = await fetch(`/api/online/rooms/${roomId}`, { cache: "no-store" });
         const payload = (await response.json().catch(() => ({}))) as {
           room?: RoomStateView;
           error?: { code?: string };
@@ -41,7 +58,56 @@ export function RoomView({ initialRoom }: { initialRoom: RoomStateView }) {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [initialRoom.roomId, lost]);
+  }, [roomId, lost, match]);
+
+  // Full room without a known match: recover the room's match, or start it (idempotent) if there is none yet.
+  useEffect(() => {
+    if (!full || match || lost) return;
+    let cancelled = false;
+    let retry: number | undefined;
+
+    async function ensureMatch() {
+      try {
+        const existing = await fetch(`/api/online/rooms/${roomId}/match`, { cache: "no-store" });
+        const found = (await existing.json().catch(() => ({}))) as MatchResponse;
+        if (cancelled) return;
+        if (existing.ok && found.match) {
+          setMatch(found.match);
+          return;
+        }
+        if (existing.status === 401 || existing.status === 404) {
+          setLost(roomErrorMessage(found.error?.code));
+          return;
+        }
+        if (existing.ok) {
+          const started = await fetch(`/api/online/rooms/${roomId}/match`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+          });
+          const payload = (await started.json().catch(() => ({}))) as MatchResponse;
+          if (cancelled) return;
+          if (started.ok && payload.match) {
+            setMatch(payload.match);
+            return;
+          }
+          if (started.status === 401 || started.status === 404) {
+            setLost(roomErrorMessage(payload.error?.code));
+            return;
+          }
+        }
+      } catch {
+        // Transient failure: try again shortly.
+      }
+      if (!cancelled) retry = window.setTimeout(ensureMatch, START_RETRY_MS);
+    }
+
+    void ensureMatch();
+    return () => {
+      cancelled = true;
+      if (retry !== undefined) window.clearTimeout(retry);
+    };
+  }, [full, match, lost, roomId]);
 
   if (lost) {
     return (
@@ -50,6 +116,8 @@ export function RoomView({ initialRoom }: { initialRoom: RoomStateView }) {
       </p>
     );
   }
+
+  if (match) return <OnlineMatch key={match.matchId} initialMatch={match} />;
 
   return (
     <section aria-label="Room state" className="online-card" data-testid="room-state">
@@ -60,7 +128,7 @@ export function RoomView({ initialRoom }: { initialRoom: RoomStateView }) {
           <code data-testid="room-code">{room.joinCode}</code>
         </dd>
         <dt>Status</dt>
-        <dd data-testid="room-status">{room.status === "full" ? "Ready: 2 of 2 players" : "Waiting for opponent (1 of 2)"}</dd>
+        <dd data-testid="room-status">{full ? "Ready: 2 of 2 players" : "Waiting for opponent (1 of 2)"}</dd>
         <dt>Your seat</dt>
         <dd data-testid="room-seat">Player {room.viewerSeat}</dd>
         <dt>State version</dt>
@@ -74,7 +142,9 @@ export function RoomView({ initialRoom }: { initialRoom: RoomStateView }) {
           </li>
         ))}
       </ul>
-      <p className="online-note">Online gameplay is not part of this work package.</p>
+      <p className="online-note" role="status" data-testid="room-match-status">
+        {full ? "Starting match…" : "Share the room code with your opponent."}
+      </p>
     </section>
   );
 }
