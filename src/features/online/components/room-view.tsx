@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MATCH_FORMAT_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView } from "../server-api";
 import { roomErrorMessage } from "./messages";
 import { OnlineMatch } from "./online-match";
@@ -128,6 +129,8 @@ export function RoomView({
         <dd>
           <code data-testid="room-code">{room.joinCode}</code>
         </dd>
+        <dt>Format</dt>
+        <dd data-testid="room-format">{MATCH_FORMAT_LABEL[room.matchFormat ?? "single"]}</dd>
         <dt>Status</dt>
         <dd data-testid="room-status">{full ? "Ready: 2 of 2 players" : "Waiting for opponent (1 of 2)"}</dd>
         <dt>Your seat</dt>

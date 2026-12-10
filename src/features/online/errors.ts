@@ -1,5 +1,5 @@
 /**
- * Fixed error codes raised by the WS-01/WS-02/WS-03A/WS-03B database functions and their HTTP mapping.
+ * Fixed error codes raised by the WS-01/WS-02/WS-03/WS-04 database functions and their HTTP mapping.
  * Unknown database errors are reported as SERVER_ERROR without detail so internal messages never reach clients.
  */
 export const ONLINE_ERRORS = {
@@ -20,6 +20,8 @@ export const ONLINE_ERRORS = {
   MATCH_NOT_ACTIVE: 409,
   INVALID_MOVE: 400,
   MOVE_ALREADY_SUBMITTED: 409,
+  ROUND_NOT_ACTIVE: 409,
+  INVALID_MATCH_FORMAT: 400,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;

@@ -1,10 +1,11 @@
 import "server-only";
 
 import type { Move } from "@/features/game/types/domain";
+import type { MatchFormat } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
 
-export { isMatchId, isRoomId, normalizeJoinCode } from "./room-code";
+export { isMatchFormat, isMatchId, isRoomId, isRoundNumber, normalizeJoinCode } from "./room-code";
 
 /**
  * Thin, server-only wrappers around the WS-01/WS-02 database functions. All identity, membership and room rules are
@@ -23,6 +24,8 @@ export type RoomStateView = {
   joinCode: string;
   status: "waiting" | "full";
   stateVersion: number;
+  /** WS-04: the format the room creator chose; the room's match inherits it. Absent before the WS-04 migration. */
+  matchFormat?: MatchFormat;
   createdAt: string;
   updatedAt: string;
   viewerSeat: 1 | 2;
@@ -36,20 +39,40 @@ export type MatchPlayerView = {
   isViewer: boolean;
 };
 
+/** WS-04: a resolved round. Both moves are public to both participants once the round is resolved. */
+export type MatchRoundView = {
+  round: number;
+  /** Round winner seat; null for a Draw round. */
+  winnerSeat: 1 | 2 | null;
+  moves: Array<{ seat: 1 | 2; move: Move }>;
+};
+
 export type MatchStateView = {
   matchId: string;
   sourceType: "private_room" | "quick_match" | "direct_challenge";
   roomId: string | null;
   status: "ready" | "in_progress" | "completed";
   stateVersion: number;
+  /** WS-04 multi-round fields; absent before the WS-04 migration (then a Single Round match). */
+  matchFormat?: MatchFormat;
+  targetWins?: number;
+  maxRounds?: number;
+  /** The round being played; the last round once the match is completed. */
+  currentRound?: number;
+  seat1Wins?: number;
+  seat2Wins?: number;
+  draws?: number;
+  /** Resolved rounds only, oldest first. */
+  rounds?: MatchRoundView[];
   viewerSeat: 1 | 2;
   players: MatchPlayerView[];
   viewerMoveSubmitted: boolean;
-  /** WS-03C: the viewer's OWN move (never the opponent's); absent before the WS-03C migration. */
+  /** The viewer's OWN move for the current round (never the opponent's); absent before the WS-03C migration. */
   viewerMove?: Move | null;
   opponentMoveSubmitted: boolean;
-  /** Both moves, present only once the match is completed. */
+  /** Both moves of the last round, present only once the match is completed. */
   moves: Array<{ seat: 1 | 2; move: Move }> | null;
+  /** Match winner seat once completed; null for a Match Draw (and while in progress). */
   winnerSeat: 1 | 2 | null;
   createdAt: string;
   startedAt: string | null;
@@ -80,8 +103,17 @@ export function getCurrentRpsUserId(supabase: ServerSupabase) {
   return callRpc<string | null>(supabase, "rps_current_user_id");
 }
 
-export function createPrivateRoom(supabase: ServerSupabase) {
-  return callRpc<RoomStateView>(supabase, "rps_create_private_room");
+/**
+ * WS-04: the creator chooses the match format; the creator is derived from the session. Single Round is sent without
+ * the format argument (the database default), so creating a Single Round room works before and after the WS-04
+ * migration; Best of 3 / Best of 5 require it.
+ */
+export function createPrivateRoom(supabase: ServerSupabase, matchFormat: MatchFormat = "single") {
+  return callRpc<RoomStateView>(
+    supabase,
+    "rps_create_private_room",
+    matchFormat === "single" ? undefined : { p_match_format: matchFormat },
+  );
 }
 
 export function joinPrivateRoom(supabase: ServerSupabase, code: string) {
@@ -106,8 +138,11 @@ export function getOnlineMatchState(supabase: ServerSupabase, matchId: string) {
  * WS-03B: submit the caller's one hidden move. Only the match ID and move are sent; the participant and seat are
  * derived from the session inside the database. Returns the same viewer-specific state as getOnlineMatchState.
  */
-export function submitOnlineMove(supabase: ServerSupabase, matchId: string, move: Move) {
-  return callRpc<MatchStateView>(supabase, "rps_submit_move", { p_match_id: matchId, p_move: move });
+export function submitOnlineMove(supabase: ServerSupabase, matchId: string, move: Move, round?: number) {
+  // WS-04: the round the move is for, so a retry can never be applied to a later round. Omitted = current round.
+  const args: Record<string, unknown> = { p_match_id: matchId, p_move: move };
+  if (round !== undefined) args.p_round = round;
+  return callRpc<MatchStateView>(supabase, "rps_submit_move", args);
 }
 
 /**

@@ -1,13 +1,14 @@
 import type { NextRequest } from "next/server";
 import { isMove } from "@/features/game/engine/rules";
 import { createServerSupabase } from "@/features/online/supabase/server";
-import { isMatchId, submitOnlineMove } from "@/features/online/server-api";
+import { isMatchId, isRoundNumber, submitOnlineMove } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
 
 /**
- * WS-03B SubmitMove. Only `move` is read from the body; any user, seat, opponent or result field is ignored. The
- * submitting participant and seat are derived from the validated session inside the database, which also enforces
- * one immutable move per participant and keeps both moves hidden until the match is completed.
+ * WS-03B SubmitMove, extended by WS-04. Only `move` and the optional `round` are read from the body; any user, seat,
+ * opponent or result field is ignored. The submitting participant and seat are derived from the validated session
+ * inside the database, which also enforces one immutable move per participant per round and keeps the opponent's move
+ * hidden until the round is resolved.
  */
 export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/matches/[matchId]/moves">) {
   if (!isSameOrigin(request)) return forbiddenOrigin();
@@ -23,11 +24,14 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   }
   const move = (body as { move?: unknown } | null)?.move;
   if (!isMove(move)) return jsonError("INVALID_MOVE");
+  // WS-04: optional round the move is for (1 – 5). Omitted = the current round. The database rejects other rounds.
+  const round = (body as { round?: unknown } | null)?.round;
+  if (round !== undefined && !isRoundNumber(round)) return jsonError("ROUND_NOT_ACTIVE");
 
   const supabase = await createServerSupabase();
   if (!supabase) return jsonError("NOT_CONFIGURED");
 
-  const result = await submitOnlineMove(supabase, matchId, move);
+  const result = await submitOnlineMove(supabase, matchId, move, round);
   if (!result.ok) return jsonError(result.code);
   return jsonNoStore({ match: result.data });
 }

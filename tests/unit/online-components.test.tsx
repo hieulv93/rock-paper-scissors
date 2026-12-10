@@ -204,6 +204,24 @@ describe("WS-02 Online Lobby", () => {
     expect(fake.push).toHaveBeenCalledWith("/online/room/room-1");
   });
 
+  it("WS-04: the creator chooses the match format; Single Round is the default", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ room: { roomId: "room-3" } }), { status: 201 }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomLobby />);
+
+    const group = screen.getByRole("group", { name: "Match format" });
+    expect(within(group).getByRole("radio", { name: "Single Round" })).toBeChecked();
+    expect(within(group).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual(["single", "best_of_3", "best_of_5"]);
+
+    await userEvent.click(within(group).getByRole("radio", { name: "Best of 3" }));
+    await userEvent.click(screen.getByRole("button", { name: "Create private room" }));
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/online/rooms");
+    expect(JSON.parse(init.body)).toEqual({ matchFormat: "best_of_3" });
+    expect(fake.push).toHaveBeenCalledWith("/online/room/room-3");
+  });
+
   it("JOIN PRIVATE ROOM reveals the code field and sends the code in the POST body, never the URL", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ room: { roomId: "room-2" } }), { status: 200 }),

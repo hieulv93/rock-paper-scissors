@@ -202,6 +202,32 @@ describe("WS-02 room API", () => {
 
     expect(response.status).toBe(201);
     expect(await response.json()).toEqual({ room });
+    // No format in the body: a Single Round room, created exactly as before WS-04 (database default format).
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_create_private_room", undefined);
+  });
+
+  it.each([
+    ["single", undefined],
+    ["best_of_3", { p_match_format: "best_of_3" }],
+    ["best_of_5", { p_match_format: "best_of_5" }],
+  ])("WS-04: creates a %s room with the creator's chosen format", async (matchFormat, args) => {
+    fake.rpc.mockResolvedValue({ data: { ...room, matchFormat }, error: null });
+    const response = await createRoom(post("/api/online/rooms", { matchFormat, rpsUserId: "spoofed" }));
+    expect(response.status).toBe(201);
+    // Single Round uses the database default, so it also works before the WS-04 migration.
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_create_private_room", args);
+  });
+
+  it("WS-04: rejects an unknown match format before the database; an empty body is Single Round", async () => {
+    for (const matchFormat of ["best_of_7", "endless", 3, null]) {
+      const response = await createRoom(post("/api/online/rooms", { matchFormat }));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: { code: "INVALID_MATCH_FORMAT" } });
+    }
+    expect(fake.rpc).not.toHaveBeenCalled();
+
+    fake.rpc.mockResolvedValue({ data: room, error: null });
+    expect((await createRoom(post("/api/online/rooms"))).status).toBe(201);
     expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_create_private_room", undefined);
   });
 
@@ -428,6 +454,27 @@ describe("WS-03A match routes", () => {
       fake.rpc.mockResolvedValue({ data: submitted, error: null });
       expect((await submitMove(post(movesPath, { move }), movesCtx(MATCH_ID))).status).toBe(200);
       expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: move });
+    });
+
+    it("WS-04: passes the round number when given and rejects invalid rounds before the database", async () => {
+      fake.rpc.mockResolvedValue({ data: submitted, error: null });
+      expect((await submitMove(post(movesPath, { move: "rock", round: 2 }), movesCtx(MATCH_ID))).status).toBe(200);
+      expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: "rock", p_round: 2 });
+
+      fake.rpc.mockClear();
+      for (const round of [0, 6, 1.5, "2", null, -1]) {
+        const response = await submitMove(post(movesPath, { move: "rock", round }), movesCtx(MATCH_ID));
+        expect(response.status).toBe(409);
+        expect(await response.json()).toEqual({ error: { code: "ROUND_NOT_ACTIVE" } });
+      }
+      expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it("WS-04: maps ROUND_NOT_ACTIVE from the database to 409", async () => {
+      fake.rpc.mockResolvedValue({ data: null, error: { message: "ROUND_NOT_ACTIVE", code: "P0001" } });
+      const response = await submitMove(post(movesPath, { move: "rock", round: 1 }), movesCtx(MATCH_ID));
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: { code: "ROUND_NOT_ACTIVE" } });
     });
 
     it("rejects invalid or missing moves and malformed JSON before the database", async () => {

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Move } from "@/features/game/types/domain";
-import { toMatchViewModel, type MatchViewModel } from "../match-result";
+import { MATCH_FORMAT_LABEL, toMatchViewModel, type MatchViewModel, type ViewerOutcome } from "../match-result";
 import type { MatchStateView } from "../server-api";
 import { matchErrorMessage } from "./messages";
 
@@ -33,6 +33,7 @@ const HAND_SRC: Record<"you" | "opponent", Record<Move, string>> = {
 
 // Upper-case labels, as Computer Mode's result labels ("WIN" / "LOSE" / "DRAW").
 const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE!", draw: "DRAW!" } as const;
+const ROUND_OUTCOME_TEXT: Record<ViewerOutcome, string> = { win: "You win", lose: "You lose", draw: "Draw" };
 
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 
@@ -64,40 +65,61 @@ function Hand({ side, move }: { side: "you" | "opponent"; move: Move | null }) {
   );
 }
 
-function PlayerPanel({ view, side }: { view: MatchViewModel; side: "you" | "opponent" }) {
+type PanelData = { move: Move | null; status: string; winner: boolean };
+
+function PlayerPanel({ side, seat, panel }: { side: "you" | "opponent"; seat: 1 | 2; panel: PanelData }) {
   const isYou = side === "you";
-  const seat = isYou ? view.viewerSeat : view.opponentSeat;
-  const move = isYou ? view.viewerMove : view.opponentMove;
-  const winner =
-    view.outcome !== null && view.outcome !== "draw" && (view.outcome === "win") === isYou;
-
-  let status: string;
-  if (view.phase === "completed") status = move ? MOVE_LABEL[move] : "—";
-  else if (isYou) status = view.phase === "waiting" ? (move ? `${MOVE_LABEL[move]} locked` : "Locked in") : "Your move";
-  else status = view.opponentSubmitted ? "Locked in" : "Choosing…";
-
   return (
     <div
-      className={`online-match__player online-match__player--${side}${winner ? " is-winner" : ""}`}
+      className={`online-match__player online-match__player--${side}${panel.winner ? " is-winner" : ""}`}
       data-testid={`match-player-${side}`}
       data-seat={seat}
     >
       <p className="online-match__name">
         {isYou ? "You" : "Opponent"} <span className="online-match__seat">P{seat}</span>
       </p>
-      <Hand side={side} move={view.phase === "completed" || isYou ? move : null} />
+      <Hand side={side} move={panel.move} />
       <p className="online-match__state" data-testid={`match-${side}-status`}>
-        {status}
+        {panel.status}
       </p>
     </div>
   );
 }
 
 /**
- * WS-03D Online Single Round. Renders the server's viewer-specific state only: the opponent's move is never in the
- * payload before completion, and the result comes from the server's winnerSeat. Polls while the match is active,
- * stops when completed or access is lost, keeps the last state through transient network errors and ignores stale
- * responses by stateVersion. A submitted move is locked: the buttons disappear and the database rejects changes.
+ * The two panels' content. The opponent's move is shown only for a RESOLVED round (the round result, or the last
+ * round of a completed match); it is never in the server payload for the round being played.
+ */
+function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: PanelData; opponent: PanelData } {
+  if (view.phase === "completed") {
+    const won = (isYou: boolean) => view.outcome !== null && view.outcome !== "draw" && (view.outcome === "win") === isYou;
+    return {
+      you: { move: view.viewerMove, status: view.viewerMove ? MOVE_LABEL[view.viewerMove] : "—", winner: won(true) },
+      opponent: { move: view.opponentMove, status: view.opponentMove ? MOVE_LABEL[view.opponentMove] : "—", winner: won(false) },
+    };
+  }
+  if (showRoundResult && view.lastRound) {
+    const { viewerMove, opponentMove, outcome } = view.lastRound;
+    return {
+      you: { move: viewerMove, status: viewerMove ? MOVE_LABEL[viewerMove] : "—", winner: outcome === "win" },
+      opponent: { move: opponentMove, status: opponentMove ? MOVE_LABEL[opponentMove] : "—", winner: outcome === "lose" },
+    };
+  }
+  const youStatus =
+    view.phase === "waiting" ? (view.viewerMove ? `${MOVE_LABEL[view.viewerMove]} locked` : "Locked in") : "Your move";
+  return {
+    you: { move: view.viewerMove, status: youStatus, winner: false },
+    opponent: { move: null, status: view.opponentSubmitted ? "Locked in" : "Choosing…", winner: false },
+  };
+}
+
+/**
+ * WS-03D Online match, extended by WS-04 for Best of 3 / Best of 5. Renders the server's viewer-specific state only:
+ * the opponent's move for the round being played is never in the payload, and every round and match result comes
+ * from the server. Polls while the match is active, stops when completed or access is lost, keeps the last state
+ * through transient network errors and ignores stale responses by stateVersion. A submitted move is locked: the
+ * buttons disappear and the database rejects changes. Each move is sent with its round number, so a retry can never
+ * land in a later round.
  */
 export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) {
   const [match, setMatch] = useState(initialMatch);
@@ -105,6 +127,15 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
   const [submitting, setSubmitting] = useState<Move | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [lost, setLost] = useState<string | null>(null);
+  // Rounds whose result this player has already seen. Rounds resolved before this view opened (refresh / re-entry)
+  // count as seen; a round resolved while watching is presented until the player continues with "Next round".
+  const [seenRounds, setSeenRounds] = useState(() => initialMatch.rounds?.length ?? 0);
+  // A new round starts with no selection (React's derived-state pattern instead of an Effect).
+  const [roundShown, setRoundShown] = useState(initialMatch.currentRound);
+  if (match.currentRound !== roundShown) {
+    setRoundShown(match.currentRound);
+    setLocalMove(null);
+  }
   const matchId = initialMatch.matchId;
   const completed = match.status === "completed";
 
@@ -143,7 +174,8 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
       const response = await fetch(`/api/online/matches/${matchId}/moves`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ move }),
+        // `round` is omitted for a match without round numbers (before WS-04): the server then uses the current round.
+        body: JSON.stringify({ move, round: match.currentRound }),
       });
       const payload = (await response.json().catch(() => ({}))) as MatchResponse;
       if (response.ok && payload.match) {
@@ -151,7 +183,11 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
         setMatch((current) => newest(current, next));
       } else if (response.status === 401 || response.status === 404) {
         setLost(matchErrorMessage(payload.error?.code));
-      } else if (payload.error?.code === "MOVE_ALREADY_SUBMITTED" || payload.error?.code === "MATCH_NOT_ACTIVE") {
+      } else if (
+        payload.error?.code === "MOVE_ALREADY_SUBMITTED" ||
+        payload.error?.code === "MATCH_NOT_ACTIVE" ||
+        payload.error?.code === "ROUND_NOT_ACTIVE"
+      ) {
         // Another tab already locked a move or the match moved on: show the persisted state.
         setLocalMove(null);
         await refresh().catch(() => undefined);
@@ -176,26 +212,75 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
   }
 
   const view = toMatchViewModel(match, localMove);
+  const showRoundResult = view.multiRound && !completed && view.lastRound !== null && view.lastRound.round > seenRounds;
+  const panels = panelsFor(view, showRoundResult);
+  const phase = showRoundResult ? "round-result" : view.phase;
+  const roundLabel = completed
+    ? "Final score"
+    : `Round ${showRoundResult && view.lastRound ? view.lastRound.round : view.currentRound} of ${view.maxRounds}`;
 
   return (
     <section
       aria-label="Online match"
       className="online-card online-match"
       data-testid="online-match"
-      data-phase={view.phase}
+      data-phase={phase}
+      data-format={view.format}
       data-state-version={match.stateVersion}
     >
-      <h2 className="online-subheading online-match__title">Single Round</h2>
+      <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
+
+      {view.multiRound ? (
+        <div className="online-match__progress" data-testid="match-progress">
+          <span className="online-match__round" data-testid="match-round">
+            {roundLabel}
+          </span>
+          <span
+            className="online-match__score"
+            data-testid="match-score"
+            aria-label={`Score: you ${view.viewerWins}, opponent ${view.opponentWins}`}
+          >
+            <span className="online-match__score-you">{view.viewerWins}</span>
+            <span aria-hidden="true"> – </span>
+            <span className="online-match__score-opponent">{view.opponentWins}</span>
+          </span>
+        </div>
+      ) : null}
 
       <div className="online-match__arena">
-        <PlayerPanel view={view} side="you" />
+        <PlayerPanel side="you" seat={view.viewerSeat} panel={panels.you} />
         <span aria-hidden="true" className="online-match__vs">
           VS
         </span>
-        <PlayerPanel view={view} side="opponent" />
+        <PlayerPanel side="opponent" seat={view.opponentSeat} panel={panels.opponent} />
       </div>
 
-      {view.phase === "choose" ? (
+      {showRoundResult && view.lastRound ? (
+        <div className="online-match__round-result" data-testid="round-result" data-outcome={view.lastRound.outcome}>
+          {/* Same light result panel and outcome colours as the final result, so the colours stay readable. */}
+          <div className="online-match__result">
+            <p
+              role="status"
+              className={`online-match__round-label online-match__result-label--${view.lastRound.outcome}`}
+            >
+              Round {view.lastRound.round} · {RESULT_TEXT[view.lastRound.outcome]}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="online-button online-match__next"
+            onClick={() => {
+              setSeenRounds(view.lastRound?.round ?? seenRounds);
+              setLocalMove(null);
+            }}
+            data-testid="match-next-round"
+          >
+            Next round
+          </button>
+        </div>
+      ) : null}
+
+      {!showRoundResult && view.phase === "choose" ? (
         <div role="group" aria-label="Choose your move" className="online-match__moves" data-testid="match-moves">
           {MOVES.map(({ value, label }) => (
             <button
@@ -215,7 +300,7 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
         </div>
       ) : null}
 
-      {view.phase === "waiting" ? (
+      {!showRoundResult && view.phase === "waiting" ? (
         <p role="status" className="online-match__banner" data-testid="match-waiting">
           {view.opponentSubmitted ? "Revealing…" : "Waiting for opponent…"}
         </p>
@@ -232,6 +317,23 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
             {RESULT_TEXT[view.outcome]}
           </p>
         </div>
+      ) : null}
+
+      {completed && view.multiRound ? (
+        <ol className="online-match__history" data-testid="match-history" aria-label="Rounds">
+          {view.rounds.map((round) => (
+            <li key={round.round} data-outcome={round.outcome}>
+              <span className="online-match__history-round">Round {round.round}</span>
+              <span>
+                {round.viewerMove ? MOVE_LABEL[round.viewerMove] : "—"} vs{" "}
+                {round.opponentMove ? MOVE_LABEL[round.opponentMove] : "—"}
+              </span>
+              <span className={`online-match__history-outcome online-match__history-outcome--${round.outcome}`}>
+                {ROUND_OUTCOME_TEXT[round.outcome]}
+              </span>
+            </li>
+          ))}
+        </ol>
       ) : null}
 
       {error ? (

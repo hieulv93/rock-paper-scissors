@@ -262,3 +262,137 @@ describe("WS-03D Private Room → match", () => {
     expect(screen.getByTestId("room-match-status")).toHaveTextContent("Share the room code");
   });
 });
+
+describe("WS-04 Best of 3 / Best of 5 match UI", () => {
+  const bo3 = (overrides: Partial<MatchStateView> = {}): MatchStateView =>
+    state({ matchFormat: "best_of_3", targetWins: 2, maxRounds: 3, currentRound: 1, seat1Wins: 0, seat2Wins: 0, draws: 0, rounds: [], ...overrides });
+  const round1 = { round: 1, winnerSeat: 1 as const, moves: [{ seat: 1 as const, move: "rock" as const }, { seat: 2 as const, move: "scissors" as const }] };
+
+  it("shows the format, round progress and score, and submits the move with its round number", async () => {
+    const fetchMock = vi.fn(async () => json({ match: bo3({ currentRound: 2, stateVersion: 4, seat1Wins: 1, rounds: [round1], viewerMoveSubmitted: true, viewerMove: "paper" }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OnlineMatch initialMatch={bo3({ currentRound: 2, stateVersion: 3, seat1Wins: 1, rounds: [round1] })} />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Best of 3" })).toBeInTheDocument();
+    expect(screen.getByTestId("match-round")).toHaveTextContent("Round 2 of 3");
+    expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 1, opponent 0");
+    // A round resolved before this view opened is not presented again (refresh / re-entry).
+    expect(screen.queryByTestId("round-result")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play Paper" }));
+    await tick(0);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ move: "paper", round: 2 });
+    expect(screen.getByTestId("match-waiting")).toBeInTheDocument();
+    // The opponent's current-round move is never shown before the round resolves.
+    expect(handSources("match-player-opponent")).toEqual([]);
+  });
+
+  it("presents a round resolved while watching, then continues with Next round", async () => {
+    const fetchMock = vi.fn(async () =>
+      json({ match: bo3({ currentRound: 2, stateVersion: 3, seat1Wins: 1, rounds: [round1], opponentMoveSubmitted: false }) }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OnlineMatch initialMatch={bo3({ stateVersion: 2, viewerMoveSubmitted: true, viewerMove: "rock" })} />);
+
+    await tick(2500);
+    const result = screen.getByTestId("round-result");
+    expect(result).toHaveAttribute("data-outcome", "win");
+    expect(result).toHaveTextContent("Round 1 · YOU WIN!");
+    expect(screen.getByTestId("match-round")).toHaveTextContent("Round 1 of 3");
+    expect(handSources("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
+    expect(handSources("match-player-opponent")).toEqual(["/images/quick-play/hands/computer-scissors.svg"]);
+    expect(screen.getByTestId("match-player-you")).toHaveClass("is-winner");
+    expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
+
+    fireEvent.click(screen.getByTestId("match-next-round"));
+    expect(screen.queryByTestId("round-result")).toBeNull();
+    expect(screen.getByTestId("match-round")).toHaveTextContent("Round 2 of 3");
+    expect(screen.getByRole("group", { name: "Choose your move" })).toBeInTheDocument();
+    expect(handSources("match-player-opponent")).toEqual([]);
+    expect(screen.getByTestId("online-match")).toHaveAttribute("data-phase", "choose");
+  });
+
+  it("shows the final result, final score and round history once the match is completed", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    const round2 = { round: 2, winnerSeat: null, moves: [{ seat: 1 as const, move: "paper" as const }, { seat: 2 as const, move: "paper" as const }] };
+    const round3 = { round: 3, winnerSeat: 1 as const, moves: [{ seat: 1 as const, move: "scissors" as const }, { seat: 2 as const, move: "paper" as const }] };
+    render(
+      <OnlineMatch
+        initialMatch={bo3({
+          status: "completed",
+          currentRound: 3,
+          stateVersion: 7,
+          seat1Wins: 2,
+          draws: 1,
+          winnerSeat: 1,
+          rounds: [round1, round2, round3],
+          viewerMoveSubmitted: true,
+          viewerMove: "scissors",
+          opponentMoveSubmitted: true,
+          moves: round3.moves,
+          completedAt: "2026-12-11T00:05:00Z",
+        })}
+      />,
+    );
+    expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "win");
+    expect(screen.getByTestId("match-round")).toHaveTextContent("Final score");
+    expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 2, opponent 0");
+    const history = within(screen.getByTestId("match-history")).getAllByRole("listitem");
+    expect(history.map((item) => item.getAttribute("data-outcome"))).toEqual(["win", "draw", "win"]);
+    expect(history[1]).toHaveTextContent("Round 2Paper vs PaperDraw");
+    expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
+    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+  });
+
+  it("shows a Match Draw when nobody reaches the target (Best of 5)", () => {
+    vi.stubGlobal("fetch", vi.fn());
+    render(
+      <OnlineMatch
+        initialMatch={state({
+          matchFormat: "best_of_5",
+          targetWins: 3,
+          maxRounds: 5,
+          status: "completed",
+          currentRound: 5,
+          seat1Wins: 2,
+          seat2Wins: 2,
+          draws: 1,
+          winnerSeat: null,
+          rounds: [],
+          viewerMoveSubmitted: true,
+          opponentMoveSubmitted: true,
+          moves: [{ seat: 1, move: "rock" }, { seat: 2, move: "paper" }],
+        })}
+      />,
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Best of 5" })).toBeInTheDocument();
+    expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "draw");
+    expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 2, opponent 2");
+  });
+
+  it("refreshes instead of erroring when the round has already moved on", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(json({ error: { code: "ROUND_NOT_ACTIVE" } }, 409))
+      .mockResolvedValueOnce(json({ match: bo3({ currentRound: 2, stateVersion: 3, seat1Wins: 1, rounds: [round1] }) }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OnlineMatch initialMatch={bo3()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Play Rock" }));
+    await tick(0);
+    expect(fetchMock.mock.calls[1]).toEqual([`/api/online/matches/${MATCH_ID}`, { cache: "no-store" }]);
+    expect(screen.queryByTestId("match-error")).toBeNull();
+  });
+
+  it("keeps Single Round unchanged: no progress line, no round number in the request", async () => {
+    const fetchMock = vi.fn(async () => json({ match: waiting }));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OnlineMatch initialMatch={state()} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Single Round" })).toBeInTheDocument();
+    expect(screen.queryByTestId("match-progress")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Play Rock" }));
+    await tick(0);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toEqual({ move: "rock" });
+  });
+});

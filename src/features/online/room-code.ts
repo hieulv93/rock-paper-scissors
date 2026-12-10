@@ -15,3 +15,16 @@ export function isRoomId(raw: unknown): raw is string {
 export function isMatchId(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw);
 }
+
+/** WS-04 Online match formats, chosen by the room creator (PD-01: Online Best of 3; Single Round and Best of 5). */
+export const MATCH_FORMATS = ["single", "best_of_3", "best_of_5"] as const;
+export type MatchFormat = (typeof MATCH_FORMATS)[number];
+
+export function isMatchFormat(raw: unknown): raw is MatchFormat {
+  return typeof raw === "string" && (MATCH_FORMATS as readonly string[]).includes(raw);
+}
+
+/** A round number of an Online match: 1 – 5 (Best of 5 has at most five rounds). */
+export function isRoundNumber(raw: unknown): raw is number {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= 5;
+}
