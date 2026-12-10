@@ -12,17 +12,32 @@ import { advance, restorePresentationTimers, setupWithFakeTimers } from "./prese
  * existing chooseComputerMove (test-only; the result is still decided by the Engine).
  */
 const forcedComputerMove = vi.hoisted(() => ({ next: null as Move | null }));
+// Test-only observation: the number of AI Session Memory rounds the AI received at each decision.
+const aiMemorySeen = vi.hoisted(() => ({ lengths: [] as number[], resets: 0 }));
 vi.mock("@/features/game/ai", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/game/ai")>();
   return {
     ...actual,
-    chooseComputerMove: (input: Parameters<typeof actual.chooseComputerMove>[0]) =>
-      forcedComputerMove.next ?? actual.chooseComputerMove(input),
+    chooseComputerMove: (input: Parameters<typeof actual.chooseComputerMove>[0]) => {
+      aiMemorySeen.lengths.push(input.memory.rounds.length);
+      return forcedComputerMove.next ?? actual.chooseComputerMove(input);
+    },
+    // The real guest store, with its reset() calls counted.
+    createSessionAiMemoryStore: (...args: Parameters<typeof actual.createSessionAiMemoryStore>) => {
+      const store = actual.createSessionAiMemoryStore(...args);
+      return {
+        ...store,
+        reset: () => {
+          aiMemorySeen.resets += 1;
+          store.reset();
+        },
+      };
+    },
   };
 });
 
 type GameHook = ReturnType<typeof gameControllerModule.useGameController>;
-const ACTIONS = ["setSetup", "startMatch", "submitMove", "completeEndless", "abandon", "retry", "replay", "returnToSetup"] as const;
+const ACTIONS = ["setSetup", "startMatch", "submitMove", "completeEndless", "abandon", "retry", "replay", "returnToSetup", "resetSession"] as const;
 
 /** Wraps the real controller hook: exposes the live state and records every Controller action call in order. */
 function observeController() {
@@ -48,7 +63,8 @@ function observeController() {
 const reveal = 3000;
 const battleEffect = 2500;
 const T_RESULT = 5500;
-const resultHold = 2000;
+// PO change (use-round-presentation.ts): the 2,000 ms Result Hold was removed; the actions appear at T_result.
+const resultHold = 0;
 const labels: Record<RoundResult, string> = { win: "WIN", lose: "LOSE", draw: "DRAW" };
 const moveName: Record<Move, string> = { rock: "Rock", paper: "Paper", scissors: "Scissors" };
 const moves: Move[] = ["rock", "paper", "scissors"];
@@ -84,6 +100,8 @@ async function playMove(user: ReturnType<typeof setupWithFakeTimers>, player: Mo
 
 beforeEach(() => {
   forcedComputerMove.next = null;
+  aiMemorySeen.lengths = [];
+  aiMemorySeen.resets = 0;
 });
 
 afterEach(() => {
@@ -132,23 +150,24 @@ describe("RPS-011 V2.0 Quick Play — S1 Choose Move", () => {
     await startQuickPlay(user);
 
     expect(screen.getByTestId("battle-stage")).toHaveAttribute("aria-hidden", "true");
-    expect(hand("player").querySelector("img[data-gesture='rock']")).toHaveAttribute("src", "/images/rps-011/player-rock-blue.svg");
-    expect(hand("computer").querySelector("img[data-gesture='rock']")).toHaveAttribute("src", "/images/rps-011/A-04-computer-rock-red.svg");
-    expect(hand("player").querySelector("img[data-gesture='scissors']")).toHaveAttribute("src", "/images/rps-011/A-03-player-scissors-blue.svg");
-    expect(hand("computer").querySelector("img[data-gesture='paper']")).toHaveAttribute("src", "/images/rps-011/computer-paper-red.svg");
+    expect(hand("player").querySelector("img[data-gesture='rock']")).toHaveAttribute("src", "/images/quick-play/hands/player-rock.svg");
+    expect(hand("computer").querySelector("img[data-gesture='rock']")).toHaveAttribute("src", "/images/quick-play/hands/computer-rock.svg");
+    expect(hand("player").querySelector("img[data-gesture='scissors']")).toHaveAttribute("src", "/images/quick-play/hands/player-scissors.svg");
+    expect(hand("computer").querySelector("img[data-gesture='paper']")).toHaveAttribute("src", "/images/quick-play/hands/computer-paper.svg");
   });
 });
 
 describe("RPS-011 V2.0 Quick Play — timeline and Result Hold", () => {
-  it("§6: the presentation constants equal the approved timeline (reveal 3,000; effect 2,500; result 5,500; hold 2,000; actions 7,500)", () => {
+  it("§6: the presentation constants equal the approved timeline (reveal 3,000; effect 2,500; result 5,500; hold 0; actions 5,500)", () => {
     expect(PRESENTATION_TIMING.reveal).toBe(3000);
     expect(PRESENTATION_TIMING.battleEffect).toBe(2500);
     expect(PRESENTATION_TIMING.result).toBe(PRESENTATION_TIMING.reveal + PRESENTATION_TIMING.battleEffect);
-    expect(PRESENTATION_TIMING.resultHold).toBe(2000);
-    expect(PRESENTATION_TIMING.actions).toBe(7500);
+    expect(PRESENTATION_TIMING.resultHold).toBe(0);
+    expect(PRESENTATION_TIMING.actions).toBe(5500);
+    expect(PRESENTATION_TIMING.actions).toBe(PRESENTATION_TIMING.result + PRESENTATION_TIMING.resultHold);
   });
 
-  it("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 5,500 ms, actions at T_result + 2,000 ms", async () => {
+  it("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result and actions together at 5,500 ms", async () => {
     const user = setupWithFakeTimers();
     const observed = observeController();
     render(<GameScreen />);
@@ -177,26 +196,17 @@ describe("RPS-011 V2.0 Quick Play — timeline and Result Hold", () => {
     advance(battleEffect - 1); // 5,499 ms
     expect(resultLabel()).toBeNull();
     expect(announcement()).toHaveTextContent("");
+    expect(playAgain()).toBeNull(); // no action before T_result
+    expect(backToHome()).toBeNull();
+    expect(screen.getByTestId("quick-play-actions")).toBeEmptyDOMElement();
 
-    advance(1); // 5,500 ms = T_result: result shown, all motion ended, move controls removed
+    advance(1); // 5,500 ms = T_result = T_actions: result shown, all motion ended, move controls removed, actions usable
     expect(resultLabel()).toHaveTextContent("WIN");
     expect(screen.getByText("You: Rock · Computer: Scissors")).toBeInTheDocument();
     expect(announcement()).toHaveTextContent("You win. You played Rock; the computer played Scissors.");
     expect(screen.queryByRole("button", { name: /play rock/i })).toBeNull();
     expect(screen.getByTestId("battle-effect")).toHaveAttribute("data-settled", "true");
-    expect(quickPlay()).toHaveAttribute("data-stage", "result-hold");
-    expect(playAgain()).toBeNull();
-    expect(backToHome()).toBeNull();
-    expect(screen.getByTestId("quick-play-actions")).toBeEmptyDOMElement();
-
-    advance(resultHold - 1); // T_result + 1,999 ms
-    expect(playAgain()).toBeNull();
-    expect(backToHome()).toBeNull();
-    expect(hand("player")).toHaveAttribute("data-pose", "rock");
-    expect(hand("computer")).toHaveAttribute("data-pose", "scissors");
-    expect(screen.getByTestId("battle-effect")).toBeInTheDocument();
-
-    advance(1); // T_result + 2,000 ms = T_actions
+    expect(quickPlay()).not.toHaveAttribute("data-stage", "result-hold"); // no Result Hold stage
     expect(playAgain()).toBeEnabled();
     expect(backToHome()).toBeEnabled();
     expect(quickPlay()).toHaveAttribute("data-stage", "result");
@@ -334,7 +344,7 @@ describe("RPS-011 V2.0 Quick Play — actions", () => {
 
     observed.calls.length = 0;
     await user.click(backToHome()!);
-    expect(observed.calls).toEqual(["returnToSetup"]);
+    expect(observed.calls).toEqual(["returnToSetup"]); // AI Session Memory is kept (only Reset Session clears it)
     expect(landingHeading()).toBeInTheDocument();
     expect(observed.latest?.phase).toBe("setup");
     expect(observed.latest?.match).toBeNull();
@@ -386,7 +396,7 @@ describe("RPS-011 V2.0 Quick Play — actions", () => {
 });
 
 describe("RPS-011 V2.0 Quick Play — focus and announcement", () => {
-  it("QP-AC-21: focus is never left on a removed control, is not moved during the hold, then goes to PLAY AGAIN", async () => {
+  it("QP-AC-21: focus is never left on a removed control, then goes to PLAY AGAIN when the actions appear", async () => {
     const user = setupWithFakeTimers();
     render(<GameScreen />);
     await startQuickPlay(user);
@@ -396,15 +406,20 @@ describe("RPS-011 V2.0 Quick Play — focus and announcement", () => {
     await user.keyboard("{Enter}"); // T0, keyboard
     expect(document.activeElement).toBe(moveButton("rock"));
 
-    advance(T_RESULT);
-    expect(document.activeElement === document.body || document.activeElement?.isConnected).toBe(true);
-    expect(document.activeElement).toBe(document.body);
-
-    advance(resultHold - 1);
+    // Focus is not moved prematurely: not during anticipation, not at reveal, not during the battle effect.
+    advance(reveal - 1); // anticipation
     expect(playAgain()).toBeNull();
-    expect(document.activeElement).toBe(document.body);
+    expect(document.activeElement).toBe(moveButton("rock"));
+    advance(1); // reveal
+    expect(playAgain()).toBeNull();
+    expect(document.activeElement).toBe(moveButton("rock"));
 
-    advance(1);
+    advance(battleEffect - 1); // T_result - 1
+    expect(playAgain()).toBeNull();
+    expect(document.activeElement).toBe(moveButton("rock"));
+
+    advance(1); // T_result = T_actions: the move controls are removed and PLAY AGAIN takes the lost focus
+    expect(document.activeElement?.isConnected).toBe(true);
     expect(playAgain()).toHaveFocus();
 
     // FC-05: Back to Home is the next Tab stop and works with Enter.
@@ -419,15 +434,14 @@ describe("RPS-011 V2.0 Quick Play — focus and announcement", () => {
     render(<GameScreen />);
     await startQuickPlay(user);
     await playMove(user, "paper", "rock");
-    advance(T_RESULT);
 
     const outside = document.createElement("button");
     outside.textContent = "Outside";
     outside.setAttribute("data-test-outside", "");
     document.body.append(outside);
-    advance(1000);
-    outside.focus();
-    advance(resultHold - 1000);
+    advance(T_RESULT - 1000);
+    outside.focus(); // placed before the actions appear
+    advance(1000 + resultHold);
 
     expect(playAgain()).toBeInTheDocument();
     expect(outside).toHaveFocus();
@@ -504,5 +518,167 @@ describe("RPS-011 V2.0 Quick Play — boundaries", () => {
     expect(badges).toEqual(["Best of 3", "Normal", "Match in progress"]);
     expect(screen.getByRole("region", { name: "Scoreboard" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /abandon match/i })).toBeInTheDocument();
+  });
+});
+
+describe("AI Session Memory lifecycle (PO: only Reset Session clears it)", () => {
+  /** Plays one Quick Play round and waits until the actions are available. */
+  async function playQuickRound(user: ReturnType<typeof setupWithFakeTimers>, move: Move) {
+    await playMove(user, move);
+    advance(T_RESULT + resultHold);
+  }
+
+  it("PLAY AGAIN, Back to Home and Landing → PLAY NOW keep the memory", async () => {
+    const user = setupWithFakeTimers();
+    const observed = observeController();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+    await playQuickRound(user, "rock");
+
+    await user.click(playAgain()!); // PLAY AGAIN
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await playQuickRound(user, "paper");
+
+    await user.click(backToHome()!); // Back to Home after the result
+    expect(landingHeading()).toBeInTheDocument();
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await startQuickPlay(user); // Landing → PLAY NOW
+    await playQuickRound(user, "scissors");
+
+    expect(aiMemorySeen.lengths).toEqual([0, 1, 2]);
+    expect(observed.calls).not.toContain("resetSession");
+    expect(aiMemorySeen.resets).toBe(0);
+  });
+
+  it("Back to Home before a move (abandon) keeps the memory", async () => {
+    const user = setupWithFakeTimers();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+    await playQuickRound(user, "rock");
+    await user.click(playAgain()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+
+    await user.click(backToHome()!); // leaves S1 before a move
+    expect(landingHeading()).toBeInTheDocument();
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await startQuickPlay(user);
+    await playQuickRound(user, "paper");
+
+    expect(aiMemorySeen.lengths).toEqual([0, 1]);
+    expect(aiMemorySeen.resets).toBe(0);
+  });
+
+  it("changing the Game Mode in Game Options, and returning from Game Options to Landing, keep the memory", async () => {
+    const user = setupWithFakeTimers();
+    const observed = observeController();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+    await playQuickRound(user, "rock");
+    await user.click(backToHome()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+
+    // Game Options → Back to Home → Game Options: memory is untouched by the navigation.
+    await user.click(screen.getByRole("button", { name: /game options/i }));
+    await user.click(screen.getByRole("button", { name: /back to home/i }));
+    expect(landingHeading()).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /game options/i }));
+
+    await user.click(screen.getByRole("radio", { name: /best of 3/i })); // Change Game Mode
+    await user.click(screen.getByRole("button", { name: /start game/i })); // Start New Match
+    expect(observed.latest?.match?.mode).toBe("best_of_3");
+    await user.click(moveButton("paper"));
+
+    expect(aiMemorySeen.lengths).toEqual([0, 1]);
+    expect(observed.calls).not.toContain("resetSession");
+    expect(aiMemorySeen.resets).toBe(0);
+  });
+
+  it("Reset Session clears the memory exactly once; the new session's first decision sees empty memory", async () => {
+    const user = setupWithFakeTimers();
+    const observed = observeController();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+    await playQuickRound(user, "rock");
+    await user.click(playAgain()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await playQuickRound(user, "paper");
+    expect(aiMemorySeen.lengths).toEqual([0, 1]);
+
+    expect(aiMemorySeen.resets).toBe(0);
+    act(() => observed.latest!.resetSession());
+    expect(aiMemorySeen.resets).toBe(1);
+
+    await user.click(playAgain()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await playQuickRound(user, "scissors");
+    await user.click(playAgain()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await playQuickRound(user, "rock");
+
+    expect(aiMemorySeen.lengths).toEqual([0, 1, 0, 1]); // fresh session, then learning resumes
+    expect(aiMemorySeen.resets).toBe(1); // exactly once
+  });
+});
+
+describe("AI Session Memory is internal (PO: invisible to players)", () => {
+  it("Game Options shows only Game Mode, Difficulty, Start game and Back to Home: no memory UI or reset control", async () => {
+    const user = setupWithFakeTimers();
+    render(<GameScreen />);
+    await user.click(screen.getByRole("button", { name: /game options/i }));
+    expect(screen.getByRole("heading", { level: 1, name: "Game Options" })).toBeInTheDocument();
+    expect(screen.queryByText(/memory|learns from your moves/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: /reset/i })).toBeNull();
+    expect(screen.getAllByRole("group").map((group) => group.querySelector("legend")?.textContent)).toEqual(["Game mode", "Difficulty"]);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Start game", "Back to Home"]);
+  });
+
+  it("a new guest session (reload: a new Game screen) starts with empty memory", async () => {
+    const user = setupWithFakeTimers();
+    const first = render(<GameScreen />);
+    await startQuickPlay(user);
+    await playMove(user, "rock");
+    advance(T_RESULT + resultHold);
+    await user.click(playAgain()!);
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await playMove(user, "paper");
+    first.unmount();
+
+    render(<GameScreen />); // a reload creates a new controller and a new guest store
+    await startQuickPlay(user);
+    await playMove(user, "scissors");
+    expect(aiMemorySeen.lengths).toEqual([0, 1, 0]);
+    expect(aiMemorySeen.resets).toBe(0);
+  });
+});
+
+describe("Quick Play — pointer and touch input", () => {
+  it("touch: a tapped move plays a round, PLAY AGAIN works by touch, and the next round plays", async () => {
+    const user = setupWithFakeTimers();
+    const observed = observeController();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+
+    await user.pointer({ keys: "[TouchA]", target: moveButton("scissors") });
+    expect(observed.latest?.latestRound?.playerMove).toBe("scissors");
+    advance(T_RESULT + resultHold);
+    expect(playAgain()).toHaveFocus(); // focus never stays on the disabled move control
+    await user.pointer({ keys: "[TouchA]", target: playAgain()! });
+    advance(PLAY_NOW_INPUT_GUARD_MS + 1);
+    await user.pointer({ keys: "[TouchA]", target: moveButton("rock") });
+    expect(observed.latest?.latestRound?.playerMove).toBe("rock");
+    expect(observed.calls.filter((name) => name === "submitMove")).toHaveLength(2);
+  });
+
+  it("mouse: a clicked move ends with PLAY AGAIN focused and usable", async () => {
+    const user = setupWithFakeTimers();
+    const observed = observeController();
+    render(<GameScreen />);
+    await startQuickPlay(user);
+    await playMove(user, "paper");
+    advance(T_RESULT + resultHold);
+    expect(playAgain()).toHaveFocus();
+    await user.click(playAgain()!);
+    expect(observed.latest?.latestRound).toBeNull();
+    expect(quickPlay()).toHaveAttribute("data-stage", "choose");
   });
 });

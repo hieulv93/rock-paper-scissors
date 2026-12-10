@@ -94,12 +94,16 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
     if (focused instanceof HTMLElement && movesRef.current?.contains(focused)) focused.blur();
   }, [resultShown]);
 
-  // FC-03 / FC-04: when the actions appear (with the result, at T_result), PLAY AGAIN takes focus only if focus was
-  // lost (body, none, or a removed element); a deliberately placed focus is kept. Runs after the FC-01 effect above.
+  // FC-03 / FC-04: when the actions appear (with the result, at T_result), PLAY AGAIN takes focus if focus was lost
+  // (body, none, or a removed element) or is still on a move control. The move just played keeps focus on its own,
+  // now disabled, button: browsers differ in whether they release focus from a disabled control (and blur() on a
+  // disabled control can be a no-op), so that case is handled here explicitly instead. A focus the player placed
+  // anywhere else is kept. Runs only once the actions exist, never during anticipation or reveal.
   useEffect(() => {
     if (!actionsAvailable) return;
     const focused = document.activeElement;
-    if (!focused || focused === document.body || !focused.isConnected) playAgainRef.current?.focus();
+    const onMoveControl = focused !== null && movesRef.current?.contains(focused) === true;
+    if (!focused || focused === document.body || !focused.isConnected || onMoveControl) playAgainRef.current?.focus();
   }, [actionsAvailable]);
 
   // When Choose Move appears (PLAY NOW or PLAY AGAIN) and focus was lost with the previous view, the first move

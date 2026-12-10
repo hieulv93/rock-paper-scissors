@@ -55,7 +55,7 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await expect(page.locator(".landing-bg img")).toHaveCount(1); // Landing V3 background reused
   });
 
-  test("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result at 5,500 ms, actions at T_result + 2,000 ms", async ({ page }) => {
+  test("QP-AC-05 – QP-AC-10: reveal at 3,000 ms, result and actions together at 5,500 ms", async ({ page }) => {
     await startQuickPlay(page);
     await quickPlay.move(page, "rock").click(); // T0
     for (const move of ["rock", "paper", "scissors"] as const) await expect(quickPlay.move(page, move)).toBeDisabled();
@@ -75,30 +75,29 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await page.clock.runFor(PRESENTATION.battleEffect - 1); // 5,499 ms
     await expect(quickPlay.result(page)).toHaveCount(0);
     await expect(quickPlay.announcement(page)).toHaveText("");
+    await expect(quickPlay.playAgain(page)).toHaveCount(0); // no action before T_result
+    await expect(quickPlay.backToHome(page)).toHaveCount(0);
 
-    await page.clock.runFor(1); // 5,500 ms = T_result
+    await page.clock.runFor(1); // 5,500 ms = T_result = T_actions (no Result Hold)
     await expect(quickPlay.result(page)).toBeVisible();
     await expect(quickPlay.announcement(page)).toHaveText(RESULT_ANNOUNCEMENT);
     const spoken = (await quickPlay.announcement(page).textContent())!;
     await expect(quickPlay.result(page)).toHaveText(LABEL[spoken.slice(0, spoken.indexOf(".") + 1) as keyof typeof LABEL]);
     await expect(quickPlay.move(page, "rock")).toHaveCount(0);
-    await expect(quickPlay.actions(page)).toBeEmpty();
-    const reserved = await quickPlay.actions(page).boundingBox();
-    expect(reserved!.height).toBeGreaterThanOrEqual(44);
-
-    await page.clock.runFor(PRESENTATION.resultHold - 1); // T_result + 1,999 ms
-    await expect(quickPlay.playAgain(page)).toHaveCount(0);
-    await expect(quickPlay.backToHome(page)).toHaveCount(0);
-    expect(await poses(page)).toEqual(revealed);
-
-    await page.clock.runFor(1); // T_result + 2,000 ms = T_actions
     await expect(quickPlay.playAgain(page)).toBeVisible();
     await expect(quickPlay.backToHome(page)).toBeVisible();
+    await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "result");
+    expect(await poses(page)).toEqual(revealed);
+    await expect(quickPlay.effect(page)).toBeVisible();
+    // OP-QP-04: the action zone keeps a usable height.
+    expect((await quickPlay.actions(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+    // Nothing changes after T_actions: gestures, effect, result and actions stay.
+    await page.clock.runFor(2000);
     expect(await poses(page)).toEqual(revealed);
     await expect(quickPlay.effect(page)).toBeVisible();
     await expect(quickPlay.result(page)).toBeVisible();
-    // OP-QP-04: the reserved space did not change when the actions appeared.
-    expect((await quickPlay.actions(page).boundingBox())!.y).toBeCloseTo(reserved!.y, 0);
+    await expect(quickPlay.playAgain(page)).toBeVisible();
   });
 
   test("QP-AC-11: no automatic navigation, new round or hiding during 60 s after the result", async ({ page }) => {
@@ -162,18 +161,18 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
   });
 
-  test("QP-AC-21 / FC-05: keyboard-only round; focus goes to PLAY AGAIN only at T_actions", async ({ page }) => {
+  test("QP-AC-21 / FC-05: keyboard-only round; focus goes to PLAY AGAIN at T_actions (= T_result)", async ({ page }) => {
     await startQuickPlay(page);
     await expect(quickPlay.move(page, "rock")).toBeFocused(); // focus moved to Choose Move when the view opened
     await page.keyboard.press("Tab");
     await expect(quickPlay.move(page, "paper")).toBeFocused();
     await page.keyboard.press("Enter"); // T0
 
-    await finishRoundPresentation(page);
-    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-    await page.clock.runFor(PRESENTATION.resultHold - 1);
-    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-    await page.clock.runFor(1);
+    await page.clock.runFor(PRESENTATION.result - 1);
+    await expect(quickPlay.playAgain(page)).toHaveCount(0);
+    // Focus is never left on a disabled move control while the round is presented.
+    expect(await page.evaluate(() => !(document.activeElement instanceof HTMLButtonElement && document.activeElement.disabled))).toBe(true);
+    await page.clock.runFor(1); // T_result = T_actions
     await expect(quickPlay.playAgain(page)).toBeFocused();
 
     await page.keyboard.press("Tab");
@@ -231,11 +230,9 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     await expect(quickPlay.hand(page, "player")).toHaveAttribute("data-pose", "rock");
     await page.clock.runFor(PRESENTATION.battleEffect - 1);
     await expect(quickPlay.result(page)).toHaveCount(0);
-    await page.clock.runFor(1);
-    await expect(quickPlay.result(page)).toBeVisible();
-    await page.clock.runFor(PRESENTATION.resultHold - 1);
     await expect(quickPlay.playAgain(page)).toHaveCount(0);
-    await page.clock.runFor(1);
+    await page.clock.runFor(1); // T_result = T_actions: same timeline as with motion
+    await expect(quickPlay.result(page)).toBeVisible();
     await expect(quickPlay.playAgain(page)).toBeFocused();
   });
 
@@ -286,4 +283,25 @@ test.describe("RPS-011 V2.0 Quick Play responsive layout", () => {
       await expect(quickPlay.result(page)).toBeInViewport();
     });
   }
+});
+
+test.describe("Quick Play — touch input", () => {
+  test.use({ hasTouch: true });
+
+  test("a tapped move plays a round; PLAY AGAIN by tap starts the next round", async ({ page }) => {
+    await startQuickPlay(page);
+    await quickPlay.move(page, "rock").tap(); // T0
+    await finishRoundPresentation(page);
+    await finishResultHold(page);
+    await expect(quickPlay.result(page)).toBeVisible();
+    await expect(quickPlay.playAgain(page)).toBeFocused();
+
+    await quickPlay.playAgain(page).tap();
+    await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
+    await page.clock.runFor(600); // past the double-tap guard window
+    await quickPlay.move(page, "paper").tap();
+    await finishRoundPresentation(page);
+    await expect(quickPlay.hand(page, "player")).toHaveAttribute("data-pose", "paper");
+    await expect(quickPlay.playAgain(page)).toBeVisible();
+  });
 });
