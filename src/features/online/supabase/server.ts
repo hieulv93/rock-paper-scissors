@@ -2,6 +2,7 @@ import "server-only";
 
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getSupabasePublicConfig } from "../config";
 
 /**
@@ -12,6 +13,11 @@ import { getSupabasePublicConfig } from "../config";
 export async function createServerSupabase() {
   const config = getSupabasePublicConfig();
   if (!config) return null;
+
+  // User-specific: wait for an incoming request before creating the client. Supabase Auth reads the clock (Date.now())
+  // while it loads the session, which Cache Components forbids during prerendering; callers render inside <Suspense>,
+  // so the static shell is still prerendered and only the session-dependent part runs at request time.
+  await connection();
 
   const cookieStore = await cookies();
 
