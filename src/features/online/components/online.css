@@ -248,6 +248,27 @@
   text-decoration: underline;
 }
 
+/* Back to Computer Mode: a compact gold button (RPS ARENA yellow → orange gradient, dark navy text) instead of white
+   text on the detailed background. Same place in the footer, close to the former link size. */
+.online-page .online-footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.875rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  line-height: 1.2;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: 0 3px 0 rgb(7 29 80 / 0.5);
+}
+
+.online-page .online-footer a:hover {
+  filter: brightness(1.08);
+}
+
 /* Login card: clean, standard sign-in style. Modern sans-serif type (no Bangers or italic inside the card), a bold
    plain heading and minimal outlined provider buttons with normal-weight labels. Scoped to the Login card only. */
 .online-card--light {
@@ -522,6 +543,20 @@
   font-size: clamp(1.75rem, 8vw, 2.5rem);
   color: var(--landing-gold);
   text-shadow: 0 3px 0 var(--landing-ink-soft);
+}
+
+/* Desktop only: VS centred in its own column between the YOU and OPPONENT panels (vertically and horizontally),
+   with room on both sides so the winner panel's highlight scale never touches it. Mobile is unchanged. */
+@media (min-width: 768px) {
+  .online-match__arena {
+    column-gap: 1.25rem;
+  }
+
+  .online-match__vs {
+    align-self: center;
+    justify-self: center;
+    line-height: 1;
+  }
 }
 
 .online-match__moves {
