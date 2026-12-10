@@ -2,58 +2,52 @@
 
 This is the active, curated project context for contributors and AI coding agents.
 
+## Current project status
+
+Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for the latest implementation status, merged milestone, deferred features and next actions.
+
 ## Read first
-1. [Project Overview](PROJECT_OVERVIEW.md)
-2. [Product Decision Register](PRODUCT_DECISION_REGISTER.md)
-3. [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md)
-4. [P2 POC Review & Approval](P2_POC_REVIEW_APPROVAL.md)
-5. [Architecture and Delivery Status](ARCHITECTURE_STATUS.md)
+
+1. [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md)
+2. [Project Overview](PROJECT_OVERVIEW.md)
+3. [Product Decision Register](PRODUCT_DECISION_REGISTER.md)
+4. [Architecture and Delivery Status](ARCHITECTURE_STATUS.md)
+5. [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md)
 6. [Codebase Guide](CODEBASE_GUIDE.md)
 7. [AI Working Rules](AI_WORKING_RULES.md)
 8. [Frozen Computer Domain Specification](specifications/S1.1-Game-Domain-Specification-V1.0.1.md)
 
 ## Authority hierarchy
-- Product Scope Revision v1.3 is the PO-approved product baseline; PD-11 and PD-12 are approved.
-- S1.1 Game Domain Specification v1.0.1 is FROZEN and authoritative for existing Computer gameplay.
-- Hybrid Architecture Proposal v1.6 is the current architecture review candidate, not an approved P2 Architecture Baseline.
-- Revised Online Domain v0.3.1 and API/State Contract v1.2 are controlled P2 review candidates.
-- Technology Decision Matrix v0.3.4 is preliminary; no production technology is selected.
-- POC Plan v1.0.5 defines the bounded validation scope. The POC review approval is limited to non-production technical validation and does not authorize production deployment or implementation rollout.
-- Current source code and current test execution are the evidence of implementation. A proposal or plan is not proof that a feature is implemented.
 
-## Current controlled document set
-See [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md) for canonical versions, superseded references, and open decisions.
+- Project Status & Product Roadmap is the concise snapshot of current delivery status and future sequencing. It does not override approved product decisions or active implementation contracts.
+- Project Overview describes the current product scope.
+- Product Decision Register records approved and open product decisions.
+- S1.1 Game Domain Specification v1.0.1 remains FROZEN and authoritative for existing Computer gameplay.
+- Active implementation specifications under `implementation/active/` define their respective work-package contracts.
+- Historical P2 review documents record the earlier decision process; their pre-implementation status must not be mistaken for current implementation evidence.
+- Current source code and actual test/deployment results are the evidence of implementation and release status.
 
-## Change control
-Changes to approved product decisions, frozen Computer domain rules, architecture choices, dependencies or external services require explicit authorization and applicable review.
+## Current authoritative implementation documents
 
-## RPS-010 document index
-
-Folder conventions: `implementation/active/` current implementation specifications; `implementation/archive/` historical or superseded specifications; `decisions/active/` current decision records; `decisions/archive/` historical decision records; `design/approved/` approved artwork. Consult this index before selecting project documents.
-
-### Current Authoritative Documents
 | Document | Purpose | Status | Path |
 |---|---|---|---|
-| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; G-4 granted; **implemented and committed** (originally `9ee8ab8` on `feat/rps-010-landing-v3`, with refinements RPS-013, RPS-015, RPS-016 and RPS-017); PO visual acceptance given | [implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
-| RPS-010-DR-01 V1.1 | RPS-010 asset revision decisions, approved artwork hashes, gate status | PO APPROVED; G-2 Met; G-4 granted; RPS-010 implementation complete. The record's own G-4 entries predate the grant and were not edited. | [decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md](decisions/active/RPS-010-Asset-Revision-Decision-Record-V1.1.md) |
+| RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implemented; visual acceptance recorded | [RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
+| WS-03 Technical Specification V1.0 | Online Private Room match implementation contract | Implementation slices WS-03A–WS-03D completed and merged; current implementation is Single Round | [WS-03-Technical-Specification-V1.0.md](implementation/active/WS-03-Technical-Specification-V1.0.md) |
 
 Approved artwork is in `design/approved/`.
 
-### Draft Documents
-None.
+## Folder conventions
 
-### Archived Documents
-| Document | Replaced by | Path |
-|---|---|---|
-| RPS-010-SPEC V0.1, V0.2, V0.3 DRAFT, V0.4 DRAFT, V0.5 DRAFT | RPS-010-SPEC V1.0 (sequence V0.1 → V0.2 → V0.3 DRAFT → V0.4 DRAFT → V0.5 DRAFT → V1.0, per V1.0 §18) | [implementation/archive/RPS-010/](implementation/archive/RPS-010/) |
-| RPS-010-DR-01 V1.0 | RPS-010-DR-01 V1.1 | [decisions/archive/RPS-010/](decisions/archive/RPS-010/) |
+- `implementation/active/`: current implementation specifications.
+- `implementation/archive/`: historical or superseded specifications.
+- `decisions/active/`: current decision records.
+- `decisions/archive/`: historical decision records.
+- `design/approved/`: approved artwork.
 
-Historical review of V0.2: [reviews/RPS-010-V0.2-Independent-Verification-Report.md](reviews/RPS-010-V0.2-Independent-Verification-Report.md).
+## Usage rules
 
-### Usage Rules
-- Use only documents listed under Current Authoritative Documents as current references.
-- Archived documents are retained for historical traceability and must not be used as current implementation instructions.
-- Draft documents are for review only and are not implementation authorization.
-- PO approval of a specification or artwork does NOT automatically grant G-4 implementation authorization.
-- Implementation authorization must be confirmed separately.
-- Git commit authorization (for example C4, C5) is separate from G-4 and does not authorize source integration.
+- Use current authoritative documents as current references.
+- Archived documents are retained for traceability and must not be used as current implementation instructions.
+- A proposal or roadmap item is not proof that a feature is implemented.
+- PO approval of a specification does not automatically grant implementation, merge or deployment authorization.
+- Migrations, production configuration, merge and deployment remain separate authorization gates.
