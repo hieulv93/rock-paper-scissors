@@ -11,6 +11,7 @@ import {
   right,
   scrollMetrics,
 } from "./landing-helpers";
+import { RESULT_ANNOUNCEMENT, finishRoundPresentation, installPresentationClock, pausePresentationClock, quickPlay } from "./presentation-helpers";
 
 // RPS-010 Landing V3 under the existing Playwright projects: desktop 1280 × 720 and mobile 390 × 844.
 
@@ -84,6 +85,8 @@ test.describe("RPS-010 Landing", () => {
   });
 
   test("AX-05 / AC-10: keyboard order Help → PLAY NOW → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
+    // RPS-011 V2.0: the Quick Play result follows a 5.5 s presentation, stepped with page.clock (A-3).
+    await installPresentationClock(page);
     await openLanding(page);
     await expect(page.locator(":focus")).toHaveCount(0);
 
@@ -100,12 +103,15 @@ test.describe("RPS-010 Landing", () => {
 
     const rock = page.getByRole("button", { name: /play rock/i });
     await expect(rock).toBeVisible();
+    await pausePresentationClock(page);
     await rock.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("status")).toContainText(/round|match/i);
+    await finishRoundPresentation(page);
+    await expect(page.getByRole("status")).toHaveText(RESULT_ANNOUNCEMENT);
   });
 
   test("AC-10: keyboard path Landing → GAME OPTIONS → Start game → play a move", async ({ page }) => {
+    await installPresentationClock(page);
     await openLanding(page);
     await landing.gameOptions(page).focus();
     await page.keyboard.press("Enter");
@@ -116,9 +122,11 @@ test.describe("RPS-010 Landing", () => {
 
     const paper = page.getByRole("button", { name: /play paper/i });
     await expect(paper).toBeVisible();
+    await pausePresentationClock(page);
     await paper.focus();
     await page.keyboard.press("Enter");
-    await expect(page.getByRole("status")).toContainText(/round|match/i);
+    await finishRoundPresentation(page);
+    await expect(page.getByRole("status")).toHaveText(RESULT_ANNOUNCEMENT);
   });
 
   test("AX-06: focused Landing controls show a visible focus indicator", async ({ page }) => {
@@ -247,11 +255,14 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     await landing.gameOptions(page).click();
 
     const controls = [
-      ...(await page.locator("label.choice-card").all()),
+      ...(await page.locator("label.option-card").all()),
       page.getByRole("button", { name: /start game/i }),
       page.getByRole("button", { name: /back to home/i }),
     ];
     expect(controls.length).toBe(9);
+    // AI Session Memory is internal: Game Options has no memory UI or reset control.
+    await expect(page.getByText(/memory|learns from your moves/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /reset/i })).toHaveCount(0);
     for (const control of controls) {
       const box = await boxOf(control);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -262,32 +273,34 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
   test("UX-04 / AC-15: Options Back to Home keeps the selection; PLAY NOW uses it; result Back to Home shows Landing", async ({ page }) => {
     await openLanding(page);
     await landing.gameOptions(page).click();
-    await page.locator("label.choice-card").filter({ hasText: "Best of 5" }).click();
-    await page.locator("label.choice-card").filter({ hasText: "Hard" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Best of 5" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Hard" }).click();
     await page.getByRole("button", { name: /back to home/i }).click();
 
     await expect(landing.heading(page)).toBeVisible();
     await landing.playNow(page).click();
 
-    const badges = page.locator(".game-badge");
-    await expect(badges.nth(0)).toHaveText("Best of 5");
-    await expect(badges.nth(1)).toHaveText("Hard");
+    const format = page.getByTestId("match-format");
+    await expect(format).toHaveText("Best of 5 · Hard");
 
-    await page.getByRole("button", { name: /abandon match/i }).click();
+    // Back to Home leaves the match in progress (abandon + return in one step).
     await page.getByRole("button", { name: /back to home/i }).click();
     await expect(landing.heading(page)).toBeVisible();
     await expect(page.getByRole("heading", { name: "Game Options" })).toHaveCount(0);
 
+    await page.waitForTimeout(600); // past the Back to Home double-tap guard
     await landing.playNow(page).click();
-    await expect(badges.nth(0)).toHaveText("Best of 5");
-    await expect(badges.nth(1)).toHaveText("Hard");
+    await expect(format).toHaveText("Best of 5 · Hard");
   });
 
   test("AX-08 regression measurement: existing gameplay and result controls (report only)", async ({ page }, testInfo) => {
+    await installPresentationClock(page);
     await openLanding(page);
     await landing.gameOptions(page).click();
-    await page.locator("label.choice-card").filter({ hasText: "Endless" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Endless" }).click();
     await page.getByRole("button", { name: /start game/i }).click();
+    await pausePresentationClock(page);
+    await page.clock.runFor(600);
 
     const measure = async (name: RegExp) => {
       const box = await boxOf(page.getByRole("button", { name }));
@@ -297,10 +310,12 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
       await measure(/play rock/i),
       await measure(/play paper/i),
       await measure(/play scissors/i),
-      await measure(/end match/i),
-      await measure(/abandon match/i),
+      await measure(/back to home/i),
     ];
-    await page.getByRole("button", { name: /end match/i }).click();
+    await page.getByRole("button", { name: /play rock/i }).click();
+    await finishRoundPresentation(page);
+    sizes.push(await measure(/^next round$/i), await measure(/end game/i));
+    await page.getByRole("button", { name: /end game/i }).click();
     sizes.push(await measure(/play again/i), await measure(/back to home/i));
 
     testInfo.annotations.push({ type: "AX-08 gameplay control sizes", description: sizes.join("; ") });
@@ -309,11 +324,12 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
 });
 
 // PLAY NOW double-tap (release audit P1): on phones where the gameplay view renders Play Paper under PLAY NOW, the
-// second tap of a double-tap used to play an unintended move. Found at 390 × 844; since the RPS-016 control spacing
-// moved PLAY NOW up there, 430 × 932 is the reproduction viewport (PLAY NOW's centre is inside Play Paper). Both
-// projects run this at that viewport.
+// second tap of a double-tap used to play an unintended move. Found at 390 × 844; after the RPS-016 control spacing
+// the reproduction viewport was 430 × 932. With the RPS-011 V2.0 Quick Play view, PLAY NOW's centre is inside Play
+// Paper again at 390 × 844 (and at 320 – 393 px wide), so that is the reproduction viewport (OP-QP-14). Both projects
+// run this at that viewport.
 test.describe("PLAY NOW double-tap", () => {
-  test.use({ viewport: { width: 430, height: 932 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   for (const input of ["touch", "mouse"] as const) {
     test(`${input}: two taps ~120 ms apart start one match and play no move; gameplay input then works`, async ({ page }) => {
@@ -335,11 +351,13 @@ test.describe("PLAY NOW double-tap", () => {
       await page.waitForTimeout(800);
       await expect(page.getByText("Choose Rock, Paper, or Scissors to play.")).toBeVisible();
       for (const move of ["rock", "paper", "scissors"]) await expect(page.getByRole("button", { name: `Play ${move}`, exact: false })).toBeEnabled();
-      await expect(page.getByText(/match complete/i)).toHaveCount(0);
+      // RPS-011 V2.0 (OP-QP-14): Quick Play shows the round result instead of a "Match complete" badge.
+      await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
+      await expect(quickPlay.result(page)).toHaveCount(0);
 
-      // Normal gameplay: a deliberate move resolves the Single Round match.
+      // Normal gameplay: a deliberate move resolves the Single Round match (result after the 5.5 s presentation).
       await page.getByRole("button", { name: /play rock/i }).click();
-      await expect(page.getByText(/match complete/i)).toBeVisible({ timeout: 10_000 });
+      await expect(quickPlay.result(page)).toBeVisible({ timeout: 10_000 });
     });
   }
 });

@@ -86,10 +86,12 @@ export async function expectOneClickStart(page: Page) {
   await landing.playNow(page).click();
   await expect(page.getByRole("button", { name: /play rock/i })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  const badges = page.locator(".game-badge");
-  await expect(badges.nth(0)).toHaveText("Single Round");
-  await expect(badges.nth(1)).toHaveText("Normal");
-  await expect(badges.nth(2)).toHaveText("Match in progress");
+  // RPS-011 V2.0 (QP-06, OP-QP-14): a Single Round / Normal match opens the Quick Play view, which has no badges.
+  const quickPlay = page.getByTestId("quick-play");
+  await expect(quickPlay).toHaveAttribute("data-mode", "single");
+  await expect(quickPlay).toHaveAttribute("data-difficulty", "normal");
+  await expect(quickPlay).toHaveAttribute("data-stage", "choose");
+  await expect(page.locator(".game-badge")).toHaveCount(0);
 }
 
 /** AC-17(a): tablet-portrait / mobile vertical stacking. */

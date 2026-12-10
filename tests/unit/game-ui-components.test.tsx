@@ -1,19 +1,24 @@
 import { useState } from "react";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Match } from "@/features/game/types/domain";
 import * as gameControllerModule from "@/features/game/controllers/use-game-controller";
 import type { ControllerPhase } from "@/features/game/controllers/use-game-controller";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GameScreen } from "@/features/game/components/game-screen";
+import { finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
+// Vitest globals are off, so Testing Library does not auto-clean between tests.
 afterEach(() => {
+  cleanup();
+  restorePresentationTimers();
   vi.restoreAllMocks();
 });
 
 describe("Game Screen", () => {
   it("provides accessible setup controls and starts a keyboard-playable match", async () => {
-    const user = userEvent.setup();
+    // RPS-011 V2.0: a Single Round match is Quick Play; its result follows the 5.5 s presentation (fake timers, A-3).
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     // RPS-010: the app opens on Landing; setup controls live in the Game Options view.
@@ -28,7 +33,9 @@ describe("Game Screen", () => {
     const rock = screen.getByRole("button", { name: /play rock/i });
     rock.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    finishRoundPresentation();
+    // RPS-011 V2.0 OP-QP-11: the single result announcement ("You win." / "You lose." / "Draw." plus both moves).
+    expect(screen.getByRole("status")).toHaveTextContent(/^(You win\.|You lose\.|Draw\.) You played Rock; the computer played (Rock|Paper|Scissors)\.$/);
     expect(screen.queryByRole("button", { name: /play paper/i })).toBeNull();
   });
 
@@ -77,6 +84,7 @@ describe("Game Screen", () => {
         retry: handleRetry,
         replay: vi.fn(),
         returnToSetup: vi.fn(),
+        resetSession: vi.fn(),
       };
     });
 

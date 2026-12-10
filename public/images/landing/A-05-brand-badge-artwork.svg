@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="326" height="95" viewBox="0 22 586 171">
+<!-- Modern Comic Battle refinement (PO, 2026-12-10): outlines thinned ~25-40% and softened (main #151a30, secondary #0b1f4d, UI frames light). Shapes, fills, colours and dimensions unchanged. -->
 <!-- Artwork-only derivative of A-05-brand-badge.svg (approved artwork, RPS-010-DR-01 V1.1). Typography refactor: the RPS ARENA lettering path removed and rendered as HTML text by brand-badge.tsx. All other elements are byte-identical to the source. -->
 <defs>
  <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
@@ -8,8 +9,8 @@
  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
 </defs>
 <g filter="url(#shadow)">
- <rect x="18" y="48" width="550" height="120" rx="60" fill="#071d50" stroke="#111" stroke-width="18"/>
+ <rect x="18" y="48" width="550" height="120" rx="60" fill="#071d50" stroke="#fff" stroke-width="8"/>
  <rect x="30" y="60" width="526" height="96" rx="48" fill="none" stroke="url(#gold)" stroke-width="14"/>
- <path transform="translate(-40 -2)" d="M76 110 L95 58 126 95 158 35 188 95 222 58 240 120Z" fill="url(#gold)" stroke="#111" stroke-width="13" stroke-linejoin="round"/>
- <path transform="translate(237.73 -0.9) scale(0.6)" d="M432 140 l14 28 31 4 -23 21 6 30 -28 -15 -27 15 5 -30 -22 -21 31 -4Z" fill="url(#gold)" stroke="#111" stroke-width="11.67"/>
+ <path transform="translate(-40 -2)" d="M76 110 L95 58 126 95 158 35 188 95 222 58 240 120Z" fill="url(#gold)" stroke="#0b1f4d" stroke-width="9" stroke-linejoin="round"/>
+ <path transform="translate(237.73 -0.9) scale(0.6)" d="M432 140 l14 28 31 4 -23 21 6 30 -28 -15 -27 15 5 -30 -22 -21 31 -4Z" fill="url(#gold)" stroke="#0b1f4d" stroke-width="8"/>
 </g></svg>

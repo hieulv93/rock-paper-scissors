@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- RPS-011 Step 2 DRAFT (not approved; not for integration). Player Paper (blue): new open-hand outline; A-03 forearm, wristband, diamond and face (verbatim; face translated). -->
+<defs>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff75a"/><stop offset=".55" stop-color="#ffc400"/><stop offset="1" stop-color="#f07800"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#168bff"/><stop offset="1" stop-color="#00328e"/></linearGradient>
+ <linearGradient id="red" x2="0" y2="1"><stop stop-color="#ff5252"/><stop offset="1" stop-color="#b90016"/></linearGradient>
+ <linearGradient id="skin" x2="0" y2="1"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".35"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <linearGradient id="skinHand" gradientUnits="userSpaceOnUse" x1="0" y1="50" x2="0" y2="400"><stop stop-color="#fffdf9"/><stop offset="1" stop-color="#f4cdb9"/></linearGradient>
+</defs>
+<g filter="url(#shadow)" stroke="#111" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M28 340 L155 285 190 385 70 470 Q35 455 28 420Z" fill="url(#skin)" stroke-width="16"/>
+ <g data-part="paper-hand-outline">
+  <path d="M125 332 Q72 300 80 238 Q88 172 150 150 Q222 128 292 160 Q352 190 352 258 Q350 322 300 362 L262 398 L152 394 Z" fill="#111" stroke-width="34"/>
+  <line x1="150" y1="212" x2="92" y2="132" stroke="#111" stroke-width="88"/>
+  <line x1="212" y1="190" x2="236" y2="66" stroke="#111" stroke-width="92"/>
+  <line x1="262" y1="200" x2="334" y2="82" stroke="#111" stroke-width="92"/>
+  <line x1="298" y1="228" x2="418" y2="150" stroke="#111" stroke-width="90"/>
+  <line x1="312" y1="276" x2="436" y2="246" stroke="#111" stroke-width="84"/>
+ </g>
+ <g data-part="paper-hand-fill" stroke="none">
+  <path d="M125 332 Q72 300 80 238 Q88 172 150 150 Q222 128 292 160 Q352 190 352 258 Q350 322 300 362 L262 398 L152 394 Z" fill="url(#skinHand)"/>
+  <line x1="150" y1="212" x2="92" y2="132" stroke="url(#skinHand)" stroke-width="54"/>
+  <line x1="212" y1="190" x2="236" y2="66" stroke="url(#skinHand)" stroke-width="58"/>
+  <line x1="262" y1="200" x2="334" y2="82" stroke="url(#skinHand)" stroke-width="58"/>
+  <line x1="298" y1="228" x2="418" y2="150" stroke="url(#skinHand)" stroke-width="56"/>
+  <line x1="312" y1="276" x2="436" y2="246" stroke="url(#skinHand)" stroke-width="50"/>
+ </g>
+ <path d="M105 298 Q145 328 198 337 L279 343 280 412 Q209 454 151 405Z" fill="url(#blue)" stroke-width="16"/>
+ <path d="M173 362 l20 -25 21 25 -21 27Z" fill="#fff" stroke-width="8"/>
+ <g data-part="face" transform="translate(-4 6)">
+  <path d="M155 212 Q181 188 209 218" fill="none" stroke-width="13"/>
+  <path d="M249 252 Q275 232 293 255" fill="none" stroke-width="12"/>
+  <path d="M234 282 Q260 324 293 292" fill="#ed2635" stroke-width="12"/>
+  <ellipse cx="155" cy="280" rx="20" ry="11" fill="#ff7b80" stroke="none"/>
+ </g>
+</g></svg>

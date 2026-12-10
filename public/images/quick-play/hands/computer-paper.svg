@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<!-- RPS-011 Quick Play hand: Computer paper (red) — open hand, five fingers spread. Comic style, no face; pending PO review. -->
+<defs>
+  <linearGradient id="skin" gradientUnits="userSpaceOnUse" x1="0" y1="70" x2="0" y2="370"><stop offset="0" stop-color="#ffe7d4"/><stop offset="1" stop-color="#f3b58f"/></linearGradient>
+  <linearGradient id="sleeve" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a5a"/><stop offset="1" stop-color="#c1001b"/></linearGradient>
+</defs>
+<g transform="matrix(-1 0 0 1 512 30)" fill="none">
+  <path d="M168 196 Q176 150 222 146 L286 152 Q318 162 320 202 L320 296 Q314 352 262 362 L196 360 Q166 350 166 312 Z" fill="#111" stroke="#111" stroke-width="20" stroke-linejoin="round"/>
+  <path d="M212 178 L246 72" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M282 186 L436 126" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M290 228 L470 208" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M290 270 L460 292" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M280 312 L404 362" stroke="#111" stroke-width="64" stroke-linecap="round"/>
+  <path d="M168 196 Q176 150 222 146 L286 152 Q318 162 320 202 L320 296 Q314 352 262 362 L196 360 Q166 350 166 312 Z" fill="url(#skin)"/>
+  <path d="M212 178 L246 72" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M282 186 L436 126" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M290 228 L470 208" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M290 270 L460 292" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M280 312 L404 362" stroke="url(#skin)" stroke-width="44" stroke-linecap="round"/>
+  <path d="M214 300 Q250 278 292 292" fill="none" stroke="#c98763" stroke-width="7" stroke-linecap="round"/>
+  <path d="M206 254 Q238 242 276 250" fill="none" stroke="#c98763" stroke-width="7" stroke-linecap="round"/>
+  <path d="M200 186 Q226 166 262 166" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="10" stroke-linecap="round"/>
+  <path d="M44 206 Q30 263 44 322 L154 336 Q164 263 154 190 Z" fill="url(#sleeve)" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M60 222 Q54 248 58 274" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="9" stroke-linecap="round"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="#fff"/>
+  <rect x="152" y="182" width="14" height="162" fill="#9e0016"/>
+  <rect x="138" y="180" width="42" height="166" rx="17" fill="none" stroke="#111" stroke-width="10"/>
+</g>
+</svg>

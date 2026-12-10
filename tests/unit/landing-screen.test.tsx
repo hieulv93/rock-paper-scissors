@@ -5,14 +5,20 @@ import * as gameControllerModule from "@/features/game/controllers/use-game-cont
 import type { ControllerPhase, GameSetup } from "@/features/game/controllers/use-game-controller";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { GameScreen, PLAY_NOW_INPUT_GUARD_MS } from "@/features/game/components/game-screen";
+import { finishResultHold, finishRoundPresentation, restorePresentationTimers, setupWithFakeTimers } from "./presentation-test-utils";
 
 type GameHook = ReturnType<typeof gameControllerModule.useGameController>;
 
 // Vitest globals are off, so Testing Library does not auto-clean between tests.
 afterEach(() => {
   cleanup();
+  // RPS-011 V2.0: tests that assert a Quick Play result advance fake time past the presentation.
+  restorePresentationTimers();
   vi.restoreAllMocks();
 });
+
+/** RPS-011 V2.0 OP-QP-11: the single Quick Play result announcement. */
+const RESULT_ANNOUNCEMENT = /^(You win\.|You lose\.|Draw\.) You played (Rock|Paper|Scissors); the computer played (Rock|Paper|Scissors)\.$/;
 
 /** Real-time wait past the PLAY NOW double-tap guard, after which pointer input reaches gameplay normally. */
 const waitOutPlayNowGuard = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, PLAY_NOW_INPUT_GUARD_MS + 20)));
@@ -49,6 +55,7 @@ function mockSetupHook(setup: GameSetup, overrides: Partial<GameHook> = {}) {
     retry: vi.fn(),
     replay: vi.fn(),
     returnToSetup: vi.fn(),
+    resetSession: vi.fn(),
     ...overrides,
   }));
   return { calls, setSetup, startMatch };
@@ -113,8 +120,11 @@ describe("RPS-010 Landing", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(landingHeading()).toBeNull();
     expect(screen.getByRole("button", { name: /play rock/i })).toBeEnabled();
-    expect(screen.getByText("Single Round")).toBeInTheDocument();
-    expect(screen.getByText("Normal")).toBeInTheDocument();
+    // RPS-011 V2.0 (QP-06, OP-QP-14): Single Round / Normal is shown as the Quick Play view, which has no badges.
+    const quickPlay = screen.getByTestId("quick-play");
+    expect(quickPlay).toHaveAttribute("data-mode", "single");
+    expect(quickPlay).toHaveAttribute("data-difficulty", "normal");
+    expect(document.querySelector(".game-badge")).toBeNull();
   });
 
   it("R-12: a repeated PLAY NOW activation starts exactly one match and raises no error", () => {
@@ -306,7 +316,7 @@ describe("RPS-010 Game Options", () => {
   });
 
   it("UX-04 / FR-06: the selection persists after a finished match and Back to Home", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     const observed = observeRealController();
     render(<GameScreen />);
 
@@ -315,13 +325,17 @@ describe("RPS-010 Game Options", () => {
     await user.click(screen.getByRole("radio", { name: /hard/i }));
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     await user.click(playNow());
-    await waitOutPlayNowGuard();
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1));
     await user.click(screen.getByRole("button", { name: /play rock/i }));
-    await user.click(screen.getByRole("button", { name: /end match/i }));
+    finishRoundPresentation();
+    // Endless ends only by End game (S1.1 §8.5).
+    await user.click(screen.getByRole("button", { name: /end game/i }));
     expect(observed.latest?.match?.status).toBe("completed");
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the End game double-tap guard
 
     await user.click(screen.getByRole("button", { name: /back to home/i }));
     expect(landingHeading()).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the Back to Home double-tap guard
 
     await user.click(playNow());
     expect(observed.latest?.match?.mode).toBe("endless");
@@ -329,7 +343,7 @@ describe("RPS-010 Game Options", () => {
   });
 
   it("FR-07: Play again is unchanged and reuses the current setup", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     const observed = observeRealController();
     render(<GameScreen />);
 
@@ -337,7 +351,10 @@ describe("RPS-010 Game Options", () => {
     await user.click(screen.getByRole("radio", { name: /endless/i }));
     await user.click(screen.getByRole("radio", { name: /easy/i }));
     await user.click(screen.getByRole("button", { name: /start game/i }));
-    await user.click(screen.getByRole("button", { name: /end match/i }));
+    await user.click(screen.getByRole("button", { name: /play rock/i }));
+    finishRoundPresentation();
+    await user.click(screen.getByRole("button", { name: /end game/i }));
+    act(() => vi.advanceTimersByTime(PLAY_NOW_INPUT_GUARD_MS + 1)); // past the End game double-tap guard
     await user.click(screen.getByRole("button", { name: /play again/i }));
 
     expect(observed.latest?.phase).toBe("active");
@@ -348,12 +365,15 @@ describe("RPS-010 Game Options", () => {
 
 describe("RPS-010 Back to Home", () => {
   it("AC-15: the result screen returns to Landing, not Game Options", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.click(gameOptions());
     await user.click(screen.getByRole("button", { name: /start game/i }));
     await user.click(screen.getByRole("button", { name: /play rock/i }));
+    // RPS-011 V2.0: the Quick Play result actions appear after the presentation and the 2 s Result Hold.
+    finishRoundPresentation();
+    finishResultHold();
 
     expect(screen.queryByRole("button", { name: /return to setup/i })).toBeNull();
     await user.click(screen.getByRole("button", { name: /back to home/i }));
@@ -379,6 +399,7 @@ describe("RPS-010 Back to Home", () => {
       abandon: vi.fn(),
       retry: vi.fn(),
       replay: vi.fn(),
+      resetSession: vi.fn(),
       returnToSetup: () => {
         returnToSetup();
         phase = "setup";
@@ -402,7 +423,7 @@ describe("RPS-010 Back to Home", () => {
     await user.click(gameOptions());
     await user.click(screen.getByRole("radio", { name: /endless/i }));
     await user.click(screen.getByRole("button", { name: /start game/i }));
-    await user.click(screen.getByRole("button", { name: /abandon match/i }));
+    // Back to Home leaves the Endless match in progress (abandon + return in one step).
     await user.click(screen.getByRole("button", { name: /back to home/i }));
 
     expect(landingHeading()).toBeInTheDocument();
@@ -497,7 +518,7 @@ describe("RPS-010 Help dialog", () => {
 
 describe("RPS-010 keyboard paths (AC-10)", () => {
   it("Landing → PLAY NOW → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -508,11 +529,12 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const rock = screen.getByRole("button", { name: /play rock/i });
     rock.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    finishRoundPresentation();
+    expect(screen.getByRole("status")).toHaveTextContent(RESULT_ANNOUNCEMENT);
   });
 
   it("Landing → GAME OPTIONS → Start game → play a move", async () => {
-    const user = userEvent.setup();
+    const user = setupWithFakeTimers();
     render(<GameScreen />);
 
     await user.tab();
@@ -528,7 +550,8 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const paper = screen.getByRole("button", { name: /play paper/i });
     paper.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("status")).toHaveTextContent(/round|match/i);
+    finishRoundPresentation();
+    expect(screen.getByRole("status")).toHaveTextContent(RESULT_ANNOUNCEMENT);
   });
 
   it("Landing → Help → Escape → focus on Help", async () => {

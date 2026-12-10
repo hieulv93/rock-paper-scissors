@@ -46,6 +46,9 @@ body {
 :root {
   --landing-navy: #071d50;
   --landing-ink: #111;
+  /* Modern Comic Battle: main artwork outlines (logo, characters) and softer secondary / UI outlines. */
+  --landing-ink-main: #151a30;
+  --landing-ink-soft: #0b1f4d;
   --landing-white: #fff;
   --landing-gold-light: #fff75a;
   --landing-gold: #ffc400;
@@ -205,7 +208,7 @@ body {
   --vb: calc(100cqw / 461);
   top: calc((470 / 479 - 452 / 461) * 50cqw);
   text-transform: uppercase;
-  -webkit-text-stroke: calc(11 * var(--vb)) var(--landing-ink);
+  -webkit-text-stroke: calc(8 * var(--vb)) var(--landing-ink-main);
 }
 
 .landing-logo__word--rock { --cx: 226.06; --baseline: 200.85; --size: 81.9; color: #ed1526; }
@@ -221,7 +224,7 @@ body {
   --size: 70;
   font-family: bangers, "RPS Badge Fallback", Impact, "Arial Black", sans-serif;
   color: var(--landing-white);
-  -webkit-text-stroke: calc(5 * var(--vb)) var(--landing-ink);
+  -webkit-text-stroke: calc(4 * var(--vb)) var(--landing-ink-soft);
 }
 
 /* A-06: viewBox 0 0 512 512; text-anchor="middle" at x 256 is the centred line box. */
@@ -235,7 +238,7 @@ body {
   font-weight: 900;
   font-size: calc(330 * var(--vb));
   text-align: center;
-  -webkit-text-stroke: calc(15 * var(--vb)) var(--landing-ink);
+  -webkit-text-stroke: calc(10 * var(--vb)) var(--landing-navy);
 }
 
 .landing-hands {
@@ -315,7 +318,7 @@ body {
   align-items: center;
   justify-content: center;
   border-style: solid;
-  border-color: var(--landing-ink);
+  border-color: var(--landing-ink-soft);
   border-radius: 9999px;
   font-family: var(--font-display);
   font-weight: 400;
@@ -336,7 +339,7 @@ body {
   min-height: max(44px, calc(160 * var(--u)));
   gap: calc(28 * var(--u));
   padding: calc(8 * var(--u)) calc(40 * var(--u));
-  border-width: max(3px, calc(10 * var(--u)));
+  border-width: max(2px, calc(7 * var(--u)));
   background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
   color: var(--landing-navy);
   font-size: max(1.75rem, calc(100 * var(--u)));
@@ -344,7 +347,7 @@ body {
   box-shadow:
     inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.45),
     0 0 0 max(2px, calc(7 * var(--u))) var(--landing-white),
-    0 max(4px, calc(14 * var(--u))) 0 max(2px, calc(7 * var(--u))) var(--landing-ink);
+    0 max(4px, calc(14 * var(--u))) 0 max(2px, calc(7 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
 .landing-play__icon {
@@ -365,7 +368,7 @@ body {
   font-size: max(1.125rem, calc(56 * var(--u)));
   box-shadow:
     0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
-    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) var(--landing-ink);
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
 .landing-options__icon {
@@ -386,8 +389,8 @@ body {
   border-radius: calc(36 * var(--u));
   background: var(--landing-navy);
   box-shadow:
-    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-ink),
-    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(17 17 17 / 0.55);
+    0 0 0 max(2px, calc(6 * var(--u))) rgb(255 255 255 / 0.92),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.45);
   list-style: none;
 }
 
@@ -587,14 +590,930 @@ body {
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   padding: 1.25rem 1.5rem 1.5rem;
-  border: 4px solid var(--landing-ink);
+  border: 4px solid rgb(255 255 255 / 0.9);
   border-radius: 1.25rem;
   background: var(--landing-white);
   color: #0f172a;
-  box-shadow: 0 8px 0 var(--landing-ink);
+  box-shadow: 0 12px 32px rgb(7 29 80 / 0.45);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .landing-play,
   .landing-options { transition: none; }
+}
+
+/* ------------------------------------------------------------------------
+   RPS-011 Gameplay Animation (presentation only).
+   Timeline (§3): Ready 0 – 0.5 s, Rhythm 0.5 – 3.0 s (three 833 ms beats),
+   Reveal at 3.0 s, battle effect 2,500 ms (PO change to Quick Play V2.0,
+   replacing the 700 ms of §18 A-1). The timeline itself is
+   driven by use-round-presentation; CSS only decorates each stage.
+   Movement is applied only through `motion-safe:` (§9). `motion-reduce:`
+   keeps a short fade for the battle effect; the unknown-preference
+   fallback is static.
+   ------------------------------------------------------------------------ */
+@theme {
+  --animate-rps-hand-ready: rps-hand-ready 500ms ease-out both;
+  --animate-rps-hand-pump: rps-hand-pump 833.333ms ease-in-out 3;
+  --animate-rps-hand-reveal: rps-hand-reveal 300ms ease-out both;
+  --animate-rps-flash: rps-flash 600ms ease-out both;
+  --animate-rps-beat: rps-beat 300ms ease-out both;
+  /* Battle effect: 2,500 ms = PRESENTATION_TIMING.battleEffect (use-round-presentation.ts). */
+  --animate-rps-effect-burst: rps-effect-burst 2500ms ease-out both;
+  --animate-rps-effect-fade: rps-effect-fade 2500ms linear both;
+
+  @keyframes rps-hand-ready {
+    from { transform: translateY(14%) scale(0.9); opacity: 0.4; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-hand-pump {
+    0%, 100% { transform: none; }
+    45% { transform: translateY(-16%) rotate(var(--rps-tilt)); }
+  }
+  @keyframes rps-hand-reveal {
+    from { transform: scale(0.82); }
+    60% { transform: scale(1.08); }
+    to { transform: none; }
+  }
+  @keyframes rps-flash {
+    from { transform: scale(0.4); opacity: 1; }
+    to { transform: none; opacity: 1; }
+  }
+  @keyframes rps-beat {
+    from { transform: scale(1.6); opacity: 0; }
+    to { transform: none; opacity: 1; }
+  }
+  /* Active for the whole 2,500 ms: burst in, then repeated impacts, ending exactly in the static state
+     (scale 1, opacity 1) that the result view keeps (RH-02), so there is no fade-out and no jump at 5.5 s. */
+  @keyframes rps-effect-burst {
+    0% { transform: scale(0.3) rotate(0deg); opacity: 0; }
+    10% { transform: scale(1.25) rotate(-6deg); opacity: 1; }
+    18% { transform: scale(0.95) rotate(3deg); }
+    26% { transform: scale(1) rotate(0deg); }
+    38% { transform: scale(1.14) rotate(-5deg); }
+    48% { transform: scale(1) rotate(0deg); }
+    60% { transform: scale(1.14) rotate(5deg); }
+    70% { transform: scale(1) rotate(0deg); }
+    82% { transform: scale(1.08) rotate(-3deg); }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  /* Reduced motion (D-8): a short fade in, then the effect stays visible and still for the rest of the 2,500 ms. */
+  @keyframes rps-effect-fade {
+    0% { opacity: 0; }
+    12%, 100% { opacity: 1; }
+  }
+}
+
+.battle-hand {
+  --rps-tilt: -10deg;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-block: 0.25rem;
+  transform-origin: 50% 80%;
+}
+.battle-hand--computer { --rps-tilt: 10deg; }
+@media (min-width: 640px) {
+  .battle-hand { width: 8rem; height: 8rem; }
+}
+.battle-hand__img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+.battle-hand__img[hidden] { display: none; }
+
+/* AC-06: the final Rock is distinguished from the preparatory fist by a gold
+   halo. The halo is static (always visible) and only bursts under motion-safe.
+   It stays inside the hand box (inset 4% + 2px ring), also during the hand's
+   1.08 reveal pop, so it never covers the caption or the move label. */
+.battle-hand__flash {
+  position: absolute;
+  inset: 4%;
+  border-radius: 9999px;
+  border: 4px solid #ffc400;
+  background: radial-gradient(circle, rgb(255 247 90 / 0.95) 0%, rgb(255 196 0 / 0.55) 45%, rgb(255 196 0 / 0) 70%);
+  box-shadow: 0 0 0 2px #111;
+}
+
+.battle-center {
+  display: grid;
+  place-items: center;
+  min-width: 3.5rem;
+  min-height: 3.5rem;
+}
+@media (min-width: 640px) {
+  .battle-center { min-width: 6rem; }
+}
+
+.battle-countdown {
+  display: grid;
+  place-items: center;
+  min-width: 3rem;
+  height: 3rem;
+  padding-inline: 0.5rem;
+  border: 3px solid #0f172a;
+  border-radius: 9999px;
+  background: #fff;
+  color: #0f172a;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+/* Battle effect: comic impact ("BOOM") between the two hands (PO visual feedback).
+   Layers: impact flash, rotating impact rays, black-outlined starburst coloured by
+   the move pair, comic word. The size comes from --rps-fx (set by the Quick Play
+   view). Movement runs only under motion-safe, for the full 2,500 ms
+   (PRESENTATION_TIMING.battleEffect), and every layer ends in the static state
+   kept by the result view: the rays turn by a multiple of their 18° period and
+   the flash is gone. */
+@theme {
+  --animate-rps-rays: rps-rays 2500ms linear both;
+  --animate-rps-impact-flash: rps-impact-flash 2500ms ease-out both;
+
+  /* Full strength at the impact, settling to the static opacity of .battle-effect__rays (0.45), so the rays
+     never hide the revealed gestures during the Result Hold and there is no jump at the end. */
+  @keyframes rps-rays {
+    from { transform: rotate(0deg); opacity: 1; }
+    60% { opacity: 1; }
+    to { transform: rotate(180deg); opacity: 0.45; }
+  }
+  @keyframes rps-impact-flash {
+    0% { opacity: 0; transform: scale(0.4); }
+    6% { opacity: 1; transform: scale(1); }
+    32% { opacity: 0; transform: scale(1.45); }
+    100% { opacity: 0; transform: scale(1.45); }
+  }
+}
+
+.battle-effect {
+  --rps-star: polygon(50% 0%, 56.4% 17.6%, 69.1% 3.8%, 70.6% 19.2%, 85.4% 14.6%, 77.4% 31.7%, 96.2% 30.9%, 86.3% 42.8%, 100% 50%, 82.4% 56.4%, 96.2% 69.1%, 80.8% 70.6%, 85.4% 85.4%, 68.3% 77.4%, 69.1% 96.2%, 57.2% 86.3%, 50% 100%, 43.6% 82.4%, 30.9% 96.2%, 29.4% 80.8%, 14.6% 85.4%, 22.6% 68.3%, 3.8% 69.1%, 13.7% 57.2%, 0% 50%, 17.6% 43.6%, 3.8% 30.9%, 19.2% 29.4%, 14.6% 14.6%, 31.7% 22.6%, 30.9% 3.8%, 42.8% 13.7%);
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--rps-fx, 7rem);
+  height: var(--rps-fx, 7rem);
+}
+
+.battle-effect__flash {
+  position: absolute;
+  inset: -35%;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff 0 28%, rgb(255 255 255 / 0.85) 42%, rgb(255 247 90 / 0) 70%);
+  opacity: 0;
+}
+
+.battle-effect__rays {
+  position: absolute;
+  inset: -20%;
+  border-radius: 9999px;
+  opacity: 0.45;
+  background: repeating-conic-gradient(from 0deg, #ffe600 0deg 7deg, transparent 7deg 18deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 0 30%, #000 34% 56%, transparent 70%);
+  mask-image: radial-gradient(circle, transparent 0 30%, #000 34% 56%, transparent 70%);
+}
+
+.battle-effect__burst-outline,
+.battle-effect__shape {
+  position: absolute;
+  inset: 0;
+  clip-path: var(--rps-star);
+}
+.battle-effect__burst-outline { background: #111; }
+.battle-effect__shape {
+  inset: 5%;
+  background: radial-gradient(circle at 50% 46%, #fff8b0 0 16%, var(--rps-fx-core) 42%, var(--rps-fx-edge) 100%);
+}
+
+.battle-effect__label {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: calc(var(--rps-fx, 7rem) * 0.23);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: #fff;
+  -webkit-text-stroke: 0.09em #111;
+  paint-order: stroke fill;
+  text-shadow: 0.07em 0.07em 0 #111;
+  transform: rotate(-8deg);
+  white-space: nowrap;
+}
+
+/* Colour by move pair (the pair says nothing about the winner). */
+.battle-effect--crush { --rps-fx-core: #ffa21a; --rps-fx-edge: #e0300b; }
+.battle-effect--slash { --rps-fx-core: #3cc4ff; --rps-fx-edge: #1d4ed8; }
+.battle-effect--wrap { --rps-fx-core: #4ade80; --rps-fx-edge: #15803d; }
+.battle-effect--clash { --rps-fx-core: #ffd84a; --rps-fx-edge: #9333ea; }
+
+/* ------------------------------------------------------------------------
+   RPS-011 V2.0 Quick Play – Computer Mode (Single Round matches).
+   Background: the Landing V3 responsive background, reused unchanged
+   (OP-QP-06). The gameplay panel is a light, translucent plate (no black
+   frame); its blue-to-red tint follows Player Blue / Computer Red (QP-04).
+   The two hands are the focus: --rps-hand scales with the viewport width and
+   height, so the whole view fits without scrolling. VS / the battle effect
+   (--rps-fx) sit over the gap between the hands and overlap only their inner
+   edge. Controls are at least 44 × 44 CSS px. The result actions keep their
+   space during the Result Hold, so nothing shifts when they appear (OP-QP-04).
+   ------------------------------------------------------------------------ */
+.quick-play-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--landing-navy);
+}
+
+.quick-play {
+  --rps-hand: clamp(7rem, min(36vw, 40vh), 22rem);
+  --rps-fx: clamp(5rem, min(22vw, 28vh), 13rem);
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.5rem 1rem;
+}
+@media (min-width: 640px) {
+  .quick-play { padding: 1rem 1.5rem 1.5rem; }
+}
+
+/* Top bar: the Back to Home slot, kept at a fixed height when the button is hidden. */
+.quick-play__bar {
+  display: flex;
+  align-self: stretch;
+}
+.quick-play__bar-home {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+}
+
+/* The board holds the session strip and the gameplay panel together, centred as one block, so the strip stays on
+   the panel. The strip always sits directly above the panel, never over it: 6px apart on narrow / short screens,
+   10px apart on wide, tall landscape screens. */
+.quick-play__board {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  width: min(100%, 68rem);
+  margin-block: auto;
+}
+
+/* Session strip: recent results above the session statistics. Light, slightly translucent plate with a thin white
+   edge and a soft shadow (no dark frame), so it reads on the blue–red background without competing with the hands. */
+.quick-play-session {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: min(100%, 20rem);
+  padding: 0.375rem 0.75rem 0.4375rem;
+  border: 1px solid rgb(255 255 255 / 0.9);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.86);
+  box-shadow: 0 6px 18px rgb(7 29 80 / 0.25);
+}
+/* Desktop: the strip stays in flow above the panel (never over its edge), centred, 10px apart. The Back to Home
+   row (top left) takes no flow height here, so the strip + panel block is centred in the full height and the panel
+   keeps its size without scrolling; the strip is centred, so it never meets the button. */
+@media (min-width: 1024px) and (min-height: 640px) and (orientation: landscape) {
+  .quick-play__board { gap: 0.625rem; }
+  .quick-play__bar {
+    position: relative;
+    z-index: 4;
+    margin-bottom: calc(-3rem - 0.75rem); /* the bar's min-height + the .quick-play gap */
+    pointer-events: none; /* only the button takes input; the strip's tooltips stay reachable */
+  }
+  .quick-play__home { pointer-events: auto; }
+}
+
+/* The row is taller than a badge and never clips, so every badge keeps its full circle and outline. */
+.quick-play-session__recent {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3125rem;
+  height: 1.75rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0 0.125rem;
+  list-style: none;
+}
+
+/* A true circle: fixed width, aspect-ratio 1 / 1, border included in the box; the letter is centred both ways. */
+.quick-play-session__badge {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 1.5rem;
+  height: auto;
+  aspect-ratio: 1 / 1;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 900;
+  line-height: 1;
+  box-shadow: 0 1px 3px rgb(15 23 42 / 0.3);
+}
+/* W green and L red with white letters (contrast 5.0:1 and 4.8:1); D orange with a dark letter (7.0:1). */
+.quick-play-session__badge--win { background: #15803d; }
+.quick-play-session__badge--lose { background: #dc2626; }
+.quick-play-session__badge--draw { background: #f97316; color: #111827; }
+/* Narrow phones: ten badges (10 × 1.375rem + 9 × 0.25rem) fit inside the strip without clipping. */
+@media (max-width: 359px) {
+  .quick-play-session__recent { gap: 0.25rem; }
+  .quick-play-session__badge { width: 1.375rem; font-size: 0.6875rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .quick-play-session__badge:last-child { animation: rps-badge-in 280ms ease-out both; }
+}
+@keyframes rps-badge-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+.quick-play-session__empty {
+  color: #475569;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.75rem;
+}
+
+.quick-play-session__stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  width: 100%;
+  margin: 0;
+  text-align: center;
+}
+.quick-play-session__stats dt {
+  color: #475569;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.quick-play-session__stats dd {
+  margin: 0;
+  color: #0f172a;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+
+.quick-play__home {
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 3px solid var(--landing-ink);
+  box-shadow: 0 4px 0 var(--landing-ink);
+}
+
+.quick-play__panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%; /* the board sets the maximum width and the vertical centring */
+  padding: 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 1.75rem;
+  background: linear-gradient(90deg, rgb(219 234 254 / 0.94), rgb(255 255 255 / 0.94) 50%, rgb(254 226 226 / 0.94));
+  box-shadow: 0 18px 40px rgb(7 29 80 / 0.35);
+}
+@media (min-width: 640px) {
+  .quick-play__panel { padding: 1.25rem 2rem 1.5rem; }
+}
+
+/* Best of 3 / 5 and Endless: the match bar at the top of the panel (format, score, round progress). The hands are
+   a little smaller in these modes so the panel keeps the Single Round height budget on phones. */
+.quick-play-root:not([data-mode="single"]) .quick-play {
+  --rps-hand: clamp(6.5rem, min(34vw, 33vh), 20rem);
+}
+/* The match bar already names both sides (You … Computer, in their colours) right above the hands. */
+.quick-play-root:not([data-mode="single"]) .quick-play__names { display: none; }
+.quick-play-match {
+  display: grid;
+  justify-items: center;
+  gap: 0.125rem;
+  text-align: center;
+}
+.quick-play-match__format {
+  color: #475569;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1rem;
+  text-transform: uppercase;
+}
+.quick-play-match__score {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.75rem;
+  line-height: 1;
+}
+.quick-play-match__side {
+  font-family: var(--font-display);
+  font-size: clamp(1rem, 3.4vw, 1.5rem);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.quick-play-match__side--player { color: #1d4ed8; }
+.quick-play-match__side--computer { color: #b91c1c; }
+.quick-play-match__points {
+  color: var(--landing-navy);
+  font-family: var(--font-display);
+  font-size: clamp(1.75rem, 6vw, 2.75rem);
+  letter-spacing: 0.04em;
+  text-shadow: 0.05em 0.05em 0 var(--landing-gold);
+  white-space: nowrap;
+}
+.quick-play-match__progress {
+  color: #334155;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  white-space: nowrap;
+}
+/* The match result uses the result slot's size but a slightly smaller face, so "MATCH LOST" fits narrow phones. */
+.quick-play-result__label--match { font-size: calc(var(--rps-result-size) * 0.8); }
+
+.quick-play__stage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.quick-play__names,
+.quick-play__arena {
+  width: min(100%, calc(2 * var(--rps-hand) + 0.85 * var(--rps-fx) + 1rem));
+  margin-inline: auto;
+}
+
+.quick-play__names {
+  display: flex;
+  justify-content: space-between;
+}
+
+.quick-play__name {
+  width: var(--rps-hand);
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  line-height: 1;
+  letter-spacing: 0.05em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.quick-play__name--player { color: #1d4ed8; }
+.quick-play__name--computer { color: #b91c1c; }
+
+.quick-play__arena {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.quick-play__side {
+  display: grid;
+  place-items: center;
+  width: var(--rps-hand);
+  min-width: 0;
+}
+
+.quick-play .battle-hand {
+  width: var(--rps-hand);
+  height: var(--rps-hand);
+  margin: 0;
+}
+
+.quick-play .battle-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.quick-play .battle-countdown {
+  min-width: calc(var(--rps-fx) * 0.44);
+  height: calc(var(--rps-fx) * 0.44);
+  border-width: 4px;
+  font-size: calc(var(--rps-fx) * 0.2);
+  box-shadow: 0 4px 0 #0f172a;
+}
+
+/* The zone below the arena. The play layer (hint + move controls) and the result layer (label, moves line,
+   actions) share one grid cell, so the zone is always as tall as the taller layer and both layers always take
+   part in layout: the panel has one size in every state, and nothing above or below it moves. A layer that is
+   not active is hidden in place (visibility), never removed; the play layer is also inert / aria-hidden then. */
+.quick-play__zone {
+  --rps-result-size: clamp(2.5rem, min(9vw, 8vh), 4.5rem);
+  display: grid;
+  width: min(100%, 44rem);
+  margin-inline: auto;
+}
+
+.quick-play__layer {
+  grid-area: 1 / 1;
+  align-self: center;
+  min-width: 0;
+}
+.quick-play__layer:not([data-active]) { visibility: hidden; }
+
+.quick-play__hint {
+  margin-bottom: 0.5rem;
+  color: #334155;
+  font-weight: 600;
+  text-align: center;
+}
+/* Hidden from T0 without giving up its line, so pressing a move does not shift the panel. */
+.quick-play__hint:not([data-visible]) { visibility: hidden; }
+
+.quick-play-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+/* Reserved slots: each has a fixed height that its content never exceeds (single line, no wrapping). */
+.quick-play-result__slot--label {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--rps-result-size);
+}
+
+.quick-play-result__label {
+  font-family: var(--font-display);
+  font-size: var(--rps-result-size);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.quick-play-result__label--win { color: #1d4ed8; }
+.quick-play-result__label--lose { color: #b91c1c; }
+.quick-play-result__label--draw { color: #0f172a; }
+/* A light fade-in inside the reserved slot (opacity / scale only: no layout change). */
+@media (prefers-reduced-motion: no-preference) {
+  .quick-play-result__label { animation: rps-result-in 280ms ease-out both; }
+}
+@keyframes rps-result-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: none; }
+}
+
+.quick-play-result__moves {
+  max-width: 100%;
+  height: 1.5rem;
+  overflow: hidden;
+  color: #334155;
+  font-size: clamp(0.8rem, 3.6vw, 1rem);
+  font-weight: 600;
+  line-height: 1.5rem;
+  white-space: nowrap;
+}
+
+.quick-play-result__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  height: 3.5rem;
+}
+@media (max-width: 359px) {
+  .quick-play-result__actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: center;
+    height: 7.25rem;
+  }
+}
+
+.quick-play__action {
+  min-width: 9rem;
+  min-height: 44px;
+}
+
+/* Quick Play move controls only (MoveSelection is shared with the multi-round view, which is unchanged):
+   the emoji is 2.5rem instead of 1.5rem (×1.67), with line-height 1 and a tighter gap, so the button keeps its
+   existing 6rem height (2px border + 0.75rem padding + 2.5rem emoji + 0.25rem gap + 1.5rem label + 0.75rem
+   padding + 2px border = 96px). */
+.quick-play .move-button {
+  gap: 0.25rem;
+}
+.quick-play .move-button > span[aria-hidden="true"] {
+  font-size: 2.5rem;
+  line-height: 1;
+}
+
+.quick-play__error {
+  padding: 1rem;
+  border: 1px solid #991b1b;
+  border-radius: 0.75rem;
+  background: #fef2f2;
+}
+
+/* ------------------------------------------------------------------------
+   Game Options (Comic Battle). The approved Landing background (reused via
+   LandingBackground) behind a light, translucent white panel with a soft
+   shadow and a light border (no black frame). Mode and difficulty choices are
+   whole-card labels around hidden native radios. Mobile: 2 × 2 modes and one
+   row of three difficulties; >= 768px: four modes in one row.
+   ------------------------------------------------------------------------ */
+.options-root {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background-color: var(--landing-navy);
+}
+
+.options-shell {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding:
+    max(0.75rem, env(safe-area-inset-top)) max(0.625rem, env(safe-area-inset-right))
+    max(0.75rem, env(safe-area-inset-bottom)) max(0.625rem, env(safe-area-inset-left));
+}
+
+.options-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  width: min(100%, 58rem);
+  padding: 1rem 0.875rem;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.5rem;
+  background: rgb(255 255 255 / 0.93);
+  color: #0f172a;
+  box-shadow: 0 18px 40px rgb(7 29 80 / 0.35);
+}
+
+.options-panel__head { text-align: center; }
+.options-panel__eyebrow {
+  color: #475569;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.options-panel__title {
+  margin-top: 0.125rem;
+  color: var(--landing-navy);
+  font-family: var(--font-display);
+  font-size: 2.125rem;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0.05em 0.05em 0 var(--landing-gold);
+}
+.options-panel__intro {
+  margin: 0.375rem auto 0;
+  max-width: 34rem;
+  color: #475569;
+  font-size: 0.875rem;
+  line-height: 1.35;
+}
+
+.options-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+.options-group__legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--landing-navy);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.options-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.options-difficulty {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+/* Card: the whole label is the target. Unselected = light surface, subtle border; selected = gold gradient, navy
+   border and a check badge. The border width never changes, so selecting a card moves nothing. */
+.option-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0.625rem 0.5rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 1rem;
+  background: #f8fafc;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.option-card:hover { border-color: #64748b; }
+.option-card:has(:checked) {
+  border-color: var(--landing-navy);
+  background: linear-gradient(180deg, #fffbe0, #ffe27a);
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.25), 0 8px 18px rgb(7 29 80 / 0.18);
+}
+.option-card:has(:focus-visible) {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .option-card:active { transform: translateY(1px); }
+}
+
+.option-card__icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: var(--landing-navy);
+}
+.option-card__img { width: 72%; height: auto; }
+.option-card__badge {
+  position: absolute;
+  right: -0.25rem;
+  bottom: -0.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: #dc2626;
+  color: #fff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.option-card__text { display: flex; flex-direction: column; gap: 0.125rem; min-width: 0; }
+.option-card__name {
+  color: #0f172a;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.option-card__detail {
+  color: #475569;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+
+/* Selection check (top right): hidden until the card is selected. */
+.option-card__check {
+  position: absolute;
+  top: 0.375rem;
+  right: 0.375rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--landing-navy);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 120ms ease, transform 120ms ease;
+}
+.option-card__check::after {
+  content: "";
+  position: absolute;
+  top: 0.25rem;
+  left: 0.4375rem;
+  width: 0.3125rem;
+  height: 0.5625rem;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.option-card:has(:checked) .option-card__check { opacity: 1; transform: none; }
+
+/* Difficulty: a compact card with a 1 – 3 bar meter (green / amber / red). */
+.option-card--difficulty { padding: 0.5rem 0.375rem; gap: 0.1875rem; }
+.option-card__meter {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.1875rem;
+  height: 1.125rem;
+}
+.option-card__meter > span {
+  width: 0.375rem;
+  border-radius: 2px;
+  background: #cbd5e1;
+}
+.option-card__meter > span:nth-child(1) { height: 40%; }
+.option-card__meter > span:nth-child(2) { height: 70%; }
+.option-card__meter > span:nth-child(3) { height: 100%; }
+.option-card--easy { --meter: #16a34a; }
+.option-card--normal { --meter: #f59e0b; }
+.option-card--hard { --meter: #dc2626; }
+.option-card__meter[data-level="1"] > span:nth-child(-n + 1),
+.option-card__meter[data-level="2"] > span:nth-child(-n + 2),
+.option-card__meter[data-level="3"] > span { background: var(--meter); }
+
+/* Actions: Start (gold, like PLAY NOW) and Back to Home side by side. */
+.options-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.options-actions__start,
+.options-actions__back {
+  min-height: 48px;
+  padding: 0.5rem 0.75rem;
+  border-radius: 9999px;
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.1;
+  transition: filter 120ms ease, background-color 120ms ease;
+}
+.options-actions__start {
+  border: 2px solid var(--landing-ink-soft);
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.4);
+}
+.options-actions__start:hover { filter: brightness(1.06); }
+.options-actions__start:disabled { cursor: not-allowed; filter: grayscale(1); opacity: 0.6; }
+.options-actions__back {
+  border: 2px solid #cbd5e1;
+  background: #fff;
+  color: var(--landing-navy);
+}
+.options-actions__back:hover { background: #f1f5f9; }
+.options-actions__start:focus-visible,
+.options-actions__back:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* Very narrow phones: keep the difficulty names large; the descriptions stay but get tighter. */
+@media (max-width: 359px) {
+  .options-panel { padding: 0.875rem 0.625rem; }
+  .option-card--difficulty .option-card__detail { font-size: 0.6875rem; }
+}
+
+@media (min-width: 768px) {
+  .options-shell { padding: 1.5rem; }
+  .options-panel { gap: 1.25rem; padding: 1.75rem 2rem 2rem; border-radius: 2rem; }
+  .options-panel__title { font-size: 3rem; }
+  .options-panel__intro { font-size: 1rem; }
+  .options-group__legend { font-size: 1.5rem; }
+  .options-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.875rem; }
+  .options-difficulty { gap: 0.875rem; }
+  .option-card { padding: 1rem 0.75rem; gap: 0.5rem; }
+  .option-card__icon { width: 4rem; height: 4rem; }
+  .option-card__badge { width: 1.5rem; height: 1.5rem; font-size: 0.8125rem; }
+  .option-card__name { font-size: 1.0625rem; }
+  .option-card__detail { font-size: 0.8125rem; }
+  .option-card--difficulty { flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 0.5rem; padding: 0.75rem; }
+  .option-card--difficulty .option-card__detail { flex-basis: 100%; }
+  .options-actions { display: flex; justify-content: center; gap: 0.875rem; }
+  .options-actions__start,
+  .options-actions__back { min-width: 13rem; font-size: 1.0625rem; }
 }
