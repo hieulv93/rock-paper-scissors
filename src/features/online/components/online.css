@@ -2,6 +2,10 @@
    Reuses the Landing V3 palette (navy, gold, white rings, Bangers display type, Blue vs Red backdrop) without
    new artwork. */
 .online-shell {
+  /* Positioned and isolated so the Online match can show Computer Mode's background artwork (.landing-bg, z-index -1)
+     behind the content. No visual change on its own. */
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex: 1;
   min-height: 100dvh;
@@ -585,31 +589,43 @@
   text-align: center;
 }
 
-.online-match__banner--win,
-.online-match__banner--lose,
-.online-match__banner--draw {
-  border: 3px solid var(--landing-ink-soft);
-  font-size: clamp(2rem, 9vw, 2.75rem);
-  line-height: 1.1;
-  box-shadow: 0 0 0 3px var(--landing-white);
+/* Result: Computer Mode's result presentation — its light blue → white → red gameplay plate (.quick-play__panel) and
+   its result label typography (.quick-play-result__label: Bangers, same size scale, spacing and fade-in), with the
+   outcome colours of its session badges: win green, lose bright red, draw orange (orange-600 rather than the badge's
+   orange-500, which is too light for text on the near-white plate). */
+.online-match__result {
+  display: grid;
+  place-items: center;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 1.75rem;
+  background: linear-gradient(90deg, rgb(219 234 254 / 0.94), rgb(255 255 255 / 0.94) 50%, rgb(254 226 226 / 0.94));
+  box-shadow: 0 18px 40px rgb(7 29 80 / 0.35);
 }
 
-.online-match__banner--win {
-  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold));
-  color: var(--landing-navy);
+.online-match__result-label {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, min(9vw, 8vh), 4.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.online-match__result-label--win { color: #15803d; }
+.online-match__result-label--lose { color: #dc2626; }
+.online-match__result-label--draw { color: #ea580c; }
+@media (prefers-reduced-motion: no-preference) {
+  .online-match__result-label { animation: rps-result-in 280ms ease-out both; }
 }
 
-.online-match__banner--lose {
-  background: #c8141f;
-  color: var(--landing-white);
-}
-
-.online-match__banner--draw {
-  background: var(--landing-white);
-  color: var(--landing-navy);
-}
-
+/* Back to Online Lobby after the result: Computer Mode's result action button (.primary-button .quick-play__action). */
 .online-match .online-match__lobby {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-width: 9rem;
+  min-height: 44px;
   text-decoration: none;
 }
 

@@ -31,7 +31,8 @@ const HAND_SRC: Record<"you" | "opponent", Record<Move, string>> = {
   },
 };
 
-const RESULT_TEXT = { win: "You win!", lose: "You lose", draw: "Draw!" } as const;
+// Upper-case labels, as Computer Mode's result labels ("WIN" / "LOSE" / "DRAW").
+const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE", draw: "DRAW!" } as const;
 
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 
@@ -221,14 +222,16 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
       ) : null}
 
       {view.outcome ? (
-        <p
-          role="status"
-          className={`online-match__banner online-match__banner--${view.outcome}`}
-          data-testid="match-result"
-          data-outcome={view.outcome}
-        >
-          {RESULT_TEXT[view.outcome]}
-        </p>
+        <div className="online-match__result">
+          <p
+            role="status"
+            className={`online-match__result-label online-match__result-label--${view.outcome}`}
+            data-testid="match-result"
+            data-outcome={view.outcome}
+          >
+            {RESULT_TEXT[view.outcome]}
+          </p>
+        </div>
       ) : null}
 
       {error ? (
@@ -240,7 +243,7 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
       <Link
         href="/online"
         prefetch={false}
-        className={completed ? "online-button online-match__lobby" : "online-match__leave"}
+        className={completed ? "primary-button online-match__lobby" : "online-match__leave"}
         data-testid="match-back-to-lobby"
       >
         Back to Online Lobby

@@ -118,7 +118,7 @@ describe("WS-03D Online match", () => {
     await tick(2500);
     const result = screen.getByTestId("match-result");
     expect(result).toHaveAttribute("data-outcome", "lose");
-    expect(result).toHaveTextContent("You lose");
+    expect(result).toHaveTextContent("YOU LOSE");
     expect(handSources("match-player-you")).toEqual(["/images/quick-play/hands/player-rock.svg"]);
     expect(handSources("match-player-opponent")).toEqual(["/images/quick-play/hands/computer-paper.svg"]);
     expect(screen.getByTestId("match-player-opponent")).toHaveClass("is-winner");
@@ -130,14 +130,18 @@ describe("WS-03D Online match", () => {
   });
 
   it.each([
-    [1, 1, "win", "You win!"],
-    [null, 1, "draw", "Draw!"],
-    [2, 2, "win", "You win!"],
+    [1, 1, "win", "YOU WIN!"],
+    [null, 1, "draw", "DRAW!"],
+    [2, 2, "win", "YOU WIN!"],
+    [1, 2, "lose", "YOU LOSE"],
   ] as const)("shows the server winner seat %s to viewer seat %s as %s", (winnerSeat, viewerSeat, outcome, text) => {
     vi.stubGlobal("fetch", vi.fn());
     render(<OnlineMatch initialMatch={completed(winnerSeat, viewerSeat)} />);
     expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", outcome);
     expect(screen.getByTestId("match-result")).toHaveTextContent(text);
+    // Outcome colour (green / bright red / orange) comes from this class.
+    expect(screen.getByTestId("match-result")).toHaveClass("online-match__result-label", `online-match__result-label--${outcome}`);
+    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
     expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
   });
 
@@ -250,7 +254,7 @@ describe("WS-03D Private Room → match", () => {
   });
 
   it("waiting room: no match request until the opponent joins", async () => {
-    const fetchMock = vi.fn(async (_url: string) => json({ room: room("waiting") }));
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => json({ room: room("waiting") }));
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomView initialRoom={room("waiting")} />);
     await tick(3000);
