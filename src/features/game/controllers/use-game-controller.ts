@@ -9,7 +9,7 @@ import {
   type Move,
   type Round,
 } from "@/features/game/engine";
-import { chooseComputerMove, type CompletedPlayerMove, type RandomSource } from "@/features/game/ai";
+import { chooseComputerMove, createSessionAiMemoryStore, type AiMemory, type AiMemoryStore, type RandomSource } from "@/features/game/ai";
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { useCallback, useState } from "react";
 
@@ -21,6 +21,11 @@ export interface GameRuntimeDependencies {
   createId: (kind: EntityIdKind) => string;
   now: (kind: TimestampKind) => number;
   random: RandomSource;
+  /**
+   * AI Session Memory. Omitted: a fresh guest, in-memory store owned by this controller (one play session). A future
+   * account-backed store can be injected here without changing the controller or the strategies.
+   */
+  aiMemory?: AiMemoryStore;
 }
 
 export interface GameSetup {
@@ -78,10 +83,6 @@ function unexpectedError(error: unknown): ControllerError {
   return { code: "CONTROLLER_ERROR", message: error instanceof Error ? error.message : "The game could not be completed." };
 }
 
-function projectCompletedHistory(match: Match): CompletedPlayerMove[] {
-  return match.rounds.map(({ playerMove: move, roundNumber }) => ({ move, roundNumber }));
-}
-
 export interface GameController {
   getState(): GameControllerSnapshot;
   setSetup(setup: GameSetup): GameControllerSnapshot;
@@ -92,6 +93,14 @@ export interface GameController {
   retry(): GameControllerSnapshot;
   replay(): GameControllerSnapshot;
   returnToSetup(): GameControllerSnapshot;
+  /** The current AI Session Memory (read-only value). */
+  getAiMemory(): AiMemory;
+  /**
+   * Reset Session: starts a fresh guest session by clearing AI Session Memory (exactly once). This is the only action
+   * that clears it; PLAY AGAIN, new matches, mode changes and every navigation keep it (PO lifecycle decision).
+   * Match state is untouched.
+   */
+  resetSession(): GameControllerSnapshot;
 }
 
 export function createGameController(dependencies: GameRuntimeDependencies, initialSetup: GameSetup = { mode: null, difficulty: null }): GameController {
@@ -104,6 +113,7 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
   };
   let locked = false;
   let pendingMove: Move | null = null;
+  const aiMemory = dependencies.aiMemory ?? createSessionAiMemoryStore();
 
   const state = (): GameControllerSnapshot => cloneSnapshot(snapshot);
 
@@ -134,10 +144,10 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
     pendingMove = playerMove;
     const previousMatch = snapshot.match;
     snapshot = { ...snapshot, phase: "resolving", error: null };
-    const history = projectCompletedHistory(previousMatch);
+    // The AI sees only rounds completed before this one (session memory), never the current player move.
     const computerMove = chooseComputerMove({
       difficulty: previousMatch.difficulty!,
-      history,
+      memory: aiMemory.read(),
       random: dependencies.random,
     });
     const result = playRound(previousMatch, {
@@ -151,6 +161,11 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
       return state();
     }
     pendingMove = null;
+    // Recorded once, here, when the Engine has accepted the round: presentation timers and re-renders never record.
+    const completedRound = result.value.rounds.at(-1);
+    if (completedRound) {
+      aiMemory.record(completedRound.id, { playerMove: completedRound.playerMove, computerMove: completedRound.computerMove });
+    }
     snapshot = {
       ...snapshot,
       phase: result.value.status === "completed" ? "completed" : "feedback",
@@ -163,6 +178,13 @@ export function createGameController(dependencies: GameRuntimeDependencies, init
 
   return {
     getState: state,
+    getAiMemory: () => aiMemory.read(),
+    resetSession() {
+      return withLock(() => {
+        aiMemory.reset();
+        return state();
+      });
+    },
     setSetup(setup) {
       return withLock(() => {
         if (snapshot.match && snapshot.match.status === "in_progress") return invalidAction("Setup cannot change during an active match.");
@@ -284,6 +306,7 @@ export function useGameController(initialSetup: GameSetup = { mode: null, diffic
     retry: () => update((controller) => controller.retry()),
     replay: () => update((controller) => controller.replay()),
     returnToSetup: () => update((controller) => controller.returnToSetup()),
+    resetSession: () => update((controller) => controller.resetSession()),
   };
 }
 

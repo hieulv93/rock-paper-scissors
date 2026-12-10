@@ -1,6 +1,7 @@
 import type { Difficulty, Move } from "@/features/game/types/domain";
 import { AIInputError } from "./errors";
-import type { AiInput, CompletedPlayerMove, RandomSource } from "./types";
+import { AI_MEMORY_VERSION, type AiMemory } from "./memory";
+import type { AiInput, RandomSource } from "./types";
 
 const DIFFICULTIES: readonly Difficulty[] = ["easy", "normal", "hard"];
 const MOVES: readonly Move[] = ["rock", "paper", "scissors"];
@@ -23,37 +24,29 @@ export function validateRandomSource(value: unknown): asserts value is RandomSou
   }
 }
 
-export function validateHistory(value: unknown): asserts value is readonly CompletedPlayerMove[] {
-  if (!Array.isArray(value)) {
-    invalid("history must be an Array");
+export function validateMemory(value: unknown): asserts value is AiMemory {
+  if (value === null || typeof value !== "object") {
+    invalid("memory must be an object");
   }
-
-  const history = value as unknown[];
-  if (history.length === 0) {
-    return;
+  const memory = value as { version?: unknown; rounds?: unknown };
+  if (memory.version !== AI_MEMORY_VERSION) {
+    invalid("memory version is not supported");
   }
-
-  for (let index = 0; index < history.length; index += 1) {
-    const entry = history[index];
+  if (!Array.isArray(memory.rounds)) {
+    invalid("memory.rounds must be an Array");
+  }
+  const rounds = memory.rounds as unknown[];
+  for (let index = 0; index < rounds.length; index += 1) {
+    const entry = rounds[index];
     if (entry === null || typeof entry !== "object") {
-      invalid(`history[${index}] must be an object`);
+      invalid(`memory.rounds[${index}] must be an object`);
     }
-
-    const candidate = entry as { move?: unknown; roundNumber?: unknown };
-    if (!isMove(candidate.move)) {
-      invalid(`history[${index}].move is invalid`);
+    const round = entry as { playerMove?: unknown; computerMove?: unknown };
+    if (!isMove(round.playerMove)) {
+      invalid(`memory.rounds[${index}].playerMove is invalid`);
     }
-    if (typeof candidate.roundNumber !== "number" || !Number.isInteger(candidate.roundNumber) || candidate.roundNumber <= 0) {
-      invalid(`history[${index}].roundNumber must be a positive integer`);
-    }
-    if (index === 0 && candidate.roundNumber !== 1) {
-      invalid("history must start at roundNumber 1");
-    }
-    if (index > 0) {
-      const previous = history[index - 1] as { roundNumber: number };
-      if (candidate.roundNumber !== previous.roundNumber + 1) {
-        invalid("history round numbers must be sequential and ordered oldest to newest");
-      }
+    if (!isMove(round.computerMove)) {
+      invalid(`memory.rounds[${index}].computerMove is invalid`);
     }
   }
 }
@@ -63,10 +56,10 @@ export function validateAiInput(value: unknown): asserts value is AiInput {
     invalid("AI input must be an object");
   }
 
-  const input = value as { difficulty?: unknown; history?: unknown; random?: unknown };
+  const input = value as { difficulty?: unknown; memory?: unknown; random?: unknown };
   if (!isDifficulty(input.difficulty)) {
     invalid("difficulty is invalid");
   }
-  validateHistory(input.history);
+  validateMemory(input.memory);
   validateRandomSource(input.random);
 }

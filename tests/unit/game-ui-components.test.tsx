@@ -84,6 +84,7 @@ describe("Game Screen", () => {
         retry: handleRetry,
         replay: vi.fn(),
         returnToSetup: vi.fn(),
+        resetSession: vi.fn(),
       };
     });
 

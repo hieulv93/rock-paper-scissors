@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createSessionAiMemoryStore, type AiMemoryStore } from "@/features/game/ai";
 import { createGameController, type GameRuntimeDependencies } from "@/features/game/controllers/use-game-controller";
 import type { GameMode, Move } from "@/features/game/types/domain";
 
@@ -193,24 +194,15 @@ describe("game controller", () => {
     expect(fifth.match?.rounds.map((round) => round.roundNumber)).toEqual([1, 2, 3, 4, 5]);
   });
 
-  it("starts Replay with empty AI history", () => {
-    let calls = 0;
-    const controller = createGameController({
-      ...runtime(),
-      random: () => {
-        calls += 1;
-        return calls <= 4 ? 0.1 : 0.9;
-      },
-    }, { mode: "endless", difficulty: "hard" });
+  it("preserves AI session memory across Replay (PLAY AGAIN)", () => {
+    const controller = createGameController(runtime(0.5), { mode: "endless", difficulty: "hard" });
     controller.startMatch();
-    controller.submitMove("rock");
-    controller.submitMove("rock");
-    controller.submitMove("rock");
-    controller.submitMove("rock");
+    for (let round = 0; round < 4; round += 1) controller.submitMove("rock");
     controller.abandon();
-    const replayed = controller.replay();
-    const firstRound = replayed.match && controller.submitMove("rock").match?.rounds[0];
-    expect(firstRound?.computerMove).toBe("scissors");
+    controller.replay();
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock", "rock", "rock", "rock"]);
+    // Hard has learned the Rock habit from the previous match: the first round of the new match counters it.
+    expect(controller.submitMove("rock").match?.rounds[0].computerMove).toBe("paper");
   });
 
   it("blocks synchronous duplicate submissions before AI is called", () => {
@@ -237,5 +229,159 @@ describe("game controller", () => {
     const current = controller.getState();
     expect(current.match?.rounds).toHaveLength(1);
     expect(current.match?.score.playerWins).toBe(0);
+  });
+});
+
+/** A guest store spy: records what the AI could read at each decision and every record call. */
+function spyStore() {
+  const store = createSessionAiMemoryStore();
+  const readLengths: number[] = [];
+  const recorded: string[] = [];
+  const resets = { count: 0 };
+  const spy: AiMemoryStore = {
+    read: () => {
+      readLengths.push(store.read().rounds.length);
+      return store.read();
+    },
+    record: (roundId, round) => {
+      recorded.push(roundId);
+      return store.record(roundId, round);
+    },
+    reset: () => {
+      resets.count += 1;
+      store.reset();
+    },
+  };
+  return { spy, readLengths, recorded, resets };
+}
+
+describe("game controller — AI Session Memory", () => {
+  it("starts a new session with empty memory", () => {
+    expect(createGameController(runtime()).getAiMemory().rounds).toEqual([]);
+  });
+
+  it("records each completed round once, after the Engine accepts it", () => {
+    const { spy, readLengths, recorded } = spyStore();
+    const controller = createGameController({ ...runtime(), aiMemory: spy }, { mode: "endless", difficulty: "normal" });
+    controller.startMatch();
+    controller.submitMove("rock");
+    controller.submitMove("paper");
+    controller.submitMove("scissors");
+    // The AI read 0, 1 and 2 rounds: never the round it was deciding.
+    expect(readLengths).toEqual([0, 1, 2]);
+    expect(recorded).toEqual(["round-2", "round-3", "round-4"]);
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock", "paper", "scissors"]);
+    expect(controller.getAiMemory().rounds.map((round) => round.computerMove)).toEqual(controller.getState().match?.rounds.map((round) => round.computerMove));
+  });
+
+  it("Quick Play: memory carries across separate Single Round matches", () => {
+    const controller = createGameController(runtime(0.5), { mode: "single", difficulty: "normal" });
+    controller.startMatch();
+    controller.submitMove("rock");
+    controller.replay();
+    controller.submitMove("paper");
+    controller.replay();
+    controller.submitMove("rock");
+    expect(controller.getState().match?.rounds).toHaveLength(1);
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock", "paper", "rock"]);
+  });
+
+  it("multi-round: the next round's AI input includes the previous rounds of the same match", () => {
+    const { spy, readLengths } = spyStore();
+    const controller = createGameController({ ...runtime(0.5), aiMemory: spy }, { mode: "best_of_5", difficulty: "hard" });
+    controller.startMatch();
+    for (const move of ["rock", "rock", "rock"] as const) controller.submitMove(move);
+    expect(readLengths).toEqual([0, 1, 2]);
+  });
+
+  it("a new match after returning to setup, and a mode change, keep the memory", () => {
+    const controller = createGameController(runtime(), { mode: "single", difficulty: "easy" });
+    controller.startMatch();
+    controller.submitMove("rock");
+    controller.returnToSetup();
+    controller.setSetup({ mode: "best_of_3", difficulty: "hard" });
+    controller.startMatch();
+    controller.submitMove("paper");
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock", "paper"]);
+  });
+
+  it("only Reset Session clears memory: replay, abandon, return to setup, mode changes and new matches never reset", () => {
+    const { spy, resets } = spyStore();
+    const controller = createGameController({ ...runtime(), aiMemory: spy }, { mode: "single", difficulty: "easy" });
+    controller.startMatch();
+    controller.submitMove("rock");
+    controller.replay(); // PLAY AGAIN
+    controller.submitMove("paper");
+    controller.returnToSetup(); // Back to Home
+    controller.setSetup({ mode: "best_of_3", difficulty: "normal" }); // Change Game Mode
+    controller.startMatch(); // Start New Match
+    controller.abandon();
+    controller.returnToSetup();
+    controller.setSetup({ mode: "endless", difficulty: "hard" });
+    controller.startMatch();
+    controller.submitMove("scissors");
+    expect(resets.count).toBe(0);
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock", "paper", "scissors"]);
+  });
+
+  it("Reset Session clears memory exactly once without touching match state", () => {
+    const { spy, resets } = spyStore();
+    const controller = createGameController({ ...runtime(), aiMemory: spy }, { mode: "single", difficulty: "easy" });
+    controller.startMatch();
+    const played = controller.submitMove("rock");
+    expect(controller.getAiMemory().rounds).toHaveLength(1);
+    const reset = controller.resetSession();
+    expect(resets.count).toBe(1);
+    expect(controller.getAiMemory().rounds).toEqual([]);
+    expect(reset.match).toEqual(played.match);
+    expect(reset.phase).toBe(played.phase);
+  });
+
+  it("the new session after Reset Session starts empty and learns from its own rounds only", () => {
+    const { spy, readLengths } = spyStore();
+    const controller = createGameController({ ...runtime(), aiMemory: spy }, { mode: "single", difficulty: "easy" });
+    controller.startMatch();
+    controller.submitMove("rock");
+    controller.returnToSetup();
+    controller.resetSession();
+    readLengths.length = 0;
+    controller.startMatch();
+    controller.submitMove("paper");
+    expect(readLengths).toEqual([0]); // the first AI decision of the new session sees no memory
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["paper"]);
+  });
+
+  it("separate controllers (a reload or new page session) never share memory", () => {
+    const first = createGameController(runtime(), { mode: "single", difficulty: "easy" });
+    first.startMatch();
+    first.submitMove("rock");
+    expect(createGameController(runtime(), { mode: "single", difficulty: "easy" }).getAiMemory().rounds).toEqual([]);
+  });
+
+  it("does not record a round that failed, and records its retry exactly once", () => {
+    let calls = 0;
+    const { spy, recorded } = spyStore();
+    const controller = createGameController({
+      ...runtime(),
+      aiMemory: spy,
+      random: () => {
+        calls += 1;
+        if (calls === 1) throw new Error("AI unavailable");
+        return 0.1;
+      },
+    }, { mode: "endless", difficulty: "easy" });
+    controller.startMatch();
+    expect(controller.submitMove("rock").phase).toBe("error");
+    expect(recorded).toEqual([]);
+    controller.retry();
+    expect(recorded).toHaveLength(1);
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock"]);
+  });
+
+  it("does not record a round rejected by the Engine", () => {
+    const controller = start("single");
+    controller.submitMove("rock");
+    controller.submitMove("paper"); // rejected: the Single Round match is complete
+    expect(controller.getAiMemory().rounds.map((round) => round.playerMove)).toEqual(["rock"]);
   });
 });

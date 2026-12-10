@@ -55,6 +55,7 @@ function mockSetupHook(setup: GameSetup, overrides: Partial<GameHook> = {}) {
     retry: vi.fn(),
     replay: vi.fn(),
     returnToSetup: vi.fn(),
+    resetSession: vi.fn(),
     ...overrides,
   }));
   return { calls, setSetup, startMatch };
@@ -391,6 +392,7 @@ describe("RPS-010 Back to Home", () => {
       abandon: vi.fn(),
       retry: vi.fn(),
       replay: vi.fn(),
+      resetSession: vi.fn(),
       returnToSetup: () => {
         returnToSetup();
         phase = "setup";
