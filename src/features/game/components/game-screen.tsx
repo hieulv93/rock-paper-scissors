@@ -4,6 +4,7 @@ import { useGameController, type GameSetup } from "@/features/game/controllers/u
 import type { Difficulty, GameMode } from "@/features/game/types/domain";
 import { GameActions } from "./game-actions";
 import { GameHeader } from "./game-header";
+import { LandingBackground } from "./landing/landing-background";
 import { LandingScreen } from "./landing/landing-screen";
 import { MatchResult } from "./match-result";
 import { MatchSetup } from "./match-setup";
@@ -81,6 +82,7 @@ const handlePlayNow = (event: ReactMouseEvent<HTMLButtonElement>) => {
   game.startMatch();
 };
 // RPS-010 FR-31: every return path clears the match (setup is retained) and shows Landing.
+// AI Session Memory is kept: navigation never clears it (only the internal controller resetSession() does).
 const returnHome = () => {
   game.returnToSetup();
   setEntryView("landing");
@@ -122,12 +124,12 @@ const changeSetup = (change: Partial<{ mode: GameMode; difficulty: Difficulty }>
     onCloseHelp={() => setHelpOpen(false)}
     helpOpen={helpOpen}
   />
-); if (game.phase === "setup") return <main className="game-shell"><MatchSetup mode={game.setup.mode} difficulty={game.setup.difficulty} onModeChange={(mode) => {
+); if (game.phase === "setup") return <div className="options-root"><LandingBackground /><main className="options-shell"><MatchSetup mode={game.setup.mode} difficulty={game.setup.difficulty} onModeChange={(mode) => {
   changeSetup({ mode });
 }}
 onDifficultyChange={(difficulty) => {
   changeSetup({ difficulty });
-}} onStart={game.startMatch} onBackHome={() => setEntryView("landing")} /></main>; if (!game.match) return <main className="game-shell"><section className="game-card mx-auto max-w-xl p-6" role="alert"><h1 className="text-xl font-bold">Unable to start the match</h1><p className="mt-2 text-slate-600">{game.error?.message ?? "Please return to setup and try again."}</p><div className="mt-5"><GameActions phase={game.phase} match={null} onEnd={game.completeEndless} onAbandon={game.abandon} onRetry={game.retry} onReplay={game.replay} onReturnToSetup={returnHome} /></div></section></main>;
+}} onStart={game.startMatch} onBackHome={() => setEntryView("landing")} /></main></div>; if (!game.match) return <main className="game-shell"><section className="game-card mx-auto max-w-xl p-6" role="alert"><h1 className="text-xl font-bold">Unable to start the match</h1><p className="mt-2 text-slate-600">{game.error?.message ?? "Please return to setup and try again."}</p><div className="mt-5"><GameActions phase={game.phase} match={null} onEnd={game.completeEndless} onAbandon={game.abandon} onRetry={game.retry} onReplay={game.replay} onReturnToSetup={returnHome} /></div></section></main>;
 // RPS-011 V2.0 Quick Play: Single Round matches, whatever path started them (OP-QP-01 / OP-QP-02).
 // Best of 3 / 5 and Endless keep the existing gameplay view below, unchanged.
 if (game.match.mode === "single") return (

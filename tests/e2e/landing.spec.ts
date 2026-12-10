@@ -255,11 +255,14 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     await landing.gameOptions(page).click();
 
     const controls = [
-      ...(await page.locator("label.choice-card").all()),
+      ...(await page.locator("label.option-card").all()),
       page.getByRole("button", { name: /start game/i }),
       page.getByRole("button", { name: /back to home/i }),
     ];
     expect(controls.length).toBe(9);
+    // AI Session Memory is internal: Game Options has no memory UI or reset control.
+    await expect(page.getByText(/memory|learns from your moves/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /reset/i })).toHaveCount(0);
     for (const control of controls) {
       const box = await boxOf(control);
       expect(box.width).toBeGreaterThanOrEqual(44);
@@ -270,8 +273,8 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
   test("UX-04 / AC-15: Options Back to Home keeps the selection; PLAY NOW uses it; result Back to Home shows Landing", async ({ page }) => {
     await openLanding(page);
     await landing.gameOptions(page).click();
-    await page.locator("label.choice-card").filter({ hasText: "Best of 5" }).click();
-    await page.locator("label.choice-card").filter({ hasText: "Hard" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Best of 5" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Hard" }).click();
     await page.getByRole("button", { name: /back to home/i }).click();
 
     await expect(landing.heading(page)).toBeVisible();
@@ -294,7 +297,7 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
   test("AX-08 regression measurement: existing gameplay and result controls (report only)", async ({ page }, testInfo) => {
     await openLanding(page);
     await landing.gameOptions(page).click();
-    await page.locator("label.choice-card").filter({ hasText: "Endless" }).click();
+    await page.locator("label.option-card").filter({ hasText: "Endless" }).click();
     await page.getByRole("button", { name: /start game/i }).click();
 
     const measure = async (name: RegExp) => {

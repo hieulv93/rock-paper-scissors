@@ -11,7 +11,7 @@ test("configures and plays a match with accessible controls", async ({ page }) =
   await page.getByRole("button", { name: /game options/i }).click();
 
   // Select Game Mode through its visible choice card.
-  await page.locator("label.choice-card")
+  await page.locator("label.option-card")
     .filter({ hasText: "Single Round" })
     .click();
 
@@ -20,7 +20,7 @@ test("configures and plays a match with accessible controls", async ({ page }) =
   ).toBeChecked();
 
   // Select Difficulty through its visible choice card.
-  await page.locator("label.choice-card")
+  await page.locator("label.option-card")
     .filter({ hasText: "Easy" })
     .click();
 
@@ -76,7 +76,7 @@ test("remains within the mobile viewport across game states", async ({ page }) =
   await expectNoHorizontalOverflow();
 
 // Select Endless mode
-await page.locator("label.choice-card")
+await page.locator("label.option-card")
   .filter({ hasText: "Endless" })
   .click();
 
@@ -85,7 +85,7 @@ await expect(
 ).toBeChecked();
 
 // Select Normal difficulty
-await page.locator("label.choice-card")
+await page.locator("label.option-card")
   .filter({ hasText: "Normal" })
   .click();
 
