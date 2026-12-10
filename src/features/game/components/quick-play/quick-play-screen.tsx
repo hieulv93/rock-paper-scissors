@@ -129,8 +129,7 @@ export function QuickPlayScreen({ match, latestRound, phase, error, onMove, onRe
           </div>
         </div>
 
-        {/* The session strip sits on the gameplay panel: on wide screens as a tab over the panel's top edge (between
-            the YOU and COMPUTER labels), elsewhere directly above it. */}
+        {/* The session strip sits directly above the gameplay panel, centred, never over it. */}
         <div className="quick-play__board">
           <SessionSummary summary={sessionSummary} />
         <section className="quick-play__panel" aria-label="Quick Play">
