@@ -1,144 +1,188 @@
 # RPS ARENA — POC Execution Authorization Checklist
 
 **Document ID:** RPS-POC-AUTH-001  
-**Version:** 1.0  
-**Date:** 2026-12-07  
-**Status:** PREPARATION PARTIALLY COMPLETE — NOT AUTHORIZED  
+**Version:** 1.4  
+**Date:** 2026-12-08  
+**Status:** CORE AND OPERATIONAL OWNERSHIP, EVIDENCE CONTROLS, NON-PRODUCTION SUPABASE ENVIRONMENT AND FREE-TIER COST CONTROLS CONFIRMED; WP-0 NOT YET AUTHORIZED  
 **Related plan:** [POC Execution Plan v1.0](P2_POC_EXECUTION_PLAN.md)  
 **Approved scope:** [POC Scope & Acceptance Plan v1.0.5](P2_POC_SCOPE_ACCEPTANCE_PLAN.md)  
-**Review disposition:** [P2-B POC Review & Approval](P2_POC_REVIEW_APPROVAL.md)  
-**Current main baseline:** `9dc8fcea4d0fbd099b149cc00ecfb0270f341e8e`
+**Review disposition:** [P2-B POC Review & Approval](P2_POC_REVIEW_APPROVAL.md)
 
 ---
 
 ## 1. Purpose and authorization rule
 
-This checklist records whether the prerequisites for a bounded non-production POC are complete. It is not a substitute for the P2-B technical review and does not grant execution authority by itself.
+This checklist records prerequisites for a bounded non-production POC.
 
-**Current decision: NOT AUTHORIZED.** The technical reviewer approved proceeding to a bounded POC with conditions, but the designated organizational Technical Authority has not yet been identified in the available project record and has not provided explicit execution authorization.
+The user has explicitly confirmed:
+- Authority to approve the POC: **YES**.
+- POC Owner: **SELF**.
+- Engineering Owner: **SELF**.
+- Supabase account: **OWN ACCOUNT**.
+- Access to both Facebook Developer and Google Cloud Console: **CONFIRMED**.
+- Cost constraint: **FREE TIER ONLY**; no paid resources, upgrades, overage or charges.
 
-Until every mandatory item in Sections 2–5 is complete and the Technical Authority records an explicit AUTHORIZED decision:
-- Do not create or configure a Supabase/provider project.
-- Do not create/configure Facebook or Google OAuth applications or callback URLs.
-- Do not create databases, tables, buckets, policies or realtime channels.
+The user has also confirmed that the Supabase project `rps-arena-dev` was just created for RPS ARENA. The supplied Dashboard screenshots show the existing Organization on Free Plan, Spend cap enabled, `rps-arena-dev` in Singapore (`ap-southeast-1`), two active projects and one paused project. No further Supabase environment inspection is required for this checklist update.
+
+**Current decision: NOT YET AUTHORIZED TO START WP-0.** WP-0 requires a separate explicit start instruction. This update does not authorize provider configuration, OAuth, database/schema creation, SDK installation or external POC testing.
+
+Until separately authorized:
+- Do not create additional Supabase projects or provider resources.
+- Do not configure Facebook or Google OAuth applications or callback URLs.
+- Do not create tables, buckets, policies or realtime channels.
 - Do not install provider SDKs or add provider dependencies.
-- Do not create paid resources or incur provider charges.
-- Do not execute POC tests against external provider services.
-- Documentation-only planning and local inspection of the existing codebase may continue.
+- Do not run POC tests against external provider services.
+- Do not create paid resources, upgrade plans or incur provider charges.
+- Documentation-only planning and local, read-only codebase inspection may continue.
 
-## 2. Authorization and ownership
+## 2. Authority and ownership
 
-| ID | Prerequisite | Current status | Record / required action |
+| ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
-| AUTH-01 | Named organizational Technical Authority | **PENDING** | Name and role must be recorded; no authorized person is identified in the current project baseline. |
-| AUTH-02 | Explicit Technical Authority execution approval | **PENDING** | Written approval/date and approved scope required after all prerequisites are ready. |
-| AUTH-03 | Named POC Owner | **PENDING** | Identify accountable person for execution, test coordination, evidence and stop decisions. |
-| AUTH-04 | Engineering/implementation owner | **PENDING** | Identify person responsible for implementation and safe handling of credentials/configuration. |
-| AUTH-05 | Evidence owner | **PENDING** | Identify person responsible for evidence register, sanitization and retention. |
+| AUTH-01 | Project Owner / Technical Authority | **CONFIRMED BY USER** | User explicitly confirmed authority to approve this POC. |
+| AUTH-02 | Final instruction to start WP-0 | **PENDING** | Separate clear instruction required. |
+| AUTH-03 | POC Owner | **CONFIRMED — USER** | User confirmed self. |
+| AUTH-04 | Engineering Owner | **CONFIRMED — USER** | User confirmed self. |
+| AUTH-05 | Evidence Owner | **CONFIRMED — USER / POC OWNER** | User explicitly accepted responsibility for evidence capture, sanitization and register. |
+| AUTH-06 | Operational escalation authority | **DEFINED — PROJECT OWNER** | Stop/escalate to the user as Project Owner / Technical Authority. No external escalation contact has been identified. |
 
-## 3. Candidate and environment
+## 3. Supabase candidate and environment
 
-| ID | Prerequisite | Current status | Record / required action |
+| ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
-| ENV-01 | Initial candidate | **PROPOSED** | Supabase Option A is the first candidate under P2-B review; it is not selected as production technology. |
-| ENV-02 | Fallback candidate | **RECORDED** | Option C: Better Auth + managed PostgreSQL + Ably. Option B: Firebase only as a focused comparator if evidence justifies it. |
-| ENV-03 | Isolated non-production project/environment | **PENDING** | Must be explicitly selected and verified as non-production before setup. |
-| ENV-04 | Provider region | **PENDING** | Select and record region after environment/provider review. |
-| ENV-05 | Environment ownership/access list | **PENDING** | Record owner, authorized operators and least-privilege access. |
-| ENV-06 | Production separation | **REQUIRED CONTROL** | No production credentials, data, users or production resources may be used. Verify separation before testing. |
+| ENV-01 | Initial candidate | **RECORDED** | Supabase Option A is the POC candidate, not the production technology selection. |
+| ENV-02 | Fallback | **RECORDED** | Option C: Better Auth + managed PostgreSQL + Ably. Option B: Firebase only as a focused comparator if evidence justifies it. Same hard gates and Free Tier-only restriction apply. |
+| ENV-03 | Dedicated non-production project | **CONFIRMED BY USER** | `rps-arena-dev` was just created for RPS ARENA POC. Treat it as non-production only. No production users, credentials or data may be used. |
+| ENV-04 | Provider region | **CONFIRMED BY DASHBOARD** | Singapore (`ap-southeast-1`). |
+| ENV-05 | Organization/project access | **PARTIALLY CONFIRMED** | Existing Organization and user's own Supabase account confirmed. Keep access limited to the user; verify actual role/access list before granting access to anyone else. |
+| ENV-06 | Production separation | **CONTROL CONFIRMED; MUST BE PRESERVED** | Dedicated POC project. No production credentials, data, users or resources. Verify secrets and client configuration remain environment-specific before any integration. |
 
-## 4. Identity, OAuth and test data
+## 4. Identity, OAuth and synthetic test data
 
-| ID | Prerequisite | Current status | Record / required action |
+| ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
-| ID-01 | Synthetic-only test data | **APPROVED CONTROL / NOT CREATED** | Use synthetic users and game data only; create no test accounts until authorization. |
-| ID-02 | Facebook OAuth app ownership | **PENDING** | Identify approved app owner and confirm permission to configure a non-production test app. |
-| ID-03 | Google OAuth app ownership | **PENDING** | Identify approved app owner and confirm permission to configure a non-production test app. |
-| ID-04 | Callback/redirect URL list | **PENDING** | Derive from the approved non-production environment and obtain owner approval before configuration. |
-| ID-05 | PD-12 explicit-only account linking | **MANDATORY TEST** | Prove no automatic same-email linking/merge; explicit linking only; collision rejection; safe unlink. |
-| ID-06 | Test identity matrix | **PENDING** | Define synthetic Facebook user, Google user, same-email identities, collision case, third user and unauthenticated actor without using real personal accounts unless explicitly approved for controlled provider testing. |
+| ID-01 | Synthetic-only test data | **CONTROL APPROVED / NOT CREATED** | Use synthetic users and game data only. |
+| ID-02 | Facebook OAuth app access | **ACCESS CONFIRMED; APP IDENTIFICATION PENDING** | User has Facebook Developer access. Record exact non-production Facebook App name/ID and confirm authority to use it before configuration. Never put app secret in Git or evidence. |
+| ID-03 | Google OAuth app access | **ACCESS CONFIRMED; PROJECT/CLIENT IDENTIFICATION PENDING** | User has Google Cloud Console access. Record exact non-production Cloud Project and OAuth Client identity before configuration. Never put client secret in Git or evidence. |
+| ID-04 | Callback/redirect URL list | **PENDING — AFTER ENVIRONMENT URL IS KNOWN** | Derive from the approved non-production application URL; review before configuration. |
+| ID-05 | PD-12 explicit-only linking | **MANDATORY TEST — NOT PASSED** | Prove no automatic same-email link/merge, explicit linking only, collision rejection and safe unlink. Supabase behavior is a risk to prove, not assume. |
+| ID-06 | Synthetic identity matrix | **DEFINED; TEST ACCOUNTS NOT CREATED** | Use the matrix below. Create test identities only after relevant authorization. |
 
-## 5. Secrets, cost, cleanup and evidence controls
+### Synthetic identity matrix
 
-| ID | Prerequisite | Current status | Record / required action |
+| Actor | Provider / identity | Purpose |
+|---|---|---|
+| U-FB-01 | Facebook test identity A | Primary Facebook sign-in and first room participant |
+| U-GG-01 | Google test identity B, independently controlled | Google sign-in and second room participant |
+| U-FB-02 | Separate Facebook test identity C | Third-user/non-member access denial |
+| U-SAME-EMAIL | Controlled test identities whose provider profiles expose the same verified email | Verify that matching email does not silently link or merge identities |
+| U-COLLISION | Test identity mapped to an already-claimed provider subject / controlled collision fixture | Verify collision rejects without reassignment or mutation |
+| U-ANON | No authenticated identity | Verify unauthenticated actor cannot access protected room/match data |
+
+Use only provider-supported test identities and synthetic email addresses under the user's control. Do not use unrelated people's accounts or real production users. Record opaque test labels in evidence; do not record passwords, tokens, authorization codes, app secrets or unnecessary personal profile data.
+
+## 5. Secrets, cost, cleanup and evidence
+
+| ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
-| CTRL-01 | Secret storage method | **CONTROL RECORDED** | Secrets must be held only in provider secret manager or protected environment settings; never commit to Git or include in evidence. |
-| CTRL-02 | Secret access owner and rotation/revocation process | **PENDING** | Name authorized custodians and define revoke/rotate steps before credentials are created. |
-| CTRL-03 | Spend cap or free-tier guardrails | **PENDING — BLOCKING** | Record explicit cap or approved free-tier-only limits, alerts and stop rule. No paid resources before approval. |
-| CTRL-04 | Resource inventory | **PENDING** | Create before provisioning; include owner, region, service, purpose, plan/tier and teardown action. |
-| CTRL-05 | Teardown owner and steps | **PLAN DEFINED / OWNER PENDING** | Disable OAuth test integrations, revoke test credentials, remove/disable non-production resources and verify no unintended paid resource remains. Assign owner. |
-| CTRL-06 | Evidence storage location | **PENDING** | Select access-controlled location; store sanitized evidence only. |
-| CTRL-07 | Evidence retention/access | **PENDING** | Define retention period and authorized reviewers; exclude secrets and personal data. |
-| CTRL-08 | Execution window | **PENDING** | Agree date/time window and responsible participants. |
-| CTRL-09 | Stop/escalation contacts | **PENDING** | Record POC Owner and Technical Authority contact/escalation route. |
+| CTRL-01 | Secret storage | **CONTROL RECORDED** | Use protected local environment settings or provider secret settings; never commit secrets or include them in evidence. |
+| CTRL-02 | Secret custodian and revocation | **OWNER CONFIRMED — USER; PROCEDURE TO DOCUMENT BEFORE CREDENTIAL CREATION** | User explicitly accepted responsibility as Secret Custodian. Use protected local/provider secret storage; maintain a credential inventory by secret name/location only (never secret values), restrict access to the user, and document provider-specific revoke/rotate steps before creating credentials. |
+| CTRL-03 | Cost constraint | **CONFIRMED — FREE TIER ONLY** | No paid plan, add-on, overage or paid resource authorized. If a required feature cannot be tested within free limits, STOP and request a new decision; never upgrade automatically. |
+| CTRL-04 | Free-tier billing guardrails | **CONFIRMED BY DASHBOARD** | Existing Organization displays Free Plan and Spend cap Enabled. Supplied Projects view shows included-usage meters. Continue monitoring usage; if a required capability exceeds Free limits, stop rather than upgrade. |
+| CTRL-05 | Resource inventory | **DEFINED; UPDATE BEFORE EACH AUTHORIZED PROVISIONING ACTION** | Record resource, owner, region, purpose, tier, quota guardrail, secret location reference (never secret value), and teardown action. Current known resource: Supabase project `rps-arena-dev`, Singapore, Free Plan. |
+| CTRL-06 | Teardown owner/steps | **OWNER CONFIRMED — USER; EXECUTION REMAINS GATED** | User explicitly accepted responsibility as Teardown Owner. Steps: stop test clients; disable OAuth test usage; revoke/rotate test credentials; export only sanitized evidence; remove POC test data/resources only when authorized; verify no paid resource or residual access remains. |
+| CTRL-07 | Evidence location | **CONFIRMED — PRIVATE LOCAL PROJECT WORKSPACE** | User accepted private evidence folder `docs/evidence/poc/`. Keep raw secrets and unnecessary personal data out. Do not commit evidence unless sanitized and explicitly intended for repository history. |
+| CTRL-08 | Evidence retention/access | **CONFIRMED — 90 DAYS AFTER POC CLOSURE** | User accepted 90-day retention. Access restricted to user/Project Owner unless additional reviewers are explicitly approved. At day 90, review and then archive or delete; do not auto-delete evidence needed for unresolved audit/security findings. |
+| CTRL-09 | Execution window/escalation | **PARTIALLY DEFINED** | Execution window remains TBD. Stop immediately on any hard-gate failure, secret exposure, unexpected cost/quota risk or production-data exposure; escalate to user as Project Owner / Technical Authority. |
+
+### Free Tier operating stop rules
+
+- Keep Organization plan at Free and Spend cap enabled.
+- Do not select Upgrade, paid add-ons, paid compute or any paid resource.
+- Review included-usage meters before and after each POC test session.
+- Stop the relevant test workload before a quota is exhausted or if the Dashboard indicates a risk of service suspension/read-only behavior.
+- Do not treat Spend cap as a guarantee that a Free-tier service remains available after included quota is exhausted.
+- If the required test cannot be completed within Free limits, record **BLOCKED — FREE TIER LIMIT** and request a new Project Owner decision. Do not self-upgrade.
 
 ## 6. Test readiness
 
-| ID | Prerequisite | Current status | Record / required action |
+| ID | Prerequisite | Status | Record / required action |
 |---|---|---|---|
-| TEST-01 | POC Execution Plan v1.0 | **DOCUMENTED** | WP-0 to WP-7 and 30 test cases are defined in the linked plan. |
-| TEST-02 | CG-01 through CG-06 | **DOCUMENTED** | All six hard gates remain mandatory; no gate has been executed or passed. |
-| TEST-03 | Computer Mode baseline test run | **PENDING** | Capture existing test results/commit before Online code changes. |
-| TEST-04 | Test actors and synthetic data plan | **PARTIALLY DOCUMENTED** | Test categories defined; exact synthetic identities and account ownership remain pending. |
-| TEST-05 | Evidence register | **TEMPLATE DEFINED** | Use test execution record in POC Execution Plan Appendix A; assign evidence owner and location. |
-| TEST-06 | Stop conditions | **DOCUMENTED** | Follow Section 10 of POC Execution Plan; immediately stop on secret exposure, cross-user access, hidden-move leak, identity violation, duplicate resolution, uncontrolled spend or production-data exposure. |
+| TEST-01 | POC Execution Plan v1.0 | **DOCUMENTED** | WP-0 to WP-7 and 30 test cases defined. |
+| TEST-02 | CG-01 through CG-06 | **DOCUMENTED; NOT EXECUTED** | All six gates mandatory; none is claimed passed. |
+| TEST-03 | Computer Mode baseline | **PENDING — USER ACTION REQUIRED** | On the local repository, run the existing Computer Engine and AI test suites without Online changes; record command, pass/fail output, current commit SHA and date. |
+| TEST-04 | Synthetic actors/data plan | **DEFINED** | Use Section 4 identity matrix. Test account creation remains gated. |
+| TEST-05 | Evidence register | **OWNER AND LOCATION CONFIRMED; REGISTER TO BE MAINTAINED DURING AUTHORIZED POC** | User is Evidence Owner. Use Appendix A of POC Execution Plan and store sanitized evidence in private `docs/evidence/poc/`; retain 90 days after POC closure. |
+| TEST-06 | Stop conditions | **DOCUMENTED** | Stop on secret exposure, cross-user access, hidden-move leak, identity violation, duplicate resolution, free-tier/cost risk or production-data exposure. |
 
 ## 7. POC scope confirmation
 
-The following scope is already established by the approved POC documents and must not be expanded without change control:
-
-- Two independent authenticated human test users.
-- Facebook and Google Online identity providers, subject to CG-01 proof of PD-12.
-- Private Room with exactly two authenticated participants.
-- Membership-only protected reads and mutations.
-- Ready and Online Best of 3.
-- Hidden first move and immutable one-per-participant submission.
-- Trusted server authority and one canonical round/match resolution.
-- Canonical WIN or DRAW and participant-keyed score.
-- Private realtime and persisted-state recovery.
-- Mutual-consent rematch as a new match.
-- CG-01 through CG-06 and Computer Mode regression.
+In scope: two independent authenticated users; Facebook and Google Online identity providers subject to CG-01/PD-12; exactly-two-member Private Room; membership-only access; Ready and Online Best of 3; hidden immutable moves; trusted server resolution; canonical WIN/DRAW and participant-keyed score; private realtime and persisted-state recovery; mutual-consent rematch as a new match; CG-01–CG-06 and Computer Mode regression.
 
 Deferred: monetization, ads, purchases/subscriptions, virtual currency, production cost optimization, paid-tier selection, numeric production performance thresholds, Global Leaderboard UI/scaling, Facebook Sharing, public profiles/OG, Quick Match, tournaments, chat/social graph, spectators and production deployment.
 
-## 8. Completion rule and authorization record
+## 8. Remaining blockers before WP-0 authorization
 
-### Readiness status
+| Priority | Remaining item | Required closure |
+|---|---|---|
+| P0 | Exact Facebook App and Google Cloud Project/OAuth Client | Identify the intended non-production apps/projects and confirm permission. No OAuth configuration yet. |
+| P1 | Evidence Owner | **CLOSED** — user accepted Evidence Owner responsibility. |
+| P1 | Secret custodian/revocation | **OWNER CLOSED; PROCEDURE REMAINS REQUIRED BEFORE CREDENTIAL CREATION** — user accepted Secret Custodian responsibility; document protected storage and provider-specific revoke/rotate steps before creating credentials. |
+| P1 | Evidence location/access/retention | **CLOSED** — private `docs/evidence/poc/`, user-only access unless separately approved, 90 days after POC closure. |
+| P1 | Teardown responsibility | **OWNER CLOSED** — user accepted Teardown Owner responsibility; actual teardown remains subject to authorization and documented steps. |
+| P1 | Computer Mode baseline | Run existing local tests and record output plus commit SHA before Online source changes. |
+| P1 | Execution window | Set a suitable POC execution window. Escalation route is Project Owner / Technical Authority (user). |
+| P1 | WP-0 start instruction | User must separately and explicitly authorize WP-0 after reviewing the remaining items. |
 
-- [x] P2-B technical review disposition recorded as APPROVED WITH CONDITIONS.
-- [x] POC Scope & Acceptance Plan v1.0.5 available in Git.
-- [x] POC Execution Plan v1.0 available in Git.
-- [x] Supabase-first candidate sequence and fallback options documented.
+Items closed by current confirmations/evidence: Engineering Owner, dedicated RPS ARENA non-production project identity, region, Organization Free Plan and Spend cap Enabled. Do not reopen Supabase environment inspection unless a new contradiction or change is reported.
+
+## 9. Readiness status and authorization record
+
+### Confirmed
+- [x] P2-B review disposition APPROVED WITH CONDITIONS.
+- [x] POC Scope v1.0.5 and POC Execution Plan v1.0 available in Git.
+- [x] User confirmed Project Owner / Technical Authority authority.
+- [x] User confirmed POC Owner = self.
+- [x] User confirmed Engineering Owner = self.
+- [x] User confirmed Free Tier only; no paid resources/charges.
+- [x] Supabase account belongs to user; `rps-arena-dev` was created for RPS ARENA POC.
+- [x] Dashboard evidence shows Singapore region, Free Plan and Spend cap Enabled.
+- [x] User confirms access to Facebook Developer and Google Cloud Console.
+- [x] Supabase-first candidate and fallback documented.
 - [x] CG-01–CG-06, Computer regression and evidence requirements documented.
-- [ ] Technical Authority named.
-- [ ] POC Owner, Engineering Owner and Evidence Owner named.
-- [ ] Non-production environment and region selected and verified.
-- [ ] Facebook/Google OAuth app ownership and callback URLs approved.
-- [ ] Synthetic test identities and test matrix finalized.
-- [ ] Secret custody/revocation process assigned.
-- [ ] Spend cap or free-tier-only guardrails, alerts and stop rule approved.
-- [ ] Resource inventory and teardown owner finalized.
-- [ ] Evidence location, access and retention finalized.
-- [ ] Computer Mode baseline test captured.
-- [ ] Execution window and escalation contacts recorded.
-- [ ] Technical Authority explicit execution authorization received.
+- [x] Synthetic identity matrix and stop/escalation rules defined.
 
-### Final decision
+### Pending
+- [ ] Exact Facebook App and Google Cloud Project/OAuth Client identification and non-production permission.
+- [x] Evidence Owner = user; private `docs/evidence/poc/` accepted.
+- [x] Secret Custodian = user; revoke/rotate procedure must be documented before credentials are created.
+- [x] Evidence access restricted to user unless approved; retention = 90 days after POC closure.
+- [x] Teardown Owner = user; cleanup execution remains gated.
+- [ ] Computer Mode baseline captured locally.
+- [ ] POC execution window.
+- [ ] Final explicit instruction to start WP-0.
 
-**Current status: NOT AUTHORIZED — DO NOT START EXTERNAL SETUP OR POC EXECUTION.**
+### Current decision
 
-This status changes to AUTHORIZED only when every blocking prerequisite above is completed and the Technical Authority explicitly signs the authorization below.
+**NOT YET AUTHORIZED TO START WP-0.**
+
+The confirmations establish authority, POC Owner and Engineering Owner responsibility, a dedicated RPS ARENA non-production Supabase project, region, Free Plan/Spend cap controls, OAuth console access, Evidence Owner, Secret Custodian and Teardown Owner responsibilities, private evidence storage and 90-day retention, and the Free Tier-only cost constraint. They do not mean OAuth, database, SDK or external POC testing is authorized.
 
 | Authorization field | Record |
 |---|---|
-| Technical Authority name / role | PENDING |
-| POC Owner | PENDING |
-| Approved candidate | Supabase Option A proposed; final authorization pending |
-| Non-production environment / region | PENDING |
-| Spend cap or free-tier guardrails | PENDING |
-| Approved execution scope | Bounded non-production POC per POC Scope v1.0.5 and Execution Plan v1.0 |
-| Authorization decision | NOT AUTHORIZED |
-| Technical Authority approval / date | PENDING |
-| Conditions / limitations | PENDING |
+| Project Owner / Technical Authority | User-confirmed |
+| POC Owner | User |
+| Engineering Owner | User |
+| Evidence Owner | User (confirmed); private `docs/evidence/poc/`; 90-day retention |
+| Secret custodian | User (confirmed); procedure required before credential creation |
+| Teardown Owner | User (confirmed); teardown execution remains gated |
+| Supabase project | `rps-arena-dev` |
+| Environment / region | Non-production POC / Singapore (`ap-southeast-1`) |
+| Organization plan / cost control | Free Plan / Spend cap Enabled |
+| Cost constraint | Free Tier only; no paid resources/charges authorized |
+| Approved scope | Bounded non-production POC per POC Scope v1.0.5 and Execution Plan v1.0 |
+| WP-0 start decision | NOT YET AUTHORIZED |
+| Final authorization date | PENDING |
+| Conditions | Close remaining items in Section 8 and obtain separate WP-0 start instruction |
 
-**Important:** Completion of this checklist authorizes only the bounded POC when explicitly approved. It does not approve P2 Architecture Baseline, production technology selection, Online implementation rollout or production release.
+**Important:** WP-0 authorization does not approve P2 Architecture Baseline, production technology selection, Online implementation rollout or production release.
