@@ -1,5 +1,5 @@
 /**
- * Fixed error codes raised by the WS-01/WS-02 database functions (see supabase/migrations) and their HTTP mapping.
+ * Fixed error codes raised by the WS-01/WS-02/WS-03A database functions and their HTTP mapping.
  * Unknown database errors are reported as SERVER_ERROR without detail so internal messages never reach clients.
  */
 export const ONLINE_ERRORS = {
@@ -10,8 +10,13 @@ export const ONLINE_ERRORS = {
   UNSUPPORTED_PROVIDER: 403,
   INVALID_CODE: 400,
   INVALID_ROOM_ID: 400,
+  INVALID_MATCH_ID: 400,
   ROOM_NOT_FOUND: 404,
-  ROOM_FULL: 409,
+  ROOM_NOT_FULL: 409,
+  MATCH_NOT_FOUND: 404,
+  NOT_MATCH_PARTICIPANT: 404,
+  NOT_ROOM_MEMBER: 404,
+  NOT_ACTIVE_MATCH: 409,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;
