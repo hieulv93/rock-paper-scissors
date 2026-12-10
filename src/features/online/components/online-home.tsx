@@ -1,0 +1,58 @@
+import { LandingBackground } from "@/features/game/components/landing/landing-background";
+import { createServerSupabase } from "../supabase/server";
+import { getCurrentRpsUserId } from "../server-api";
+import { parseAuthErrorCode, safeNextPath } from "../redirect";
+import { identityUnavailableMessage } from "./messages";
+import { LoginScreen } from "./login-screen";
+import { RoomLobby } from "./room-lobby";
+
+function SignOutForm({ className }: { className?: string }) {
+  return (
+    <form method="post" action="/auth/sign-out" className={className}>
+      <button type="submit" className="online-button online-button--utility online-button--small" data-testid="sign-out">
+        Sign out
+      </button>
+    </form>
+  );
+}
+
+/**
+ * Online entry (approved Multiplayer Entry UX): signed out → Login Screen; signed in → the Online Lobby directly
+ * (no dashboard or profile step). The session is validated with the Auth server (getUser), never trusted from client
+ * storage alone. No email address, provider profile data or RPS User ID is displayed: the RPS User ID is internal
+ * application data. It is still resolved here so a session without a valid RPS identity never reaches the Lobby.
+ */
+export async function OnlineHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const authError = parseAuthErrorCode(typeof params.auth_error === "string" ? params.auth_error : null);
+  const next = safeNextPath(typeof params.next === "string" ? params.next : null);
+
+  const supabase = await createServerSupabase();
+  if (!supabase) return <LoginScreen configured={false} authError={authError} next={next} />;
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return <LoginScreen configured authError={authError} next={next} />;
+
+  const rpsUser = await getCurrentRpsUserId(supabase);
+  if (!rpsUser.ok || !rpsUser.data) {
+    return (
+      <section aria-label="Account problem" className="online-card" data-testid="online-identity-problem">
+        <p role="alert" className="online-error">
+          {identityUnavailableMessage}
+        </p>
+        <SignOutForm />
+      </section>
+    );
+  }
+
+  return (
+    <div data-testid="online-signed-in">
+      {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
+      <LandingBackground />
+      <RoomLobby footer={<SignOutForm className="online-lobby__account" />} />
+    </div>
+  );
+}

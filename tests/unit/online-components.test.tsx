@@ -1,0 +1,250 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+const fake = vi.hoisted(() => ({
+  configured: true,
+  serverConfigured: true,
+  user: null as null | { id: string },
+  rpsUserId: "rps-user-1" as string | null,
+  signInWithOAuth: vi.fn(),
+  push: vi.fn(),
+}));
+
+vi.mock("@/features/online/supabase/browser", () => ({
+  createBrowserSupabase: () => (fake.configured ? { auth: { signInWithOAuth: fake.signInWithOAuth } } : null),
+}));
+
+vi.mock("@/features/online/supabase/server", () => ({
+  createServerSupabase: async () =>
+    fake.serverConfigured
+      ? {
+          auth: { getUser: async () => ({ data: { user: fake.user }, error: null }) },
+        }
+      : null,
+}));
+
+// The real module is server-only; the Lobby/Home only need the read-only RPS identity lookup here.
+vi.mock("@/features/online/server-api", () => ({
+  getCurrentRpsUserId: async () => ({ ok: true, data: fake.rpsUserId }),
+}));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: fake.push }) }));
+
+import { GoogleSignInButton } from "@/features/online/components/google-sign-in-button";
+import { LoginScreen } from "@/features/online/components/login-screen";
+import { OnlineHome } from "@/features/online/components/online-home";
+import { RoomLobby } from "@/features/online/components/room-lobby";
+
+beforeEach(() => {
+  fake.configured = true;
+  fake.serverConfigured = true;
+  fake.user = null;
+  fake.rpsUserId = "rps-user-1";
+  fake.signInWithOAuth.mockReset().mockResolvedValue({ data: {}, error: null });
+  fake.push.mockReset();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+async function renderOnlineHome(params: Record<string, string> = {}) {
+  render(await OnlineHome({ searchParams: Promise.resolve(params) }));
+}
+
+/** Captures document.cookie writes (the return-path cookie is scoped to /auth/callback, so it is not readable here). */
+function spyOnCookieWrites() {
+  return vi.spyOn(Document.prototype, "cookie", "set").mockImplementation(() => {});
+}
+
+describe("WS-01 Google sign-in button", () => {
+  it("starts Google OAuth with exactly <current origin>/auth/callback (no query), returning to the Lobby by default", async () => {
+    const cookieWrites = spyOnCookieWrites();
+    render(<GoogleSignInButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    expect(fake.signInWithOAuth).toHaveBeenCalledExactlyOnceWith({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    expect(cookieWrites).toHaveBeenCalledExactlyOnceWith(
+      "rps_auth_next=%2Fonline; Path=/auth/callback; Max-Age=600; SameSite=Lax",
+    );
+    expect(screen.getByRole("button", { name: "Redirecting to Google…" })).toBeDisabled();
+    cookieWrites.mockRestore();
+  });
+
+  it("carries a validated return path (e.g. the room being opened) in the callback cookie and drops unsafe ones", async () => {
+    const cookieWrites = spyOnCookieWrites();
+    const { unmount } = render(<GoogleSignInButton next="/online/room/11111111-2222-4333-8444-555555555555" />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(fake.signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe(`${window.location.origin}/auth/callback`);
+    expect(cookieWrites.mock.calls[0][0]).toContain(
+      "rps_auth_next=%2Fonline%2Froom%2F11111111-2222-4333-8444-555555555555;",
+    );
+    unmount();
+
+    render(<GoogleSignInButton next="https://evil.example" />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(fake.signInWithOAuth.mock.calls[1][0].options.redirectTo).toBe(`${window.location.origin}/auth/callback`);
+    expect(cookieWrites.mock.calls[1][0]).toContain("rps_auth_next=%2Fonline;");
+    cookieWrites.mockRestore();
+  });
+
+  it("shows a retryable error when the flow cannot start", async () => {
+    fake.signInWithOAuth.mockResolvedValue({ data: {}, error: { message: "boom" } });
+    render(<GoogleSignInButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in could not start");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+  });
+});
+
+describe("Online Login Screen", () => {
+  it("offers Google as the active option and Facebook only as a disabled Coming soon option", async () => {
+    render(<LoginScreen configured authError={null} next="/online" />);
+
+    expect(screen.getByRole("heading", { level: 2, name: "Sign in to RPS ARENA" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    const facebook = screen.getByRole("button", { name: /continue with facebook/i });
+    expect(facebook).toBeDisabled();
+    expect(facebook).toHaveAccessibleDescription("Coming soon");
+    await userEvent.click(facebook);
+    expect(fake.signInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it("is honest when Online is not configured: Google disabled with a notice", () => {
+    render(<LoginScreen configured={false} authError={null} next="/online" />);
+    expect(screen.getByTestId("online-not-configured")).toHaveTextContent("not available");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+  });
+
+  it("shows the fixed message for a login error", () => {
+    render(<LoginScreen configured authError="cancelled" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in was cancelled");
+  });
+});
+
+describe("Online entry navigation", () => {
+  it("signed out: shows the Login Screen, not the Lobby", async () => {
+    await renderOnlineHome();
+    expect(screen.getByTestId("online-login")).toBeVisible();
+    expect(screen.queryByTestId("online-lobby")).toBeNull();
+    // The Login screen keeps its gradient: no Computer Mode background artwork.
+    expect(document.querySelector('[data-decorative="background"]')).toBeNull();
+  });
+
+  it("signed in: goes straight to the Online Lobby with CREATE and JOIN PRIVATE ROOM (no dashboard step)", async () => {
+    fake.user = { id: "auth-user-1" };
+    await renderOnlineHome();
+
+    expect(screen.queryByTestId("online-login")).toBeNull();
+    expect(screen.getByRole("heading", { level: 2, name: "Online Lobby" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create private room" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Join private room" })).toBeEnabled();
+    expect(within(screen.getByTestId("online-lobby")).getByRole("button", { name: "Sign out" })).toBeVisible();
+    // The Lobby / Join screens show Computer Mode's background artwork.
+    expect(document.querySelector('[data-decorative="background"]')).not.toBeNull();
+  });
+
+  it("signed in: never displays the internal RPS User ID in the Lobby", async () => {
+    fake.user = { id: "auth-user-1" };
+    await renderOnlineHome();
+
+    expect(screen.getByTestId("online-lobby")).toBeVisible();
+    expect(screen.queryByTestId("rps-user-id")).toBeNull();
+    expect(document.body).not.toHaveTextContent("rps-user-1");
+    expect(document.body).not.toHaveTextContent(/RPS User ID/i);
+  });
+
+  it("signed out with a return path: Google login returns to that room after sign-in", async () => {
+    const cookieWrites = spyOnCookieWrites();
+    await renderOnlineHome({ next: "/online/room/11111111-2222-4333-8444-555555555555" });
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(fake.signInWithOAuth.mock.calls[0][0].options.redirectTo).toBe(`${window.location.origin}/auth/callback`);
+    expect(cookieWrites.mock.calls[0][0]).toContain(
+      "rps_auth_next=%2Fonline%2Froom%2F11111111-2222-4333-8444-555555555555;",
+    );
+    cookieWrites.mockRestore();
+  });
+
+  it("not configured: still shows the Login Screen (no credentials needed to reach it)", async () => {
+    fake.serverConfigured = false;
+    await renderOnlineHome();
+    expect(screen.getByTestId("online-login")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+  });
+
+  it("signed in without a resolvable RPS identity: no Lobby, only sign out", async () => {
+    fake.user = { id: "auth-user-1" };
+    fake.rpsUserId = null;
+    await renderOnlineHome();
+    expect(screen.getByTestId("online-identity-problem")).toBeVisible();
+    expect(screen.queryByTestId("online-lobby")).toBeNull();
+  });
+});
+
+describe("WS-02 Online Lobby", () => {
+  it("CREATE PRIVATE ROOM creates a room and opens it", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ room: { roomId: "room-1" } }), { status: 201 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomLobby />);
+
+    await userEvent.click(screen.getByRole("button", { name: "Create private room" }));
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/online/rooms", expect.objectContaining({ method: "POST" }));
+    expect(fake.push).toHaveBeenCalledWith("/online/room/room-1");
+  });
+
+  it("JOIN PRIVATE ROOM reveals the code field and sends the code in the POST body, never the URL", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ room: { roomId: "room-2" } }), { status: 200 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomLobby />);
+
+    const joinToggle = screen.getByRole("button", { name: "Join private room" });
+    expect(joinToggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByLabelText(/room code/i)).toBeNull();
+    await userEvent.click(joinToggle);
+    expect(joinToggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByLabelText(/room code/i)).toHaveFocus();
+
+    await userEvent.type(screen.getByLabelText(/room code/i), "abcd-2345");
+    await userEvent.click(screen.getByRole("button", { name: "Join room" }));
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe("/api/online/rooms/join");
+    expect(url).not.toContain("ABCD");
+    expect(JSON.parse(init.body)).toEqual({ code: "ABCD2345" });
+    expect(fake.push).toHaveBeenCalledWith("/online/room/room-2");
+  });
+
+  it("explains a full room and an invalid code", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ error: { code: "ROOM_FULL" } }), { status: 409 }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    render(<RoomLobby />);
+    await userEvent.click(screen.getByRole("button", { name: "Join private room" }));
+
+    await userEvent.type(screen.getByLabelText(/room code/i), "ABC");
+    await userEvent.click(screen.getByRole("button", { name: "Join room" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the 8-character room code.");
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    await userEvent.clear(screen.getByLabelText(/room code/i));
+    await userEvent.type(screen.getByLabelText(/room code/i), "ABCD2345");
+    await userEvent.click(screen.getByRole("button", { name: "Join room" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("That room already has two players.");
+    expect(fake.push).not.toHaveBeenCalled();
+  });
+});

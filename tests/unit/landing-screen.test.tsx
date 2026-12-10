@@ -64,6 +64,7 @@ function mockSetupHook(setup: GameSetup, overrides: Partial<GameHook> = {}) {
 const landingHeading = () => screen.queryByRole("heading", { level: 1, name: "Rock Paper Scissors" });
 const playNow = () => screen.getByRole("button", { name: /play now/i });
 const gameOptions = () => screen.getByRole("button", { name: /game options/i });
+const playOnline = () => screen.getByRole("link", { name: /play online/i });
 const helpButton = () => screen.getByRole("button", { name: "Help" });
 
 describe("RPS-010 Landing", () => {
@@ -81,7 +82,7 @@ describe("RPS-010 Landing", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("AX-03 / AX-05: decorative layers are hidden; focus order is Help, PLAY NOW, GAME OPTIONS with no auto-focus", async () => {
+  it("AX-03 / AX-05: decorative layers are hidden; focus order is Help, PLAY NOW, PLAY ONLINE, GAME OPTIONS with no auto-focus", async () => {
     const user = userEvent.setup();
     const { container } = render(<GameScreen />);
 
@@ -96,9 +97,24 @@ describe("RPS-010 Landing", () => {
     await user.tab();
     expect(playNow()).toHaveFocus();
     await user.tab();
+    expect(playOnline()).toHaveFocus();
+    await user.tab();
     expect(gameOptions()).toHaveFocus();
     await user.tab();
     expect(document.body).toHaveFocus();
+  });
+
+  it("Multiplayer Entry: PLAY ONLINE sits between PLAY NOW and GAME OPTIONS and links to the Online area", () => {
+    const { container } = render(<GameScreen />);
+    const link = playOnline();
+    expect(link).toHaveAttribute("href", "/online");
+    expect(link.compareDocumentPosition(gameOptions()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(playNow().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Secondary actions are grouped; PLAY NOW stays a separate primary control; the mode strip stays non-interactive.
+    expect(container.querySelector(".landing-secondary")).toContainElement(link);
+    expect(container.querySelector(".landing-secondary")).toContainElement(gameOptions());
+    expect(container.querySelector(".landing-secondary")).not.toContainElement(playNow());
+    expect(container.querySelector(".landing-strip a, .landing-strip button")).toBeNull();
   });
 
   it("FR-03: supplies the approved defaults through the existing hook parameter", () => {
@@ -537,6 +553,7 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const user = setupWithFakeTimers();
     render(<GameScreen />);
 
+    await user.tab();
     await user.tab();
     await user.tab();
     await user.tab();

@@ -313,6 +313,7 @@ body {
 }
 
 .landing-play,
+.landing-online,
 .landing-options {
   display: flex;
   align-items: center;
@@ -331,6 +332,7 @@ body {
 }
 
 .landing-play:hover,
+.landing-online:hover,
 .landing-options:hover { filter: brightness(1.08); }
 
 .landing-play {
@@ -375,6 +377,33 @@ body {
   flex: none;
   width: max(1.25rem, calc(60 * var(--u)));
   height: auto;
+}
+
+/* Multiplayer Entry UX: PLAY ONLINE directly below PLAY NOW, with GAME OPTIONS, as the secondary actions. PLAY ONLINE
+   takes the GAME OPTIONS treatment and size (secondary, never competing with PLAY NOW) and the margin GAME OPTIONS had
+   below PLAY NOW; GAME OPTIONS keeps the spacing the mode strip had below it, so every stacked gap stays equal. */
+.landing-secondary {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.landing-online {
+  margin-top: calc(35 * var(--u));
+  width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
+  min-height: max(44px, calc(100 * var(--u)));
+  padding: calc(6 * var(--u)) calc(30 * var(--u));
+  border-width: max(2px, calc(8 * var(--u)));
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-size: max(1.125rem, calc(56 * var(--u)));
+  text-decoration: none;
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
 .landing-strip {
@@ -447,14 +476,63 @@ body {
     max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u)))));
   }
 
-  .landing-options { order: 2; }
+  /* The secondary wrapper's children join the main stack so a third spacer (the wrapper's ::before) can keep the
+     PLAY ONLINE → GAME OPTIONS gap equal to the others. Same shadow terms as GAME OPTIONS → mode strip. */
+  .landing-secondary { display: contents; }
 
-  .landing-main::after {
+  .landing-online { order: 2; }
+
+  .landing-secondary::before {
+    content: "";
     order: 3;
+    flex: 1000 0 0;
+    pointer-events: none;
     max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
   }
 
-  .landing-strip { order: 4; }
+  .landing-options { order: 4; }
+
+  .landing-main::after {
+    order: 5;
+    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
+  }
+
+  .landing-strip { order: 6; }
+}
+
+/* Multiplayer Entry UX: portrait screens too short to stack a fourth control (measured: stacking fits only up to a
+   width/height ratio of about 0.46 – 0.48) put the two secondary actions in one row in the former GAME OPTIONS row,
+   as on desktop, instead of scrolling or shrinking PLAY NOW or the approved artwork. Taller phones keep the stack. */
+@media (orientation: portrait) and (min-aspect-ratio: 47/100),
+  (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
+  .landing-secondary {
+    display: flex;
+    flex-direction: row;
+    justify-content: center;
+    order: 2;
+    width: min(100% - 24px, max(calc(860 * var(--u)), 18rem));
+    margin-top: calc(35 * var(--u));
+    gap: max(12px, calc(30 * var(--u)));
+  }
+
+  .landing-secondary::before { content: none; }
+
+  .landing-strip { order: 6; }
+
+  /* Desktop row proportions (400u buttons, 46u text, 50u icon) so both labels stay on one line. */
+  .landing-online,
+  .landing-options {
+    flex: 0 1 calc(400 * var(--u));
+    min-width: 0;
+    margin-top: 0;
+    width: auto;
+    min-height: max(44px, calc(75 * var(--u)));
+    padding-inline: max(6px, calc(20 * var(--u)));
+    font-size: max(1rem, calc(46 * var(--u)));
+    white-space: nowrap;
+  }
+
+  .landing-options__icon { width: max(1rem, calc(50 * var(--u))); }
 }
 
 /* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
@@ -541,10 +619,20 @@ body {
 
   .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
 
-  .landing-options {
-    /* gap + PLAY NOW drop shadow (offset + spread) + GAME OPTIONS outline ring */
+  /* Secondary actions share the former GAME OPTIONS row: PLAY ONLINE left, GAME OPTIONS right, between the hands. */
+  .landing-secondary {
+    flex-direction: row;
+    justify-content: center;
+    /* visible gap 2 × control gap + both outline rings */
+    column-gap: calc(2 * var(--landing-control-gap) + 2 * max(2px, calc(6 * var(--u))));
+    /* gap + PLAY NOW drop shadow (offset + spread) + secondary outline ring */
     margin-top: calc(var(--landing-control-gap) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u))));
-    width: min(100% - 24px, max(calc(468 * var(--u)), 11rem));
+  }
+
+  .landing-online,
+  .landing-options {
+    margin-top: 0;
+    width: max(calc(400 * var(--u)), 11rem);
     min-height: max(44px, calc(75 * var(--u)));
     font-size: max(1.125rem, calc(46 * var(--u)));
   }
@@ -599,6 +687,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .landing-play,
+  .landing-online,
   .landing-options { transition: none; }
 }
 

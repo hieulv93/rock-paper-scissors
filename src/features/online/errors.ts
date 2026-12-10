@@ -1,0 +1,36 @@
+/**
+ * Fixed error codes raised by the WS-01/WS-02/WS-03A/WS-03B database functions and their HTTP mapping.
+ * Unknown database errors are reported as SERVER_ERROR without detail so internal messages never reach clients.
+ */
+export const ONLINE_ERRORS = {
+  NOT_AUTHENTICATED: 401,
+  IDENTITY_NOT_MAPPED: 403,
+  IDENTITY_COLLISION: 409,
+  UNLINKED_IDENTITY: 409,
+  UNSUPPORTED_PROVIDER: 403,
+  INVALID_CODE: 400,
+  INVALID_ROOM_ID: 400,
+  INVALID_MATCH_ID: 400,
+  ROOM_NOT_FOUND: 404,
+  ROOM_FULL: 409,
+  ROOM_NOT_FULL: 409,
+  MATCH_NOT_FOUND: 404,
+  NOT_MATCH_PARTICIPANT: 404,
+  NOT_ROOM_MEMBER: 404,
+  MATCH_NOT_ACTIVE: 409,
+  INVALID_MOVE: 400,
+  MOVE_ALREADY_SUBMITTED: 409,
+  NOT_CONFIGURED: 503,
+  SERVER_ERROR: 500,
+} as const;
+
+export type OnlineErrorCode = keyof typeof ONLINE_ERRORS;
+
+export function toOnlineErrorCode(message: string | null | undefined): OnlineErrorCode {
+  const code = (message ?? "").trim();
+  return code in ONLINE_ERRORS && code !== "SERVER_ERROR" ? (code as OnlineErrorCode) : "SERVER_ERROR";
+}
+
+export function onlineErrorBody(code: OnlineErrorCode) {
+  return { error: { code } };
+}

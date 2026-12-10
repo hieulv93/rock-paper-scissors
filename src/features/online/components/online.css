@@ -1,0 +1,719 @@
+/* Online entry, Login Screen, Lobby, Private Room and Online match. Scoped to `online-*` classes; loaded only by the
+   /online layout. One visual system for every Online screen: Computer Mode's comic background artwork, navy cards with
+   a gold border, gold Bangers headings, gold-gradient primary actions, lighter-navy secondary actions and neutral navy
+   utility actions. Colours are the shared tokens below. */
+.online-shell {
+  --online-navy: #0b1d49; /* main card */
+  --online-gold: #ffc928; /* card border, section headings */
+  --online-secondary: #17366b; /* secondary action, input field */
+  --online-utility: #263d68; /* utility action (Sign out) */
+  --online-muted: #cbd5e1; /* supporting text on navy */
+  /* Positioned and isolated so Computer Mode's background artwork (.landing-bg, z-index -1), rendered by the Lobby /
+     Join and Private Room / match screens, sits behind the content. The Login screen has no artwork and keeps the
+     gradient below (which also shows on the other screens until the artwork has loaded). */
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1;
+  min-height: 100dvh;
+  padding: 1.5rem 1rem;
+  background:
+    radial-gradient(circle at 50% 40%, rgb(255 247 90 / 0.35), transparent 45%),
+    linear-gradient(100deg, #1e6bff 0%, #1e6bff 49.5%, #ff2d3a 50.5%, #ff2d3a 100%);
+}
+
+.online-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: min(100%, 34rem);
+  margin: auto;
+  color: var(--landing-white);
+}
+
+.online-heading {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-shadow:
+    0 3px 0 var(--landing-ink-soft),
+    0 0 12px rgb(7 29 80 / 0.45);
+}
+
+
+.online-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 4px solid var(--online-gold);
+  border-radius: 1.5rem;
+  background: var(--online-navy);
+  box-shadow:
+    0 0 0 4px var(--landing-white),
+    0 8px 0 4px rgb(7 29 80 / 0.45);
+}
+
+/* Login card only: white panel like the gameplay UI (--landing-white), yellow border kept. Text uses the gameplay
+   panel's navy/slate colours so it stays readable on white. */
+.online-card--light {
+  border-color: var(--landing-gold); /* Login keeps its original gold, outside the unified Online palette */
+  background: var(--landing-white);
+  color: #334155;
+}
+
+.online-card--light .online-subheading {
+  color: var(--landing-navy);
+}
+
+.online-card--light .online-status {
+  color: #475569;
+  opacity: 1;
+}
+
+.online-subheading {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.05;
+  letter-spacing: 0.03em;
+  color: var(--online-gold);
+}
+
+/* The heading that opens a navy card is centred on every Online screen (Lobby, Private Room, Online match). */
+.online-card > .online-subheading:first-child {
+  text-align: center;
+}
+
+.online-note {
+  opacity: 0.9;
+}
+
+.online-error {
+  padding: 0.5rem 0.75rem;
+  border-radius: 0.75rem;
+  background: #fff1ef;
+  color: #9b1c12;
+  font-weight: 600;
+}
+
+.online-providers,
+.online-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.online-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  width: 100%;
+  min-height: 52px;
+  padding: 0.5rem 1.25rem;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 0 3px var(--landing-white),
+    0 5px 0 3px rgb(7 29 80 / 0.5);
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+
+.online-button:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Secondary action: lighter navy with white border and text. */
+.online-button--secondary {
+  border-color: var(--landing-white);
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  box-shadow: 0 5px 0 rgb(7 29 80 / 0.5);
+}
+
+/* Utility action (Sign out): neutral navy, plain readable type, no game styling. */
+.online-button--utility {
+  border: 2px solid rgb(255 255 255 / 0.35);
+  background: var(--online-utility);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+}
+
+/* Provider buttons: brand mark pinned to the left edge; equal inline padding keeps the label centred. */
+.online-button--provider {
+  position: relative;
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+  padding-inline: 3.5rem;
+  background: var(--landing-white);
+  color: var(--landing-ink-main);
+  font-size: 1.125rem;
+}
+
+/* Facebook: the "Coming soon" badge sits under the label at every size, so the label stays centred. */
+.online-button--badged {
+  flex-direction: column;
+  row-gap: 0.25rem;
+}
+
+/* Disabled provider buttons mute the label only; brand marks stay in full colour so they remain recognizable. */
+.online-button.online-button--provider:disabled {
+  filter: none;
+  opacity: 1;
+  background: #e4e8f1;
+  color: rgb(21 26 48 / 0.55);
+}
+
+.online-provider-logo {
+  position: absolute;
+  top: 50%;
+  left: 1.125rem;
+  width: 1.625rem;
+  height: 1.625rem;
+  transform: translateY(-50%);
+}
+
+.online-login__heading {
+  text-align: center;
+  font-size: 2rem;
+}
+
+.online-login__lead {
+  margin-top: -0.5rem;
+  text-align: center;
+}
+
+.online-status {
+  text-align: center;
+  font-size: 0.8125rem;
+  opacity: 0.75;
+}
+
+.online-button--small {
+  width: auto;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.online-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.online-badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-family: system-ui, sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.online-button:focus-visible,
+.online-input:focus-visible,
+.online-page a:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+.online-join {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.online-join .online-button {
+  width: auto;
+}
+
+.online-input {
+  min-height: 48px;
+  width: 12rem;
+  padding: 0.5rem 0.75rem;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 0.75rem;
+  background: var(--landing-white);
+  color: var(--landing-ink-main);
+  font-family: ui-monospace, monospace;
+  font-size: 1.125rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.online-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  align-items: center;
+  gap: 0.375rem 1rem;
+}
+
+/* Private Room: supporting labels in light neutral, values in white, the room code large and gold so it reads at a
+   glance. */
+.online-facts dt {
+  color: var(--online-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.online-facts dd {
+  font-weight: 600;
+}
+
+.online-facts code {
+  padding: 0.125rem 0.5rem;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-radius: 0.5rem;
+  background: var(--online-secondary);
+  color: var(--online-gold);
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+}
+
+.online-card [data-testid="room-members"] {
+  color: var(--online-muted);
+}
+
+.online-footer {
+  text-align: center;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(7 29 80 / 0.6);
+}
+
+.online-page a {
+  text-decoration: underline;
+}
+
+/* Back to Computer Mode: a compact gold button (RPS ARENA yellow → orange gradient, dark navy text) instead of white
+   text on the detailed background. Same place in the footer, close to the former link size. */
+.online-page .online-footer a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.875rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  line-height: 1.2;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  text-decoration: none;
+  text-shadow: none;
+  box-shadow: 0 3px 0 rgb(7 29 80 / 0.5);
+}
+
+.online-page .online-footer a:hover {
+  filter: brightness(1.08);
+}
+
+/* Login card: clean, standard sign-in style. Modern sans-serif type (no Bangers or italic inside the card), a bold
+   plain heading and minimal outlined provider buttons with normal-weight labels. Scoped to the Login card only. */
+.online-card--light {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.online-card--light .online-subheading.online-login__heading {
+  font-family: inherit;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-style: normal;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  color: #101828;
+}
+
+.online-card--light .online-login__lead {
+  margin-top: -0.625rem;
+  color: #475467;
+  font-size: 0.9375rem;
+}
+
+.online-card--light .online-button.online-button--provider {
+  min-height: 48px;
+  border: 1px solid #d0d5dd;
+  border-radius: 0.625rem;
+  background: var(--landing-white);
+  color: #344054;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
+  transition: background-color 120ms ease;
+}
+
+.online-card--light .online-button.online-button--provider:hover:not(:disabled) {
+  filter: none;
+  background: #f9fafb;
+}
+
+.online-card--light .online-button.online-button--provider:disabled {
+  border-color: #e4e7ec;
+  background: #f9fafb;
+  color: #98a2b3;
+  box-shadow: none;
+}
+
+.online-card--light .online-button.online-button--provider:focus-visible {
+  outline: 2px solid #1e6bff;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.online-card--light .online-provider-logo {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.online-card--light .online-badge {
+  padding: 0.0625rem 0.5rem;
+  border: 1px solid #e4e7ec;
+  background: #f2f4f7;
+  color: #475467;
+  font-family: inherit;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: normal;
+  /* DOM text stays "Coming soon" (the button's accessible description); shown as "Coming Soon". */
+  text-transform: capitalize;
+}
+
+/* Online Lobby and Join Private Room: the shared navy card with gold border and gold Bangers heading. CREATE PRIVATE
+   ROOM and JOIN ROOM are the gold primary action, JOIN PRIVATE ROOM the secondary action, SIGN OUT the utility
+   action. Labels and the code field use the readable sans-serif; the field is dark to match the card, with white
+   text and a gold focus ring. */
+.online-card.online-lobby {
+  gap: 1.25rem;
+}
+
+.online-lobby__heading {
+  text-transform: uppercase;
+}
+
+.online-lobby .online-join {
+  gap: 0.75rem;
+}
+
+.online-lobby__field {
+  display: flex;
+  flex: 1 1 12rem;
+  flex-direction: column;
+  gap: 0.375rem;
+  color: var(--online-muted);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.online-lobby .online-input {
+  width: 100%;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+}
+
+.online-lobby .online-input:focus-visible {
+  border-color: var(--online-gold);
+  outline: 3px solid var(--online-gold);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.online-lobby .online-join .online-button {
+  flex: 1 1 8rem;
+}
+
+/* Lobby button labels (CREATE PRIVATE ROOM, JOIN PRIVATE ROOM, JOIN ROOM, Creating… / Joining…): bold, upright
+   sans-serif instead of the slanted Bangers display face. Colours, gradients, borders, sizes and states unchanged;
+   the ONLINE LOBBY heading keeps Bangers. */
+.online-lobby .online-button {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Account row (SIGN OUT) at the bottom of the card, separated by a hairline. */
+.online-lobby__account {
+  display: flex;
+  justify-content: center;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(255 255 255 / 0.15);
+}
+
+.online-lobby .online-button.online-button--small {
+  padding-inline: 1.5rem;
+  font-size: 0.8125rem;
+}
+
+/* WS-03D Online Single Round: navy card, gold border, Blue (you) vs Red (opponent) panels, Bangers display type and
+   the existing Quick Play hand artwork. Scoped to .online-match* only. */
+.online-match {
+  gap: 1.125rem;
+  align-items: stretch;
+}
+
+.online-match__title {
+  text-align: center;
+}
+
+.online-match__arena {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.online-match__player {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.375rem;
+  min-width: 0;
+  padding: 0.75rem 0.5rem;
+  border: 3px solid var(--landing-white);
+  border-radius: 1rem;
+  text-align: center;
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.online-match__player--you {
+  background: linear-gradient(180deg, #2f7bff, #1550c9);
+}
+
+.online-match__player--opponent {
+  background: linear-gradient(180deg, #ff4a55, #c8141f);
+}
+
+.online-match__player.is-winner {
+  border-color: var(--landing-gold);
+  box-shadow: 0 0 0 4px var(--landing-gold-light), 0 0 24px 6px rgb(255 196 0 / 0.65);
+  transform: scale(1.03);
+}
+
+.online-match__name {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  text-shadow: 0 2px 0 var(--landing-ink-soft);
+}
+
+.online-match__seat {
+  display: inline-block;
+  margin-left: 0.25rem;
+  padding: 0.0625rem 0.4rem;
+  border-radius: 9999px;
+  background: var(--landing-navy);
+  color: var(--landing-gold);
+  font-size: 0.9375rem;
+  text-shadow: none;
+  vertical-align: middle;
+}
+
+.online-match__hand {
+  display: grid;
+  place-items: center;
+  width: clamp(4.5rem, 24vw, 7.5rem);
+  height: clamp(4.5rem, 24vw, 7.5rem);
+  object-fit: contain;
+  filter: drop-shadow(0 4px 0 rgb(7 29 80 / 0.45));
+}
+
+.online-match__hand--hidden {
+  border: 3px dashed rgb(255 255 255 / 0.7);
+  border-radius: 9999px;
+  color: var(--landing-white);
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(2.5rem, 11vw, 3.5rem);
+  filter: none;
+}
+
+.online-match__state {
+  font-weight: 700;
+  font-size: 0.9375rem;
+  text-shadow: 0 1px 2px rgb(7 29 80 / 0.6);
+}
+
+.online-match__vs {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.75rem, 8vw, 2.5rem);
+  color: var(--landing-gold);
+  text-shadow: 0 3px 0 var(--landing-ink-soft);
+}
+
+/* Desktop only: VS centred in its own column between the YOU and OPPONENT panels (vertically and horizontally),
+   with room on both sides so the winner panel's highlight scale never touches it. Mobile is unchanged. */
+@media (min-width: 768px) {
+  .online-match__arena {
+    column-gap: 1.25rem;
+  }
+
+  .online-match__vs {
+    align-self: center;
+    justify-self: center;
+    line-height: 1;
+  }
+}
+
+.online-match__moves {
+  /* Size container for the shared move-label font size (cqi). Its width comes from the card, so layout is unchanged. */
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.625rem;
+}
+
+.online-match__move {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 44px;
+  padding: 0.5rem 0.25rem 0.625rem;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  /* Upright, bold sans-serif label (not the slanted Bangers face). One shared size for ROCK, PAPER and SCISSORS that
+     follows the width of the card row (container .online-match__moves), so the longest label fits its card on narrow
+     phones; capped at the desktop size (1.25rem), so desktop typography is unchanged. */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(0.6875rem, 4.2cqi, 1.25rem);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  box-shadow: 0 0 0 3px var(--landing-white), 0 5px 0 3px rgb(7 29 80 / 0.5);
+  cursor: pointer;
+  transition: filter 120ms ease, transform 120ms ease;
+}
+
+.online-match__move img {
+  width: clamp(3rem, 16vw, 4.5rem);
+  height: clamp(3rem, 16vw, 4.5rem);
+  object-fit: contain;
+}
+
+.online-match__move:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.online-match__move:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+  opacity: 0.75;
+}
+
+.online-match__move.is-selected:disabled {
+  filter: none;
+  opacity: 1;
+}
+
+.online-match__move:focus-visible,
+.online-match__leave:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+.online-match__banner {
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.12);
+  /* Upright, bold sans-serif in capitals (as the Bangers face showed it); size, colour and spacing unchanged. */
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.5rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+/* Result: Computer Mode's result presentation — its light blue → white → red gameplay plate (.quick-play__panel) and
+   its result label typography (.quick-play-result__label: Bangers, same size scale, spacing and fade-in), with the
+   outcome colours of its session badges: win green, lose bright red, draw orange (orange-600 rather than the badge's
+   orange-500, which is too light for text on the near-white plate). */
+.online-match__result {
+  display: grid;
+  place-items: center;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.7);
+  border-radius: 1.75rem;
+  background: linear-gradient(90deg, rgb(219 234 254 / 0.94), rgb(255 255 255 / 0.94) 50%, rgb(254 226 226 / 0.94));
+  box-shadow: 0 18px 40px rgb(7 29 80 / 0.35);
+}
+
+.online-match__result-label {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, min(9vw, 8vh), 4.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.online-match__result-label--win { color: #15803d; }
+.online-match__result-label--lose { color: #dc2626; }
+.online-match__result-label--draw { color: #ea580c; }
+@media (prefers-reduced-motion: no-preference) {
+  .online-match__result-label { animation: rps-result-in 280ms ease-out both; }
+}
+
+/* Back to Online Lobby after the result: Computer Mode's result action button shape (.primary-button
+   .quick-play__action) in the RPS ARENA gold: the yellow → orange gradient of the gold buttons with navy text. */
+.online-match .online-match__lobby {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  min-width: 9rem;
+  min-height: 44px;
+  border: 2px solid var(--landing-ink-soft);
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.5);
+  text-decoration: none;
+}
+
+.online-match .online-match__lobby:hover {
+  filter: brightness(1.08);
+}
+
+.online-match__leave {
+  align-self: center;
+  font-size: 0.875rem;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .online-button { transition: none; }
+  .online-match__player,
+  .online-match__move { transition: none; }
+  .online-match__player.is-winner,
+  .online-match__move:hover:not(:disabled) { transform: none; }
+}

@@ -84,7 +84,7 @@ test.describe("RPS-010 Landing", () => {
     await expect(strip.locator("[tabindex]")).toHaveCount(0);
   });
 
-  test("AX-05 / AC-10: keyboard order Help → PLAY NOW → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
+  test("AX-05 / AC-10: keyboard order Help → PLAY NOW → PLAY ONLINE → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
     // RPS-011 V2.0: the Quick Play result follows a 5.5 s presentation, stepped with page.clock (A-3).
     await installPresentationClock(page);
     await openLanding(page);
@@ -95,8 +95,11 @@ test.describe("RPS-010 Landing", () => {
     await page.keyboard.press("Tab");
     await expect(landing.playNow(page)).toBeFocused();
     await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: /play online/i })).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(landing.gameOptions(page)).toBeFocused();
 
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
     await expect(landing.playNow(page)).toBeFocused();
     await page.keyboard.press("Enter");
@@ -326,10 +329,12 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
 // PLAY NOW double-tap (release audit P1): on phones where the gameplay view renders Play Paper under PLAY NOW, the
 // second tap of a double-tap used to play an unintended move. Found at 390 × 844; after the RPS-016 control spacing
 // the reproduction viewport was 430 × 932. With the RPS-011 V2.0 Quick Play view, PLAY NOW's centre is inside Play
-// Paper again at 390 × 844 (and at 320 – 393 px wide), so that is the reproduction viewport (OP-QP-14). Both projects
-// run this at that viewport.
+// Paper again at 390 × 844 (and at 320 – 393 px wide), so that was the reproduction viewport (OP-QP-14). With PLAY
+// ONLINE stacked below PLAY NOW on tall phones (Multiplayer Entry UX), PLAY NOW sits higher there; the overlap now
+// reproduces at 375 × 730 – 740 (secondary actions in one row), so 375 × 735 is the reproduction viewport. Both
+// projects run this at that viewport. The guard itself does not depend on the position.
 test.describe("PLAY NOW double-tap", () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  test.use({ viewport: { width: 375, height: 735 }, isMobile: true, hasTouch: true });
 
   for (const input of ["touch", "mouse"] as const) {
     test(`${input}: two taps ~120 ms apart start one match and play no move; gameplay input then works`, async ({ page }) => {

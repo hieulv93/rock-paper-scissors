@@ -1,0 +1,27 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "@/features/online/components/online.css";
+
+export const metadata: Metadata = {
+  title: "RPS ARENA Online (POC)",
+  robots: { index: false, follow: false },
+};
+
+/** Online area (PLAY ONLINE from Landing). Non-production WS-01/WS-02 POC; Computer Mode at "/" is unchanged. */
+export default function OnlineLayout({ children }: LayoutProps<"/online">) {
+  return (
+    <div className="online-shell">
+      <main className="online-page">
+        <header>
+          <h1 className="online-heading">RPS ARENA Online</h1>
+        </header>
+        {children}
+        <footer className="online-footer">
+          <Link href="/" prefetch={false}>
+            Back to Computer Mode
+          </Link>
+        </footer>
+      </main>
+    </div>
+  );
+}

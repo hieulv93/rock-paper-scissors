@@ -9,6 +9,7 @@ import { LandingDecor } from "./landing-decor";
 import { LandingLogo } from "./landing-logo";
 import { ModeStrip } from "./mode-strip";
 import { PlayNowButton } from "./play-now-button";
+import { PlayOnlineLink } from "./play-online-link";
 
 interface LandingScreenProps {
   onPlayNow: (event: MouseEvent<HTMLButtonElement>) => void;
@@ -20,8 +21,8 @@ interface LandingScreenProps {
 
 /**
  * RPS-010 Landing Screen V3. Presentational: one DOM for the mobile, tablet-portrait and desktop
- * compositions (layout is CSS only, §5.1). Focus order: Help → PLAY NOW → GAME OPTIONS; nothing is
- * auto-focused on load (AX-05).
+ * compositions (layout is CSS only, §5.1). Focus order: Help → PLAY NOW → PLAY ONLINE → GAME OPTIONS; nothing
+ * is auto-focused on load (AX-05). PLAY ONLINE and GAME OPTIONS are the secondary actions below PLAY NOW.
  */
 export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHelp, helpOpen }: LandingScreenProps) {
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -49,7 +50,10 @@ export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHel
             <CharacterHand side="computer" />
           </div>
           <PlayNowButton onClick={onPlayNow} />
-          <GameOptionsButton onClick={onOpenOptions} />
+          <div className="landing-secondary">
+            <PlayOnlineLink />
+            <GameOptionsButton onClick={onOpenOptions} />
+          </div>
           <ModeStrip />
         </main>
       </div>
