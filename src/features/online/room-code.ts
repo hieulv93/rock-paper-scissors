@@ -11,3 +11,7 @@ export function normalizeJoinCode(raw: unknown): string | null {
 export function isRoomId(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw);
 }
+
+export function isMatchId(raw: unknown): raw is string {
+  return typeof raw === "string" && UUID.test(raw);
+}

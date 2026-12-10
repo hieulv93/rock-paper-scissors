@@ -3,7 +3,7 @@ import "server-only";
 import type { ServerSupabase } from "./supabase/server";
 import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
 
-export { isRoomId, normalizeJoinCode } from "./room-code";
+export { isMatchId, isRoomId, normalizeJoinCode } from "./room-code";
 
 /**
  * Thin, server-only wrappers around the WS-01/WS-02 database functions. All identity, membership and room rules are
@@ -86,4 +86,14 @@ export function joinPrivateRoom(supabase: ServerSupabase, code: string) {
 
 export function getRoomState(supabase: ServerSupabase, roomId: string) {
   return callRpc<RoomStateView>(supabase, "rps_get_room_state", { p_room_id: roomId });
+}
+
+/** WS-03A: start, or idempotently retrieve, the active match of a full Private Room the caller belongs to. */
+export function startOnlineMatch(supabase: ServerSupabase, roomId: string) {
+  return callRpc<MatchStateView>(supabase, "rps_start_match", { p_room_id: roomId });
+}
+
+/** WS-03A: participant-only, viewer-specific match state; moves are returned only once the match is completed. */
+export function getOnlineMatchState(supabase: ServerSupabase, matchId: string) {
+  return callRpc<MatchStateView>(supabase, "rps_get_match_state", { p_match_id: matchId });
 }

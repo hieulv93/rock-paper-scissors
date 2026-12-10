@@ -28,6 +28,8 @@ import { POST as signOutRoute } from "@/app/auth/sign-out/route";
 import { POST as createRoom } from "@/app/api/online/rooms/route";
 import { POST as joinRoom } from "@/app/api/online/rooms/join/route";
 import { GET as roomState } from "@/app/api/online/rooms/[roomId]/route";
+import { POST as startMatch } from "@/app/api/online/rooms/[roomId]/match/route";
+import { GET as matchState } from "@/app/api/online/matches/[matchId]/route";
 import { safeNextPath, parseAuthErrorCode } from "@/features/online/redirect";
 import { normalizeJoinCode, isRoomId } from "@/features/online/room-code";
 import { toOnlineErrorCode } from "@/features/online/errors";
@@ -260,6 +262,82 @@ describe("WS-02 room API", () => {
   it("reports NOT_CONFIGURED (503) when Online is not configured", async () => {
     fake.configured = false;
     expect((await createRoom(post("/api/online/rooms"))).status).toBe(503);
+  });
+});
+
+describe("WS-03A match routes", () => {
+  const MATCH_ID = "66666666-7777-4888-9999-aaaaaaaaaaaa";
+  const match = {
+    matchId: MATCH_ID,
+    sourceType: "private_room",
+    roomId: ROOM_ID,
+    status: "in_progress",
+    stateVersion: 1,
+    viewerSeat: 1,
+    players: [
+      { seat: 1, isViewer: true },
+      { seat: 2, isViewer: false },
+    ],
+    viewerMoveSubmitted: false,
+    opponentMoveSubmitted: false,
+    moves: null,
+    winnerSeat: null,
+    createdAt: "2026-12-10T00:00:00Z",
+    startedAt: "2026-12-10T00:00:00Z",
+    completedAt: null,
+  };
+  const roomCtx = (roomId: string) =>
+    ({ params: Promise.resolve({ roomId }) }) as RouteContext<"/api/online/rooms/[roomId]/match">;
+  const matchCtx = (matchId: string) =>
+    ({ params: Promise.resolve({ matchId }) }) as RouteContext<"/api/online/matches/[matchId]">;
+
+  it("starts a match passing only the room id to the database", async () => {
+    fake.rpc.mockResolvedValue({ data: match, error: null });
+    const response = await startMatch(
+      post(`/api/online/rooms/${ROOM_ID}/match`, { rpsUserId: "spoofed", seat: 2 }),
+      roomCtx(ROOM_ID),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ match });
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_start_match", { p_room_id: ROOM_ID });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it.each([
+    ["ROOM_NOT_FULL", 409],
+    ["ROOM_NOT_FOUND", 404],
+  ])("maps start error %s to HTTP %i", async (code, status) => {
+    fake.rpc.mockResolvedValue({ data: null, error: { message: code, code: "P0001" } });
+    const response = await startMatch(post(`/api/online/rooms/${ROOM_ID}/match`), roomCtx(ROOM_ID));
+    expect(response.status).toBe(status);
+    expect(await response.json()).toEqual({ error: { code } });
+  });
+
+  it("rejects cross-site and malformed start requests before the database", async () => {
+    expect((await startMatch(post(`/api/online/rooms/${ROOM_ID}/match`, {}, "https://evil.example"), roomCtx(ROOM_ID))).status).toBe(403);
+    expect((await startMatch(post("/api/online/rooms/x/match"), roomCtx("x"))).status).toBe(400);
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it("reads match state only through the participant-checked function", async () => {
+    fake.rpc.mockResolvedValue({ data: match, error: null });
+    const response = await matchState(get(`/api/online/matches/${MATCH_ID}`), matchCtx(MATCH_ID));
+    expect(response.status).toBe(200);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_get_match_state", { p_match_id: MATCH_ID });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("gives non-participants the same answer as a missing match and rejects malformed ids", async () => {
+    fake.rpc.mockResolvedValue({ data: null, error: { message: "MATCH_NOT_FOUND", code: "P0001" } });
+    const response = await matchState(get(`/api/online/matches/${MATCH_ID}`), matchCtx(MATCH_ID));
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: { code: "MATCH_NOT_FOUND" } });
+
+    fake.rpc.mockClear();
+    const bad = await matchState(get("/api/online/matches/nope"), matchCtx("nope"));
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: { code: "INVALID_MATCH_ID" } });
+    expect(fake.rpc).not.toHaveBeenCalled();
   });
 });
 
