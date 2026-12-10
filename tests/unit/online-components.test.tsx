@@ -136,6 +136,8 @@ describe("Online entry navigation", () => {
     await renderOnlineHome();
     expect(screen.getByTestId("online-login")).toBeVisible();
     expect(screen.queryByTestId("online-lobby")).toBeNull();
+    // The Login screen keeps its gradient: no Computer Mode background artwork.
+    expect(document.querySelector('[data-decorative="background"]')).toBeNull();
   });
 
   it("signed in: goes straight to the Online Lobby with CREATE and JOIN PRIVATE ROOM (no dashboard step)", async () => {
@@ -147,6 +149,8 @@ describe("Online entry navigation", () => {
     expect(screen.getByRole("button", { name: "Create private room" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Join private room" })).toBeEnabled();
     expect(within(screen.getByTestId("online-lobby")).getByRole("button", { name: "Sign out" })).toBeVisible();
+    // The Lobby / Join screens show Computer Mode's background artwork.
+    expect(document.querySelector('[data-decorative="background"]')).not.toBeNull();
   });
 
   it("signed in: never displays the internal RPS User ID in the Lobby", async () => {

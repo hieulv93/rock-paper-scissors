@@ -1,9 +1,16 @@
-/* Online entry, Login Screen, Lobby and Online match. Scoped to `online-*` classes; loaded only by the /online layout.
-   Reuses the Landing V3 palette (navy, gold, white rings, Bangers display type, Blue vs Red backdrop) without
-   new artwork. */
+/* Online entry, Login Screen, Lobby, Private Room and Online match. Scoped to `online-*` classes; loaded only by the
+   /online layout. One visual system for every Online screen: Computer Mode's comic background artwork, navy cards with
+   a gold border, gold Bangers headings, gold-gradient primary actions, lighter-navy secondary actions and neutral navy
+   utility actions. Colours are the shared tokens below. */
 .online-shell {
-  /* Positioned and isolated so the Online match can show Computer Mode's background artwork (.landing-bg, z-index -1)
-     behind the content. No visual change on its own. */
+  --online-navy: #0b1d49; /* main card */
+  --online-gold: #ffc928; /* card border, section headings */
+  --online-secondary: #17366b; /* secondary action, input field */
+  --online-utility: #263d68; /* utility action (Sign out) */
+  --online-muted: #cbd5e1; /* supporting text on navy */
+  /* Positioned and isolated so Computer Mode's background artwork (.landing-bg, z-index -1), rendered by the Lobby /
+     Join and Private Room / match screens, sits behind the content. The Login screen has no artwork and keeps the
+     gradient below (which also shows on the other screens until the artwork has loaded). */
   position: relative;
   isolation: isolate;
   display: flex;
@@ -41,9 +48,9 @@
   flex-direction: column;
   gap: 1rem;
   padding: 1.5rem;
-  border: 4px solid var(--landing-gold);
+  border: 4px solid var(--online-gold);
   border-radius: 1.5rem;
-  background: var(--landing-navy);
+  background: var(--online-navy);
   box-shadow:
     0 0 0 4px var(--landing-white),
     0 8px 0 4px rgb(7 29 80 / 0.45);
@@ -52,6 +59,7 @@
 /* Login card only: white panel like the gameplay UI (--landing-white), yellow border kept. Text uses the gameplay
    panel's navy/slate colours so it stays readable on white. */
 .online-card--light {
+  border-color: var(--landing-gold); /* Login keeps its original gold, outside the unified Online palette */
   background: var(--landing-white);
   color: #334155;
 }
@@ -70,7 +78,12 @@
   font-size: 1.75rem;
   line-height: 1.05;
   letter-spacing: 0.03em;
-  color: var(--landing-gold);
+  color: var(--online-gold);
+}
+
+/* The heading that opens a navy card is centred on every Online screen (Lobby, Private Room, Online match). */
+.online-card > .online-subheading:first-child {
+  text-align: center;
 }
 
 .online-note {
@@ -119,9 +132,23 @@
   filter: brightness(1.08);
 }
 
+/* Secondary action: lighter navy with white border and text. */
 .online-button--secondary {
-  background: var(--landing-navy);
+  border-color: var(--landing-white);
+  background: var(--online-secondary);
   color: var(--landing-white);
+  box-shadow: 0 5px 0 rgb(7 29 80 / 0.5);
+}
+
+/* Utility action (Sign out): neutral navy, plain readable type, no game styling. */
+.online-button--utility {
+  border: 2px solid rgb(255 255 255 / 0.35);
+  background: var(--online-utility);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  box-shadow: none;
 }
 
 /* Provider buttons: brand mark pinned to the left edge; equal inline padding keeps the label centred. */
@@ -235,7 +262,35 @@
 .online-facts {
   display: grid;
   grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
+  align-items: center;
+  gap: 0.375rem 1rem;
+}
+
+/* Private Room: supporting labels in light neutral, values in white, the room code large and gold so it reads at a
+   glance. */
+.online-facts dt {
+  color: var(--online-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.online-facts dd {
+  font-weight: 600;
+}
+
+.online-facts code {
+  padding: 0.125rem 0.5rem;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-radius: 0.5rem;
+  background: var(--online-secondary);
+  color: var(--online-gold);
+  font-family: ui-monospace, monospace;
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+}
+
+.online-card [data-testid="room-members"] {
+  color: var(--online-muted);
 }
 
 .online-footer {
@@ -343,69 +398,18 @@
   text-transform: capitalize;
 }
 
-/* Online Lobby card: same light card and yellow border as the Login card, with a soft shadow instead of the heavy
-   white ring + offset shadow, plain sans-serif type (inherited from .online-card--light) and no Bangers/italic.
-   Scoped to .online-lobby only, so the Login card and Landing are unchanged. */
+/* Online Lobby and Join Private Room: the shared navy card with gold border and gold Bangers heading. CREATE PRIVATE
+   ROOM and JOIN ROOM are the gold primary action, JOIN PRIVATE ROOM the secondary action, SIGN OUT the utility
+   action. Labels and the code field use the readable sans-serif; the field is dark to match the card, with white
+   text and a gold focus ring. */
 .online-card.online-lobby {
   gap: 1.25rem;
-  box-shadow: 0 4px 16px rgb(7 29 80 / 0.18);
 }
 
-.online-card--light .online-subheading.online-lobby__heading {
-  font-family: inherit;
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-style: normal;
-  letter-spacing: -0.01em;
-  line-height: 1.25;
-  text-align: center;
-  color: #101828;
-}
-
-.online-lobby .online-button {
-  min-height: 48px;
-  border: 1px solid var(--landing-navy);
-  border-radius: 0.625rem;
-  background: var(--landing-navy);
-  color: var(--landing-white);
-  font-family: inherit;
-  font-size: 0.9375rem;
-  font-weight: 600;
-  font-style: normal;
-  letter-spacing: 0.04em;
+.online-lobby__heading {
   text-transform: uppercase;
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05);
-  transition: background-color 120ms ease;
 }
 
-.online-lobby .online-button:hover:not(:disabled) {
-  filter: none;
-  background: #0d2c73;
-}
-
-.online-lobby .online-button.online-button--secondary {
-  border-color: #d0d5dd;
-  background: var(--landing-white);
-  color: #344054;
-}
-
-.online-lobby .online-button.online-button--secondary:hover:not(:disabled) {
-  background: #f9fafb;
-}
-
-.online-lobby .online-button:disabled {
-  filter: none;
-  opacity: 0.55;
-}
-
-.online-lobby .online-button:focus-visible,
-.online-lobby .online-input:focus-visible {
-  outline: 2px solid #1e6bff;
-  outline-offset: 2px;
-  box-shadow: none;
-}
-
-/* Join form: field and button share a row on wider screens and stack full-width on narrow ones. */
 .online-lobby .online-join {
   gap: 0.75rem;
 }
@@ -415,19 +419,26 @@
   flex: 1 1 12rem;
   flex-direction: column;
   gap: 0.375rem;
-  color: #344054;
+  color: var(--online-muted);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 0.875rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .online-lobby .online-input {
   width: 100%;
-  border: 1px solid #d0d5dd;
-  border-radius: 0.625rem;
-  color: #101828;
-  font-family: inherit;
-  font-size: 1rem;
-  letter-spacing: 0.12em;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+}
+
+.online-lobby .online-input:focus-visible {
+  border-color: var(--online-gold);
+  outline: 3px solid var(--online-gold);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 
 .online-lobby .online-join .online-button {
@@ -439,12 +450,10 @@
   display: flex;
   justify-content: center;
   padding-top: 1rem;
-  border-top: 1px solid #eaecf0;
+  border-top: 1px solid rgb(255 255 255 / 0.15);
 }
 
 .online-lobby .online-button.online-button--small {
-  width: auto;
-  min-height: 44px;
   padding-inline: 1.5rem;
   font-size: 0.8125rem;
 }

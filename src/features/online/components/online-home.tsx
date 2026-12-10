@@ -1,3 +1,4 @@
+import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
@@ -8,7 +9,7 @@ import { RoomLobby } from "./room-lobby";
 function SignOutForm({ className }: { className?: string }) {
   return (
     <form method="post" action="/auth/sign-out" className={className}>
-      <button type="submit" className="online-button online-button--secondary online-button--small" data-testid="sign-out">
+      <button type="submit" className="online-button online-button--utility online-button--small" data-testid="sign-out">
         Sign out
       </button>
     </form>
@@ -49,6 +50,8 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
 
   return (
     <div data-testid="online-signed-in">
+      {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
+      <LandingBackground />
       <RoomLobby footer={<SignOutForm className="online-lobby__account" />} />
     </div>
   );

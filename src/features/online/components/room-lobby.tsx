@@ -12,7 +12,7 @@ type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
  * Online Lobby (approved Multiplayer Entry UX): the first screen after login, with two actions — CREATE PRIVATE ROOM and
  * JOIN PRIVATE ROOM. Joining reveals the code field; the code is sent in a POST body, never in a URL. All room rules
  * stay server-side (WS-02). `footer` holds the account action (SIGN OUT), rendered at the bottom of the same card.
- * Visual style follows the approved Login Screen: light card, yellow border, plain sans-serif type.
+ * Visual style: the shared Online navy card with gold border; gold primary, navy secondary and utility actions.
  */
 export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
   const router = useRouter();
@@ -59,7 +59,7 @@ export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
   }
 
   return (
-    <section aria-labelledby="lobby-heading" className="online-card online-card--light online-lobby" data-testid="online-lobby">
+    <section aria-labelledby="lobby-heading" className="online-card online-lobby" data-testid="online-lobby">
       <h2 id="lobby-heading" className="online-subheading online-lobby__heading">
         Online Lobby
       </h2>

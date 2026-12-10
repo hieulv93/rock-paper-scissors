@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import type { MatchStateView, RoomStateView } from "../server-api";
 import { roomErrorMessage } from "./messages";
-import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { OnlineMatch } from "./online-match";
 
 const POLL_MS = 3000;
@@ -118,15 +117,8 @@ export function RoomView({
     );
   }
 
-  if (match) {
-    return (
-      <>
-        {/* Computer Mode's page background (approved Landing artwork, reused unchanged) behind the Online match. */}
-        <LandingBackground />
-        <OnlineMatch key={match.matchId} initialMatch={match} />
-      </>
-    );
-  }
+  // The page background (Computer Mode's artwork) is rendered by RoomScreen for the Private Room and the match.
+  if (match) return <OnlineMatch key={match.matchId} initialMatch={match} />;
 
   return (
     <section aria-label="Room state" className="online-card" data-testid="room-state">

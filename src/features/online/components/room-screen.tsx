@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { createServerSupabase } from "../supabase/server";
 import { getRoomMatch, getRoomState, isRoomId } from "../server-api";
 import { authErrorMessages, roomErrorMessage } from "./messages";
@@ -42,5 +43,11 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
   // the client, which retries before ever starting a match.
   const match = result.data.status === "full" ? await getRoomMatch(supabase, roomId) : null;
 
-  return <RoomView initialRoom={result.data} initialMatch={match?.ok ? match.data : null} />;
+  return (
+    <>
+      {/* Computer Mode's background artwork for the Private Room and Online match. */}
+      <LandingBackground />
+      <RoomView initialRoom={result.data} initialMatch={match?.ok ? match.data : null} />
+    </>
+  );
 }
