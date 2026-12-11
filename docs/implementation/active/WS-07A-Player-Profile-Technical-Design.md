@@ -37,9 +37,11 @@ The implementation must reuse Supabase Auth, the existing RPS identity mapping, 
 
 | Decision | Confirmed value |
 |---|---|
-| Display Name length | 3–20 characters |
-| Profile visibility | All authenticated Online players |
+| Display Name length | 3–20 Unicode code points after NFC normalization and whitespace normalization |
+| Profile visibility | All authenticated Online players with a valid RPS identity mapping |
 | Default Avatar | One shared default image |
+| Avatar Storage | Private Supabase Storage bucket; signed URLs for authorized Online viewers |
+| Default Display Name | `Player-` + first 8 uppercase hexadecimal characters of `rps_users.id` |
 
 “Visible to all Online players” means authenticated users with a valid RPS identity mapping. It does not mean an anonymous public profile endpoint.
 
@@ -93,12 +95,12 @@ For existing `rps_users` rows:
 
 For newly resolved identities:
 - Extend the existing identity-resolution creation path so profile defaults are created in the same database transaction.
-- Suggested default name: `Player-XXXX`, where the suffix is derived from the RPS User ID.
+- Set the default name to `Player-` followed by the first 8 hexadecimal characters of `rps_users.id`, converted to uppercase; for example, `Player-A1B2C3D4`.
 - Set `avatar_path = NULL`.
 
-Do not change existing RPS User IDs or identity mappings. Preserve PD-12: no automatic account linking.
+The default name is deterministic and stable. Display Names are not unique identifiers; duplicate names remain allowed.
 
-**Open implementation detail:** The default-name suffix generation must be deterministic and collision-safe enough for display; names are not unique identifiers, so duplicate Display Names remain allowed.
+Do not change existing RPS User IDs or identity mappings. Preserve PD-12: no automatic account linking.
 
 ---
 
@@ -120,9 +122,17 @@ Display Name length is **3–20 characters**.
 
 The RPS User ID remains the identity and authorization key. Display Name must never be used for access control.
 
-### 5.3 Consistent length calculation
+### 5.3 Canonical character-counting rule
 
-Application and database validation must use the same defined character-counting rule. The implementation must explicitly test Vietnamese diacritics, emoji, combining marks, and supplementary Unicode characters rather than relying on JavaScript string length and PostgreSQL character length being interchangeable.
+The canonical length is **Unicode code points**, calculated after the normalization steps in Section 5.2:
+
+1. Trim leading and trailing whitespace.
+2. Normalize to Unicode NFC.
+3. Collapse consecutive whitespace to one ordinary space.
+4. Count Unicode code points in the normalized result.
+5. Accept only values containing 3–20 code points.
+
+Do not use JavaScript `string.length` as the count because it measures UTF-16 code units. Use a code-point-aware implementation (for example, iteration by Unicode code point) and implement equivalent semantics in the database RPC. Tests must cover Vietnamese precomposed/decomposed text, combining marks, emoji, and supplementary characters. Under this rule, a visually composed emoji sequence may count as multiple code points.
 
 Validation is required in the UI, server/API, and database RPC. Client-side validation alone is insufficient.
 
@@ -157,23 +167,26 @@ Use a stable object path so replacement does not create an unbounded series of o
 
 ### 6.3 Access model
 
-Recommended initial configuration: **public bucket for avatar images only**.
+Use a **private Supabase Storage bucket** named `rps-avatars`.
 
-- All authenticated Online users can read profile metadata through authenticated profile/room/match APIs.
-- Avatar objects can be fetched by URL. A public bucket means anyone who obtains an avatar URL may fetch that image, even without signing in.
-- Upload and replacement must be restricted to the authenticated owner’s RPS User ID path.
+- Profile metadata is visible to authenticated Online players with a valid RPS identity mapping through authenticated profile/room/match APIs.
+- Avatar objects are not publicly readable.
+- The server generates short-lived signed URLs (recommended lifetime: 1 hour) only when returning avatar data to an authorized Online viewer.
+- Upload and replacement are restricted to the authenticated owner's RPS User ID object path.
+- Do not expose the Storage service role key to the browser.
 - No other Storage objects or private application data may be placed in this bucket.
 
-This is a deliberate privacy trade-off: profile visibility is Online-wide, while the image itself is technically URL-accessible outside the authenticated application. If that is not acceptable, use a private bucket and generate short-lived signed URLs for authorized Online viewers instead. Do not silently change this access model during implementation.
+The database stores only `avatar_path`. Never persist a signed URL because it expires. The default image is a shared static application asset and does not require Storage access.
 
 ### 6.4 Upload/update sequence
 
 1. Player selects an image.
 2. UI validates type and size and provides a square crop/preview.
-3. Authenticated upload targets only the current player's object path.
+3. The authenticated upload targets only the current player's object path in the private bucket, subject to Storage authorization policies.
 4. Server validates the authenticated RPS identity and controls the profile update.
 5. Update `rps_users.avatar_path` and `updated_at`.
-6. Refresh the displayed avatar.
+6. When returning profile/room/match data, the server generates a short-lived signed URL for each avatar that the requesting Online user is authorized to view.
+7. Refresh the displayed avatar when the signed URL expires or the profile changes.
 
 Failure handling:
 - If upload fails, retain the existing avatar.
@@ -217,17 +230,19 @@ Access is limited to authenticated, mapped Online users. Do not return email, `a
 
 The name “Online profile” is intentional: this is not an anonymous public Gamer Profile endpoint.
 
-### 7.4 Avatar upload
+### 7.4 Avatar upload and signed URL resolution
 
-Use Supabase Storage for image bytes; do not store image binaries in PostgreSQL.
+Use the private `rps-avatars` Supabase Storage bucket for image bytes; do not store image binaries in PostgreSQL.
 
 The authenticated upload path must be scoped to the current player's RPS User ID. After upload, update the profile path through a server-controlled operation. The implementation must define rollback/cleanup behavior for partial failure.
+
+For reads, the server must verify that the requester has an authenticated, mapped Online identity before generating a short-lived signed URL. Do not return raw public URLs or persist signed URLs in `rps_users`.
 
 ### 7.5 Extend existing room/match responses
 
 Extend existing viewer-relative room and match responses to include the permitted profile fields for each participant:
 - `display_name`
-- `avatar_path` or a resolved image URL
+- `avatar_path` plus a short-lived signed URL resolved by the server for the authorized viewer
 - Existing seat and viewer fields
 
 Reuse existing membership relationships. Preserve all current hidden-move and participant authorization rules.
@@ -292,8 +307,8 @@ Show both participants' Avatar and Display Name while preserving:
 
 ### WS-07A.2 – Avatar Storage
 - Create the dedicated avatar bucket.
-- Configure MIME type and size restrictions.
-- Configure owner-only upload/replacement policy.
+- Configure private bucket, MIME type and size restrictions.
+- Configure owner-only upload/replacement and authorized signed-URL read flow.
 - Implement upload, replacement, and partial-failure cleanup.
 - Use the shared default image when no avatar is present.
 
@@ -338,6 +353,7 @@ Show both participants' Avatar and Display Name while preserving:
 - [ ] Supported formats and 2 MB limit are enforced.
 - [ ] A player can upload and replace their own avatar.
 - [ ] Another player cannot upload to or replace the owner's object.
+- [ ] Avatar objects are not publicly readable; authorized Online viewers receive short-lived signed URLs.
 - [ ] Partial failures do not leave a broken profile reference.
 
 ### Visibility and integration
@@ -374,9 +390,9 @@ These can be considered in later work packages without changing the core identit
 
 Before implementation begins:
 1. Reconcile the current `main` branch documentation and source against the latest merged WS-05/WS-06 state.
-2. Confirm the avatar bucket privacy choice (public object URLs versus private bucket with signed URLs).
-3. Confirm the Unicode character-counting contract and default-name generation approach.
-4. Review the exact migration/RPC/Storage policy plan against the current schema and current migrations.
+2. Implement the confirmed private avatar bucket and short-lived signed URL model in WS-07A.2.
+3. Implement the confirmed Unicode code-point counting and deterministic UUID8 default name.
+4. Review the exact migration/RPC plan against the current schema and current migrations.
 5. Obtain explicit implementation authorization.
 
 Separate gates remain:
