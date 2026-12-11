@@ -108,7 +108,7 @@ Do not change existing RPS User IDs or identity mappings. Preserve PD-12: no aut
 
 ### 5.1 Confirmed rule
 
-Display Name length is **3–20 characters**.
+Display Name length is **3–20 Unicode code points** after the canonical normalization steps.
 
 ### 5.2 Validation contract
 
@@ -341,8 +341,8 @@ Show both participants' Avatar and Display Name while preserving:
 - [ ] Profile persists across refresh, sign-out/sign-in, and another device.
 
 ### Display Name
-- [ ] Accepts valid 3–20 character names.
-- [ ] Rejects names outside the allowed range.
+- [ ] Accepts valid names containing 3–20 Unicode code points after NFC and whitespace normalization.
+- [ ] Rejects names outside the 3–20 Unicode code-point range.
 - [ ] Supports Unicode and Vietnamese text.
 - [ ] Handles whitespace and control characters consistently.
 - [ ] Allows duplicate names.
