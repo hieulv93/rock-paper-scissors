@@ -30,12 +30,16 @@ export type RoomMemberView = {
 export type RoomStateView = {
   roomId: string;
   joinCode: string;
-  status: "waiting" | "full";
+  /** WS-06: "closed" once a player left the room (final). */
+  status: "waiting" | "full" | "closed";
   stateVersion: number;
   /** WS-04: the format the room creator chose; the room's match inherits it. Absent before the WS-04 migration. */
   matchFormat?: MatchFormat;
   createdAt: string;
   updatedAt: string;
+  /** WS-06: when the room was closed and the seat of the player who left (absent before the WS-06 migration). */
+  closedAt?: string | null;
+  closedBySeat?: 1 | 2 | null;
   viewerSeat: 1 | 2;
   members: RoomMemberView[];
 };
@@ -99,6 +103,13 @@ export type MatchStateView = {
   moves: Array<{ seat: 1 | 2; move: Move }> | null;
   /** Match winner seat once completed; null while in progress and for a Single Round Match Draw. */
   winnerSeat: 1 | 2 | null;
+  /**
+   * WS-06: "forfeit" when a player left the room during the match (the other seat won); "normal" otherwise. Absent
+   * before the WS-06 migration (then normal).
+   */
+  endReason?: "normal" | "forfeit";
+  /** WS-06: the seat that left (forfeit only). */
+  forfeitedSeat?: 1 | 2 | null;
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
@@ -118,7 +129,14 @@ export type RematchStateView = {
   newMatchId: string | null;
   createdAt: string | null;
   updatedAt: string | null;
+  /** WS-06: the room was closed (a player left); no rematch is possible. Absent before the WS-06 migration. */
+  roomClosed?: boolean;
+  /** WS-06: whether the viewer is the player who left; null while the room is open. */
+  closedByViewer?: boolean | null;
 };
+
+/** WS-06: the caller's room and its latest match (null without one) after leaving. */
+export type LeaveRoomView = { room: RoomStateView; match: MatchStateView | null };
 
 async function callRpc<T>(
   supabase: ServerSupabase,
@@ -212,4 +230,12 @@ const REMATCH_RPC: Record<Exclude<RematchAction, "request">, string> = {
 export function changeRematch(supabase: ServerSupabase, matchId: string, action: RematchAction, requestId?: string) {
   if (action === "request") return callRpc<RematchStateView>(supabase, "rps_request_rematch", { p_match_id: matchId });
   return callRpc<RematchStateView>(supabase, REMATCH_RPC[action], { p_match_id: matchId, p_request_id: requestId });
+}
+
+/**
+ * WS-06 voluntary departure ("Leave room"): closes the room; an active match ends by forfeit (the other player wins).
+ * The database derives the caller and applies it exactly once; repeated calls return the recorded state.
+ */
+export function leaveRoom(supabase: ServerSupabase, roomId: string) {
+  return callRpc<LeaveRoomView>(supabase, "rps_leave_room", { p_room_id: roomId });
 }

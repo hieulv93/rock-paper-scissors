@@ -1,0 +1,102 @@
+"use client";
+
+import { useState } from "react";
+import type { LeaveRoomView } from "../server-api";
+import { roomErrorMessage } from "./messages";
+
+type LeaveResponse = Partial<LeaveRoomView> & { error?: { code?: string } };
+
+/**
+ * WS-06 voluntary departure. The ONLY place that sends "leave room": an explicit button plus a confirmation, never
+ * on refresh, navigation, closing the tab or a lost connection (those keep the room and match recoverable). During an
+ * active match the confirmation states that leaving forfeits the match. The server decides and records the result
+ * once; a retry after a network failure is safe and returns the same state.
+ */
+export function LeaveRoom({
+  roomId,
+  forfeit,
+  onLeft,
+}: {
+  roomId: string;
+  /** An active match: leaving ends it by forfeit (the opponent wins). */
+  forfeit: boolean;
+  onLeft: (result: LeaveRoomView) => void;
+}) {
+  const [confirming, setConfirming] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function leave() {
+    if (busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/online/rooms/${roomId}/leave`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: "{}",
+      });
+      const payload = (await response.json().catch(() => ({}))) as LeaveResponse;
+      if (response.ok && payload.room) {
+        onLeft({ room: payload.room, match: payload.match ?? null });
+        return;
+      }
+      setError(roomErrorMessage(payload.error?.code));
+    } catch {
+      setError("Connection problem. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        className="online-leave__button"
+        onClick={() => setConfirming(true)}
+        data-testid="leave-room"
+      >
+        Leave room
+      </button>
+    );
+  }
+
+  return (
+    <div role="group" aria-label="Leave room" className="online-leave" data-testid="leave-room-confirm">
+      <p className="online-leave__question">
+        {forfeit
+          ? "Leave the room? The match ends now and you lose by forfeit."
+          : "Leave the room? The room will be closed."}
+      </p>
+      <div className="online-leave__actions">
+        <button
+          type="button"
+          className="online-leave__confirm"
+          disabled={busy}
+          onClick={() => void leave()}
+          data-testid="leave-room-confirm-button"
+        >
+          {busy ? "Leaving…" : forfeit ? "Leave and forfeit" : "Leave room"}
+        </button>
+        <button
+          type="button"
+          className="online-leave__cancel"
+          disabled={busy}
+          onClick={() => {
+            setConfirming(false);
+            setError(null);
+          }}
+          data-testid="leave-room-stay"
+        >
+          Stay
+        </button>
+      </div>
+      {error ? (
+        <p role="alert" className="online-error" data-testid="leave-room-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}

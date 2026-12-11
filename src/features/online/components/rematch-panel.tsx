@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { RematchAction } from "../room-code";
+import { SEAT_ROLE_LABEL, type Seat } from "../match-result";
 import type { MatchStateView, RematchStateView } from "../server-api";
 import { rematchErrorMessage } from "./messages";
 
@@ -22,10 +23,13 @@ const STALE = new Set(["REMATCH_CANCELLED", "REMATCH_DECLINED", "REMATCH_ALREADY
  */
 export function RematchPanel({
   matchId,
+  opponentSeat,
   onOpenMatch,
   children,
 }: {
   matchId: string;
+  /** WS-06: names the opponent if they leave the room. */
+  opponentSeat?: Seat;
   onOpenMatch?: (match: MatchStateView) => void;
   children?: ReactNode;
 }) {
@@ -66,8 +70,10 @@ export function RematchPanel({
     (next: RematchStateView) => {
       setRematch(next);
       if (next.status === "accepted" && next.newMatchId) void open(next.newMatchId);
+      // WS-06: a closed room is final; nothing more can change.
+      else if (next.roomClosed) stop();
     },
-    [open],
+    [open, stop],
   );
 
   const refresh = useCallback(async () => {
@@ -134,7 +140,13 @@ export function RematchPanel({
     </button>
   );
 
-  if (starting) {
+  const closed = rematch?.roomClosed === true && status !== "accepted";
+  if (closed) {
+    // WS-06: a player left the room after the result; no rematch is possible.
+    message = rematch?.closedByViewer
+      ? "You left the room."
+      : `${opponentSeat ? SEAT_ROLE_LABEL[opponentSeat] : "Your opponent"} left the room. No rematch.`;
+  } else if (starting) {
     message = "Starting rematch…";
   } else if (status === "pending" && mine) {
     message = "Waiting for opponent…";
@@ -179,7 +191,7 @@ export function RematchPanel({
   }
 
   return (
-    <div className="online-match__actions" data-testid="rematch" data-status={starting ? "starting" : status}>
+    <div className="online-match__actions" data-testid="rematch" data-status={closed ? "closed" : starting ? "starting" : status}>
       {message ? (
         <p role="status" className="online-match__rematch-message" data-testid="rematch-message">
           {message}

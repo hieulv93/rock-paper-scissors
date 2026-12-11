@@ -32,6 +32,7 @@ import { GET as roomMatch, POST as startMatch } from "@/app/api/online/rooms/[ro
 import { GET as matchState } from "@/app/api/online/matches/[matchId]/route";
 import { POST as submitMove } from "@/app/api/online/matches/[matchId]/moves/route";
 import { GET as rematchState, POST as changeRematch } from "@/app/api/online/matches/[matchId]/rematch/route";
+import { POST as leaveRoomRoute } from "@/app/api/online/rooms/[roomId]/leave/route";
 import { safeNextPath, parseAuthErrorCode } from "@/features/online/redirect";
 import { normalizeJoinCode, isRoomId } from "@/features/online/room-code";
 import { toOnlineErrorCode } from "@/features/online/errors";
@@ -693,6 +694,65 @@ describe("WS-05 rematch routes", () => {
   ])("maps database error %j to HTTP %i / %s without leaking detail", async (error, status, code) => {
     fake.rpc.mockResolvedValue({ data: null, error });
     const response = await changeRematch(post(path, { action: "accept", requestId: REQUEST_ID }), rematchCtx(MATCH_ID));
+    expect(response.status).toBe(status);
+    const text = await response.text();
+    expect(JSON.parse(text)).toEqual({ error: { code } });
+    expect(text).not.toContain("rps_");
+  });
+});
+
+describe("WS-06 leave room route", () => {
+  const path = `/api/online/rooms/${ROOM_ID}/leave`;
+  const leaveCtx = (roomId: string) =>
+    ({ params: Promise.resolve({ roomId }) }) as RouteContext<"/api/online/rooms/[roomId]/leave">;
+  const left = {
+    room: { ...room, status: "closed", closedAt: "2026-12-11T00:02:00Z", closedBySeat: 1 },
+    match: { matchId: "66666666-7777-4888-9999-aaaaaaaaaaaa", status: "completed", endReason: "forfeit", forfeitedSeat: 1, winnerSeat: 2 },
+  };
+
+  it("passes only the room id to the database, ignoring identity, seat and result fields", async () => {
+    fake.rpc.mockResolvedValue({ data: left, error: null });
+    const response = await leaveRoomRoute(
+      post(path, { rpsUserId: "spoofed", seat: 2, winnerSeat: 1, endReason: "normal", forfeitedSeat: 2 }),
+      leaveCtx(ROOM_ID),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(left);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_leave_room", { p_room_id: ROOM_ID });
+    expect(response.headers.get("cache-control")).toContain("no-store");
+  });
+
+  it("works without a body (the action itself is the request)", async () => {
+    fake.rpc.mockResolvedValue({ data: left, error: null });
+    expect((await leaveRoomRoute(post(path), leaveCtx(ROOM_ID))).status).toBe(200);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_leave_room", { p_room_id: ROOM_ID });
+  });
+
+  it("rejects cross-site, origin-less and malformed-id requests before the database", async () => {
+    expect((await leaveRoomRoute(post(path, {}, "https://evil.example"), leaveCtx(ROOM_ID))).status).toBe(403);
+    expect((await leaveRoomRoute(post(path, {}, null), leaveCtx(ROOM_ID))).status).toBe(403);
+    const bad = await leaveRoomRoute(post("/api/online/rooms/x/leave", {}), leaveCtx("x"));
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toEqual({ error: { code: "INVALID_ROOM_ID" } });
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
+  it("answers NOT_CONFIGURED without Supabase", async () => {
+    fake.configured = false;
+    expect((await leaveRoomRoute(post(path, {}), leaveCtx(ROOM_ID))).status).toBe(503);
+  });
+
+  it.each([
+    [{ message: "permission denied for function rps_leave_room", code: "42501" }, 401, "NOT_AUTHENTICATED"],
+    [{ message: "IDENTITY_NOT_MAPPED", code: "P0001" }, 403, "IDENTITY_NOT_MAPPED"],
+    // Non-members receive the same answer as a missing room.
+    [{ message: "ROOM_NOT_FOUND", code: "P0001" }, 404, "ROOM_NOT_FOUND"],
+    [{ message: "ROOM_CLOSED", code: "P0001" }, 409, "ROOM_CLOSED"],
+    [{ message: "MATCH_IMMUTABLE", code: "P0001" }, 500, "SERVER_ERROR"],
+    [{ message: 'new row for relation "rps_matches" violates check constraint "rps_matches_forfeit_check"', code: "23514" }, 500, "SERVER_ERROR"],
+  ])("maps database error %j to HTTP %i / %s without leaking detail", async (error, status, code) => {
+    fake.rpc.mockResolvedValue({ data: null, error });
+    const response = await leaveRoomRoute(post(path, {}), leaveCtx(ROOM_ID));
     expect(response.status).toBe(status);
     const text = await response.text();
     expect(JSON.parse(text)).toEqual({ error: { code } });

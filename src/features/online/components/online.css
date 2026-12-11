@@ -1001,6 +1001,94 @@
   opacity: 0.85;
 }
 
+/* WS-06 Room lifecycle: the active match keeps "Back to Online Lobby" (resumable) beside an explicit "Leave room"
+   (with a confirmation), and a forfeit result names the player who left. */
+.online-match__exits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+}
+
+.online-leave__button {
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  border: 0;
+  background: none;
+  color: #fca5a5;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.online-leave {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  text-align: center;
+}
+
+.online-leave__question {
+  color: var(--landing-white);
+  font-weight: 600;
+}
+
+.online-leave__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.online-leave__confirm,
+.online-leave__cancel {
+  min-width: 7rem;
+  min-height: 44px;
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--landing-white);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.online-leave__confirm {
+  background: #b91c1c;
+  color: var(--landing-white);
+}
+
+.online-leave__cancel {
+  background: var(--online-secondary);
+  color: var(--landing-white);
+}
+
+.online-leave__button:focus-visible,
+.online-leave__confirm:focus-visible,
+.online-leave__cancel:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+.online-leave__confirm:disabled,
+.online-leave__cancel:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.online-match__forfeit {
+  color: var(--online-gold);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .online-button { transition: none; }
   .online-match__player,

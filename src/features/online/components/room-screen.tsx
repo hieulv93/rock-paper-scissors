@@ -40,8 +40,8 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
   }
 
   // Re-entry: recover the room's existing match (active or completed) on the server render. A failed read falls back to
-  // the client, which retries before ever starting a match.
-  const match = result.data.status === "full" ? await getRoomMatch(supabase, roomId) : null;
+  // the client, which retries before ever starting a match. WS-06: a closed room shows its last match (if any).
+  const match = result.data.status !== "waiting" ? await getRoomMatch(supabase, roomId) : null;
 
   return (
     <>

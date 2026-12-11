@@ -5,12 +5,14 @@ import Link from "next/link";
 import type { Move } from "@/features/game/types/domain";
 import {
   MATCH_FORMAT_LABEL,
+  SEAT_ROLE_LABEL,
   toMatchViewModel,
   type MatchViewModel,
   type RoundViewModel,
   type ViewerOutcome,
 } from "../match-result";
 import type { MatchStateView } from "../server-api";
+import { LeaveRoom } from "./leave-room";
 import { matchErrorMessage } from "./messages";
 import { RematchPanel } from "./rematch-panel";
 
@@ -102,6 +104,16 @@ function PlayerPanel({ side, seat, panel }: { side: "you" | "opponent"; seat: 1 
  * round of a completed match); it is never in the server payload for the round being played.
  */
 function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: PanelData; opponent: PanelData } {
+  if (view.forfeit) {
+    // WS-06: the round being played was never resolved; no hands are shown, only who left and who won.
+    const left = (isYou: boolean) => view.forfeit?.byViewer === isYou;
+    const panel = (isYou: boolean): PanelData => ({
+      move: null,
+      status: left(isYou) ? "Left the room" : "Wins by forfeit",
+      winner: !left(isYou),
+    });
+    return { you: panel(true), opponent: panel(false) };
+  }
   if (view.phase === "completed") {
     const won = (isYou: boolean) => view.outcome !== null && view.outcome !== "draw" && (view.outcome === "win") === isYou;
     return {
@@ -244,7 +256,7 @@ export function OnlineMatch({
       ? `Main rounds ${view.maxRounds} of ${view.maxRounds}`
       : `Round ${shownRound ? shownRound.typeRound : view.currentRound} of ${view.maxRounds}`;
   const tiebreakLabel = completed
-    ? view.stage === "tiebreak"
+    ? view.stage === "tiebreak" && !view.forfeit
       ? `Decided in Tie-break · Round ${view.tiebreakRound}`
       : null
     : shownStage === "tiebreak"
@@ -374,10 +386,20 @@ export function OnlineMatch({
             className={`online-match__result-label online-match__result-label--${view.outcome}`}
             data-testid="match-result"
             data-outcome={view.outcome}
+            data-end-reason={view.forfeit ? "forfeit" : "normal"}
           >
             {RESULT_TEXT[view.outcome]}
           </p>
         </div>
+      ) : null}
+
+      {view.forfeit ? (
+        // WS-06: who left (by seat role, the same for both players) and the forfeit result for this viewer.
+        <p className="online-match__forfeit" data-testid="match-forfeit" data-leaver-seat={view.forfeit.leaverSeat}>
+          {view.forfeit.byViewer
+            ? "You left the room. You lose by forfeit."
+            : `${SEAT_ROLE_LABEL[view.forfeit.leaverSeat]} left the room. You win by forfeit!`}
+        </p>
       ) : null}
 
       {completed && view.multiRound ? (
@@ -409,12 +431,32 @@ export function OnlineMatch({
       ) : null}
 
       {completed ? (
-        // WS-05: REMATCH next to the existing return-to-lobby action, for every format.
-        <RematchPanel matchId={matchId} onOpenMatch={onOpenMatch}>
-          {lobbyLink}
-        </RematchPanel>
+        view.forfeit ? (
+          // WS-06: the room is closed; no rematch.
+          lobbyLink
+        ) : (
+          // WS-05: REMATCH next to the existing return-to-lobby action, for every format.
+          <RematchPanel matchId={matchId} opponentSeat={view.opponentSeat} onOpenMatch={onOpenMatch}>
+            {lobbyLink}
+          </RematchPanel>
+        )
       ) : (
-        lobbyLink
+        <div className="online-match__exits">
+          {/* Leaving the page (this link, back, refresh, closing the tab) keeps the match: it can be resumed. */}
+          {lobbyLink}
+          {match.roomId ? (
+            // WS-06: only this explicit action ends the match by forfeit.
+            <LeaveRoom
+              roomId={match.roomId}
+              forfeit
+              onLeft={(result) => {
+                const next = result.match;
+                if (next && next.matchId === matchId) setMatch((current) => newest(current, next));
+                else void refresh().catch(() => undefined);
+              }}
+            />
+          ) : null}
+        </div>
       )}
     </section>
   );

@@ -136,3 +136,13 @@ test("WS-05: guests cannot read or change a rematch; cross-site rematch actions 
   const crossSite = await request.post(path, { headers: { origin: "https://evil.example" }, data: { action: "request" } });
   expect(crossSite.status()).toBe(403);
 });
+
+test("WS-06: guests cannot leave (close) a room; cross-site leave requests are rejected", async ({ request, baseURL }) => {
+  const path = "/api/online/rooms/11111111-2222-4333-8444-555555555555/leave";
+  const response = await request.post(path, { headers: { origin: new URL(baseURL!).origin }, data: {} });
+  // 401 NOT_AUTHENTICATED with Supabase configured; 503 NOT_CONFIGURED without it. Never 2xx.
+  expect([401, 503]).toContain(response.status());
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  const crossSite = await request.post(path, { headers: { origin: "https://evil.example" }, data: {} });
+  expect(crossSite.status()).toBe(403);
+});
