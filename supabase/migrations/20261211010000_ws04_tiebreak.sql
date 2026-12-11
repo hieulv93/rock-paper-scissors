@@ -19,12 +19,15 @@
 --   * rps_match_rounds.round_type ('main' | 'tiebreak'). round_number stays one sequence per match (Best of 3:
 --     Main Rounds 1–3, Tie-break rounds 4, 5, …), so the per-round move key, the stale-round guard of
 --     rps_submit_move(p_round) and idempotent retries work unchanged; the round type tells the two apart.
---   * The 1–5 limits on current_round and round numbers are replaced by >= 1 (Tie-break has no round limit), plus a
---     consistency check that a Main Round is numbered 1–5 and a Tie-break round at least 4.
+--   * current_round, rps_match_rounds.round_number and rps_match_moves.round_number change from smallint to bigint
+--     (Tie-break has no round limit; existing values convert losslessly). Their 1–5 limits are replaced by >= 1, plus
+--     a consistency check that a Main Round is numbered 1–5 and a Tie-break round at least 4.
+--   * rps_submit_move(p_match_id, p_move, p_round bigint default NULL): same logic, bigint round number (recreated
+--     because the parameter type is part of the signature; same privileges: authenticated only).
 --   * rps_resolve_match_locked: Main Round / Tie-break resolution, still exactly once under the match-row lock.
 --   * rps_match_state: adds phase, tiebreakRound, tiebreakDraws, mainRoundsPlayed and per round roundType/typeRound.
 --     The opponent's move for an unresolved round is still never included.
---   * rps_submit_move, room functions and all privileges are unchanged (RPC-only access).
+--   * Room functions and all other privileges are unchanged (RPC-only access).
 --
 -- Existing data: every existing round is a Main Round and every existing match is in the main phase (the column
 -- defaults). Matches still in progress continue under the new rule. Best of 3 / Best of 5 matches that already
@@ -68,6 +71,12 @@ begin
   end loop;
 end;
 $drop_round_limits$;
+
+-- smallint → bigint. Widening keeps every existing value; the primary keys and unique constraints that include
+-- round_number are rebuilt by Postgres. No view or foreign key depends on these columns.
+alter table public.rps_matches alter column current_round type bigint;
+alter table public.rps_match_rounds alter column round_number type bigint;
+alter table public.rps_match_moves alter column round_number type bigint;
 
 alter table public.rps_matches
   add constraint rps_matches_current_round_check check (current_round >= 1);
@@ -327,12 +336,116 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------------------------------------------------------
+-- Submit: same logic as the WS-04 function; only the round number type changes from smallint to bigint (Tie-break has
+-- no round limit). A parameter type is part of the signature, so the WS-04 function is dropped and recreated, and its
+-- privileges are restated below. state_version increases by exactly one per accepted new move, never on retries.
+-- ---------------------------------------------------------------------------------------------------------------------
+drop function public.rps_submit_move(uuid, text, smallint);
+
+create function public.rps_submit_move(p_match_id uuid, p_move text, p_round bigint default null)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = ''
+as $$
+declare
+  v_me uuid := public.rps_require_user();
+  v_status text;
+  v_current bigint;
+  v_round bigint;
+  v_seat smallint;
+  v_existing text;
+begin
+  if p_match_id is null then
+    raise exception 'MATCH_NOT_FOUND';
+  end if;
+
+  -- Participant check first: a non-participant gets the same answer as a missing match and never takes the lock.
+  select mp.seat into v_seat
+  from public.rps_match_players mp
+  where mp.match_id = p_match_id and mp.rps_user_id = v_me;
+
+  if v_seat is null then
+    raise exception 'MATCH_NOT_FOUND';
+  end if;
+
+  -- Serialize every submission and resolution for this match.
+  select m.status, m.current_round into v_status, v_current
+  from public.rps_matches m
+  where m.id = p_match_id
+  for update;
+
+  if not found then
+    raise exception 'MATCH_NOT_FOUND';
+  end if;
+
+  if p_move is null or p_move not in ('rock', 'paper', 'scissors') then
+    raise exception 'INVALID_MOVE';
+  end if;
+
+  v_round := coalesce(p_round, v_current);
+  if v_round < 1 then
+    raise exception 'ROUND_NOT_ACTIVE';
+  end if;
+  if v_round > v_current then
+    -- A round that has not started (or, once completed, a round that will never exist).
+    if v_status <> 'in_progress' then
+      raise exception 'MATCH_NOT_ACTIVE';
+    end if;
+    raise exception 'ROUND_NOT_ACTIVE';
+  end if;
+
+  select mm.move into v_existing
+  from public.rps_match_moves mm
+  where mm.match_id = p_match_id and mm.round_number = v_round and mm.rps_user_id = v_me;
+
+  if v_existing is not null then
+    if v_existing <> p_move then
+      raise exception 'MOVE_ALREADY_SUBMITTED';
+    end if;
+    -- Same-move retry (current or earlier round, also after completion): no new row, no version change. Completes a
+    -- current round that still has both moves unresolved.
+    if v_round = v_current and public.rps_resolve_match_locked(p_match_id) then
+      update public.rps_matches set state_version = state_version + 1 where id = p_match_id;
+    end if;
+    return public.rps_match_state(p_match_id, v_me);
+  end if;
+
+  if v_status <> 'in_progress' then
+    raise exception 'MATCH_NOT_ACTIVE';
+  end if;
+
+  if v_round < v_current then
+    -- An earlier round is already resolved; it can no longer take a move.
+    raise exception 'ROUND_NOT_ACTIVE';
+  end if;
+
+  insert into public.rps_match_moves (match_id, rps_user_id, seat, move, round_number)
+  values (p_match_id, v_me, v_seat, p_move, v_round);
+
+  update public.rps_matches
+  set state_version = state_version + 1
+  where id = p_match_id;
+
+  -- Second move of the round: resolve in this same transaction (no-op after the first move).
+  perform public.rps_resolve_match_locked(p_match_id);
+
+  return public.rps_match_state(p_match_id, v_me);
+end;
+$$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
 -- Privileges: CREATE OR REPLACE keeps the existing (revoked) grants of both internal helpers; restated so the end
--- state is explicit. No client role may execute them; client RPC grants are unchanged.
+-- state is explicit. The recreated rps_submit_move received Supabase's default grants, so it is revoked from every
+-- client role before authenticated is granted again (as in WS-04). No client role may execute the helpers.
 -- ---------------------------------------------------------------------------------------------------------------------
 revoke execute on function
   public.rps_resolve_match_locked(uuid),
-  public.rps_match_state(uuid, uuid)
+  public.rps_match_state(uuid, uuid),
+  public.rps_submit_move(uuid, text, bigint)
   from public, anon, authenticated;
+
+grant execute on function public.rps_submit_move(uuid, text, bigint) to authenticated;
 
 commit;

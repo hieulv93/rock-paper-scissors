@@ -24,13 +24,12 @@ export function isMatchFormat(raw: unknown): raw is MatchFormat {
   return typeof raw === "string" && (MATCH_FORMATS as readonly string[]).includes(raw);
 }
 
-/** Largest round number the database can store (smallint). Tie-break has no rule limit; this is only a type bound. */
-export const MAX_ROUND_NUMBER = 32767;
-
 /**
  * A round number of an Online match: one sequence per match covering Main Rounds (1 – 5) and the Tie-break rounds
- * that follow them (Best of 3: 4, 5, …; Best of 5: 6, 7, …). The database rejects any round that is not current.
+ * that follow them (Best of 3: 4, 5, …; Best of 5: 6, 7, …). Tie-break has no round limit, so any positive integer
+ * that JSON / JavaScript represents exactly (≤ Number.MAX_SAFE_INTEGER) is accepted; the database stores it as bigint
+ * and rejects any round that is not current.
  */
 export function isRoundNumber(raw: unknown): raw is number {
-  return typeof raw === "number" && Number.isInteger(raw) && raw >= 1 && raw <= MAX_ROUND_NUMBER;
+  return typeof raw === "number" && Number.isSafeInteger(raw) && raw >= 1;
 }

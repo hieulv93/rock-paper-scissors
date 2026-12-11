@@ -279,6 +279,20 @@ describe("WS-04 Online Best of 3 / Best of 5 rules: Main Rounds + Tie-break", ()
     ]);
   });
 
+  it("view model: Tie-break round numbers beyond 32767 (bigint in the database) are handled as plain numbers", () => {
+    const view = toMatchViewModel({
+      ...base,
+      matchFormat: "best_of_3",
+      maxRounds: 3,
+      currentRound: 40001,
+      phase: "tiebreak",
+      tiebreakRound: 39998,
+      rounds: [{ round: 40000, winnerSeat: null, moves: [] }],
+    });
+    expect(view).toMatchObject({ currentRound: 40001, stage: "tiebreak", tiebreakRound: 39998 });
+    expect(view.lastRound).toMatchObject({ round: 40000, type: "tiebreak", typeRound: 39997 });
+  });
+
   it("view model: a completed match decided in Tie-break shows the Tie-break winner", () => {
     const view = toMatchViewModel({
       ...base,

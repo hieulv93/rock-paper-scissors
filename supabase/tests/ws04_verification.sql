@@ -11,7 +11,7 @@
 --   Failure →  ERROR: FAIL <test id>: <reason>                     — also rolled back
 --
 -- Note: ws03c_verification.sql (WS03C-13) checks the WS-03C two-argument rps_submit_move signature, which WS-04
--- replaces with (uuid, text, smallint); run this script instead after WS-04.
+-- replaced with (uuid, text, smallint) and the Tie-break migration with (uuid, text, bigint); run this script instead.
 --
 -- Synthetic actors (fake subjects; no real accounts or emails):
 --   A  google  poc-ws04-google-a   creates rooms, seat 1
@@ -145,11 +145,11 @@ begin
     for v_i in 1 .. v_last loop
       perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      sa := public.rps_submit_move(v_match, v_sc.a_moves[v_i], v_i::smallint);
+      sa := public.rps_submit_move(v_match, v_sc.a_moves[v_i], v_i::bigint);
       execute 'reset role';
       perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
       perform set_config('role', 'authenticated', true);
-      sb := public.rps_submit_move(v_match, v_sc.b_moves[v_i], v_i::smallint);
+      sb := public.rps_submit_move(v_match, v_sc.b_moves[v_i], v_i::bigint);
       execute 'reset role';
       if jsonb_array_length(sb->'rounds') is distinct from v_i then
         raise exception 'FAIL WS04-2: % round % not resolved exactly once (%)', v_sc.fmt, v_i, sb->'rounds';
@@ -221,7 +221,7 @@ begin
     perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
     begin
-      perform public.rps_submit_move(v_match, 'rock', (v_last + 1)::smallint);
+      perform public.rps_submit_move(v_match, 'rock', (v_last + 1)::bigint);
       v_text := 'accepted';
     exception when others then
       v_text := sqlerrm;
@@ -247,17 +247,17 @@ begin
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  perform public.rps_submit_move(v_match, 'rock', 1::smallint);
+  perform public.rps_submit_move(v_match, 'rock', 1::bigint);
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  perform public.rps_submit_move(v_match, 'scissors', 1::smallint);
+  perform public.rps_submit_move(v_match, 'scissors', 1::bigint);
   execute 'reset role';
 
   -- ----- WS04-3: round 2 — A's move stays hidden from B; round 1 (resolved) is visible to both -----
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'paper', 2::smallint);
+  sa := public.rps_submit_move(v_match, 'paper', 2::bigint);
   execute 'reset role';
   if sa->>'viewerMove' is distinct from 'paper' or (sa->>'currentRound')::int is distinct from 2
      or (sa->>'opponentMoveSubmitted')::boolean is not false or sa->'moves' is distinct from 'null'::jsonb then
@@ -283,21 +283,21 @@ begin
   select state_version into v_version from public.rps_matches where id = v_match;
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'paper', 2::smallint);
+  sa := public.rps_submit_move(v_match, 'paper', 2::bigint);
   if (sa->>'stateVersion')::int is distinct from v_version then execute 'reset role'; raise exception 'FAIL WS04-4: current-round retry changed the version'; end if;
   begin
-    perform public.rps_submit_move(v_match, 'rock', 2::smallint);
+    perform public.rps_submit_move(v_match, 'rock', 2::bigint);
     v_text := 'accepted';
   exception when others then
     v_text := sqlerrm;
   end;
   if v_text is distinct from 'MOVE_ALREADY_SUBMITTED' then execute 'reset role'; raise exception 'FAIL WS04-4: changed round-2 move (%)', v_text; end if;
-  sa := public.rps_submit_move(v_match, 'rock', 1::smallint);
+  sa := public.rps_submit_move(v_match, 'rock', 1::bigint);
   if (sa->>'stateVersion')::int is distinct from v_version or (sa->>'currentRound')::int is distinct from 2 then
     execute 'reset role'; raise exception 'FAIL WS04-4: earlier-round retry changed state %', sa;
   end if;
   begin
-    perform public.rps_submit_move(v_match, 'paper', 1::smallint);
+    perform public.rps_submit_move(v_match, 'paper', 1::bigint);
     v_text := 'accepted';
   exception when others then
     v_text := sqlerrm;
@@ -305,7 +305,7 @@ begin
   if v_text is distinct from 'MOVE_ALREADY_SUBMITTED' then execute 'reset role'; raise exception 'FAIL WS04-4: changed round-1 move (%)', v_text; end if;
   foreach v_i in array array[3, 0, -1] loop
     begin
-      perform public.rps_submit_move(v_match, 'rock', v_i::smallint);
+      perform public.rps_submit_move(v_match, 'rock', v_i::bigint);
       v_text := 'accepted';
     exception when others then
       v_text := sqlerrm;
@@ -330,7 +330,7 @@ begin
   end;
   if v_text is distinct from 'MATCH_NOT_FOUND' then execute 'reset role'; raise exception 'FAIL WS04-5: third user read (%)', v_text; end if;
   begin
-    perform public.rps_submit_move(v_match, 'rock', 2::smallint);
+    perform public.rps_submit_move(v_match, 'rock', 2::bigint);
     v_text := 'submitted';
   exception when others then
     v_text := sqlerrm;
@@ -340,7 +340,7 @@ begin
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   perform set_config('role', 'anon', true);
   begin
-    perform public.rps_submit_move(v_match, 'rock', 2::smallint);
+    perform public.rps_submit_move(v_match, 'rock', 2::bigint);
     v_text := 'submitted';
   exception when others then
     v_text := sqlstate;
@@ -393,7 +393,7 @@ begin
   -- ----- WS04-7: B completes round 2 (paper beats rock → A wins 2–0); round resolved once, match completed -----
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sb := public.rps_submit_move(v_match, 'rock', 2::smallint);
+  sb := public.rps_submit_move(v_match, 'rock', 2::bigint);
   execute 'reset role';
   if sb->>'status' is distinct from 'completed' or (sb->>'winnerSeat')::int is distinct from 1
      or (sb->>'seat1Wins')::int is distinct from 2 or (sb->>'seat2Wins')::int is distinct from 0
@@ -407,14 +407,14 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   begin
-    perform public.rps_submit_move(v_match, 'paper', 3::smallint);
+    perform public.rps_submit_move(v_match, 'paper', 3::bigint);
     v_text := 'accepted';
   exception when others then
     v_text := sqlerrm;
   end;
   if v_text is distinct from 'MATCH_NOT_ACTIVE' then execute 'reset role'; raise exception 'FAIL WS04-8: round 3 after completion (%)', v_text; end if;
   begin
-    perform public.rps_submit_move(v_match, 'paper', 2::smallint);
+    perform public.rps_submit_move(v_match, 'paper', 2::bigint);
     v_text := 'accepted';
   exception when others then
     v_text := sqlerrm;
@@ -470,10 +470,10 @@ begin
      or has_function_privilege('anon', 'public.rps_resolve_match_locked(uuid)', 'execute') is not false then
     raise exception 'FAIL WS04-11: internal helper executable by a client role';
   end if;
-  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, smallint)', 'execute') is not true
+  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not true
      or has_function_privilege('authenticated', 'public.rps_create_private_room(text)', 'execute') is not true
      or has_function_privilege('authenticated', 'public.rps_start_match(uuid)', 'execute') is not true
-     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, smallint)', 'execute') is not false
+     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not false
      or has_function_privilege('anon', 'public.rps_create_private_room(text)', 'execute') is not false
      or has_function_privilege('anon', 'public.rps_start_match(uuid)', 'execute') is not false then
     raise exception 'FAIL WS04-11: client RPC privileges wrong';
@@ -498,11 +498,11 @@ begin
   for v_i in 1 .. 3 loop
     perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
-    perform public.rps_submit_move(v_match, (array['rock', 'scissors', 'rock'])[v_i], v_i::smallint);
+    perform public.rps_submit_move(v_match, (array['rock', 'scissors', 'rock'])[v_i], v_i::bigint);
     execute 'reset role';
     perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
     perform set_config('role', 'authenticated', true);
-    sb := public.rps_submit_move(v_match, (array['scissors', 'rock', 'rock'])[v_i], v_i::smallint);
+    sb := public.rps_submit_move(v_match, (array['scissors', 'rock', 'rock'])[v_i], v_i::bigint);
     execute 'reset role';
   end loop;
   if sb->>'status' is distinct from 'in_progress' or sb->>'phase' is distinct from 'tiebreak'
@@ -525,7 +525,7 @@ begin
   -- A submits Tie-break round 1 (round 4); B can see only that A is locked in.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'paper', 4::smallint);
+  sa := public.rps_submit_move(v_match, 'paper', 4::bigint);
   execute 'reset role';
   v_version := (sa->>'stateVersion')::int;
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
@@ -542,15 +542,15 @@ begin
   -- Duplicate / retried / stale submissions by A: no new row, no version change, earlier moves never replaced.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'paper', 4::smallint);
+  sa := public.rps_submit_move(v_match, 'paper', 4::bigint);
   if (sa->>'stateVersion')::int is distinct from v_version then execute 'reset role'; raise exception 'FAIL WS04-12: Tie-break retry changed the version'; end if;
-  sa := public.rps_submit_move(v_match, 'rock', 3::smallint);
+  sa := public.rps_submit_move(v_match, 'rock', 3::bigint);
   if (sa->>'stateVersion')::int is distinct from v_version or (sa->>'currentRound')::int is distinct from 4 then
     execute 'reset role'; raise exception 'FAIL WS04-12: stale Main Round retry changed state %', sa;
   end if;
   foreach v_text in array array['rock:4', 'paper:3', 'rock:5', 'rock:6'] loop
     begin
-      perform public.rps_submit_move(v_match, split_part(v_text, ':', 1), split_part(v_text, ':', 2)::smallint);
+      perform public.rps_submit_move(v_match, split_part(v_text, ':', 1), split_part(v_text, ':', 2)::bigint);
       st := '"accepted"'::jsonb;
     exception when others then
       st := to_jsonb(sqlerrm);
@@ -574,7 +574,7 @@ begin
   end;
   if v_text is distinct from 'MATCH_NOT_FOUND' then execute 'reset role'; raise exception 'FAIL WS04-12: third user read (%)', v_text; end if;
   begin
-    perform public.rps_submit_move(v_match, 'rock', 4::smallint);
+    perform public.rps_submit_move(v_match, 'rock', 4::bigint);
     v_text := 'submitted';
   exception when others then
     v_text := sqlerrm;
@@ -595,7 +595,7 @@ begin
   -- B draws Tie-break round 1: consumed, no win, Tie-break round 2 opens; Main Round score unchanged.
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sb := public.rps_submit_move(v_match, 'paper', 4::smallint);
+  sb := public.rps_submit_move(v_match, 'paper', 4::bigint);
   execute 'reset role';
   if sb->>'status' is distinct from 'in_progress' or (sb->>'currentRound')::int is distinct from 5
      or (sb->>'tiebreakRound')::int is distinct from 2 or (sb->>'tiebreakDraws')::int is distinct from 1
@@ -609,7 +609,7 @@ begin
   -- A same-move retry for the resolved Tie-break round changes nothing; a repeated resolution is a no-op.
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'paper', 4::smallint);
+  sa := public.rps_submit_move(v_match, 'paper', 4::bigint);
   execute 'reset role';
   if (sa->>'stateVersion')::int is distinct from v_version + 1 or (sa->>'currentRound')::int is distinct from 5 then
     raise exception 'FAIL WS04-12: resolved Tie-break round retry changed state %', sa;
@@ -619,11 +619,11 @@ begin
   -- Tie-break round 2: A wins → match completed for A; Main Round score stays 1–1.
   perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  perform public.rps_submit_move(v_match, 'scissors', 5::smallint);
+  perform public.rps_submit_move(v_match, 'scissors', 5::bigint);
   execute 'reset role';
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
-  sa := public.rps_submit_move(v_match, 'rock', 5::smallint);
+  sa := public.rps_submit_move(v_match, 'rock', 5::bigint);
   execute 'reset role';
   if sa->>'status' is distinct from 'completed' or (sa->>'winnerSeat')::int is distinct from 1 or sa->>'phase' is distinct from 'tiebreak'
      or (sa->>'tiebreakRound')::int is distinct from 2 or (sa->>'tiebreakDraws')::int is distinct from 1
@@ -639,7 +639,7 @@ begin
   perform set_config('role', 'authenticated', true);
   sb := public.rps_get_room_match((room->>'roomId')::uuid);
   begin
-    perform public.rps_submit_move(v_match, 'rock', 6::smallint);
+    perform public.rps_submit_move(v_match, 'rock', 6::bigint);
     v_text := 'accepted';
   exception when others then
     v_text := sqlerrm;
@@ -675,6 +675,104 @@ begin
     v_text := sqlstate;
   end;
   if v_text is distinct from '23514' then raise exception 'FAIL WS04-13: Single Round match entered Tie-break (%)', v_text; end if;
+  n := n + 1;
+
+  -- ----- WS04-14: round-number column types and the submit signature (Tie-break has no round limit) -----
+  select count(*) into v_count
+  from information_schema.columns
+  where table_schema = 'public' and data_type = 'bigint'
+    and ((table_name = 'rps_matches' and column_name = 'current_round')
+      or (table_name = 'rps_match_rounds' and column_name = 'round_number')
+      or (table_name = 'rps_match_moves' and column_name = 'round_number'));
+  if v_count is distinct from 3 then raise exception 'FAIL WS04-14: % of 3 round-number columns are bigint', v_count; end if;
+  select count(*) into v_count from pg_proc p join pg_namespace s on s.oid = p.pronamespace
+  where s.nspname = 'public' and p.proname = 'rps_submit_move'
+    and pg_get_function_identity_arguments(p.oid) = 'p_match_id uuid, p_move text, p_round bigint';
+  if v_count is distinct from 1 then raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint) missing'; end if;
+  if to_regprocedure('public.rps_submit_move(uuid, text, smallint)') is not null then
+    raise exception 'FAIL WS04-14: the smallint rps_submit_move still exists';
+  end if;
+  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not true
+     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not false then
+    raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint) privileges wrong';
+  end if;
+  n := n + 1;
+
+  -- ----- WS04-15: Tie-break after many rounds, including round numbers beyond the former smallint range -----
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  room := public.rps_create_private_room('best_of_3');
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.rps_join_private_room(room->>'joinCode');
+  v_match := (public.rps_start_match((room->>'roomId')::uuid)->>'matchId')::uuid;
+  execute 'reset role';
+  -- 3 Main Round Draws, then 40 consecutive Tie-break Draws (rounds 4 – 43).
+  for v_i in 1 .. 43 loop
+    perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    perform public.rps_submit_move(v_match, 'rock', v_i::bigint);
+    execute 'reset role';
+    perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+    perform set_config('role', 'authenticated', true);
+    sb := public.rps_submit_move(v_match, 'rock', v_i::bigint);
+    execute 'reset role';
+  end loop;
+  if sb->>'status' is distinct from 'in_progress' or sb->>'phase' is distinct from 'tiebreak'
+     or (sb->>'currentRound')::bigint is distinct from 44 or (sb->>'tiebreakRound')::bigint is distinct from 41
+     or (sb->>'tiebreakDraws')::int is distinct from 40 or (sb->>'draws')::int is distinct from 3
+     or (sb->>'mainRoundsPlayed')::int is distinct from 3 or jsonb_array_length(sb->'rounds') is distinct from 43
+     or (sb->>'stateVersion')::int is distinct from 1 + 2 * 43
+     or sb->'rounds'->42->>'roundType' is distinct from 'tiebreak' or (sb->'rounds'->42->>'typeRound')::int is distinct from 40 then
+    raise exception 'FAIL WS04-15: 40 Tie-break Draws not handled %', sb - 'rounds';
+  end if;
+
+  -- Jump the open Tie-break round past 32767 (as owner; no rule allows this, it only exercises the bigint range), then
+  -- a Tie-break Draw and a win through the normal RPC with bigint round numbers.
+  update public.rps_matches set current_round = 40000 where id = v_match;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.rps_submit_move(v_match, 'paper', 40000::bigint);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  sb := public.rps_submit_move(v_match, 'paper', 40000::bigint);
+  -- A future round far beyond (JavaScript's largest exact integer) is rejected as not active, not as a type error.
+  begin
+    perform public.rps_submit_move(v_match, 'rock', 9007199254740991::bigint);
+    v_text := 'accepted';
+  exception when others then
+    v_text := sqlerrm;
+  end;
+  execute 'reset role';
+  if v_text is distinct from 'ROUND_NOT_ACTIVE' then raise exception 'FAIL WS04-15: far future round (%)', v_text; end if;
+  if sb->>'status' is distinct from 'in_progress' or (sb->>'currentRound')::bigint is distinct from 40001
+     or (sb->>'tiebreakRound')::bigint is distinct from 39998 or (sb->>'tiebreakDraws')::int is distinct from 41
+     or sb->'rounds'->43 is distinct from
+        '{"round": 40000, "roundType": "tiebreak", "typeRound": 39997, "winnerSeat": null, "moves": [{"seat": 1, "move": "paper"}, {"seat": 2, "move": "paper"}]}'::jsonb then
+    raise exception 'FAIL WS04-15: Tie-break Draw at round 40000 %', sb - 'rounds';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', b, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  perform public.rps_submit_move(v_match, 'rock', 40001::bigint);
+  execute 'reset role';
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  sa := public.rps_submit_move(v_match, 'paper', 40001::bigint);
+  -- Same-move retry of the deciding round after completion: no change.
+  st := public.rps_submit_move(v_match, 'paper', 40001::bigint);
+  execute 'reset role';
+  if sa->>'status' is distinct from 'completed' or (sa->>'winnerSeat')::int is distinct from 1
+     or (sa->>'currentRound')::bigint is distinct from 40001 or (sa->>'tiebreakRound')::bigint is distinct from 39998
+     or sa->'moves' is distinct from '[{"seat": 1, "move": "paper"}, {"seat": 2, "move": "rock"}]'::jsonb
+     or st->'stateVersion' is distinct from sa->'stateVersion' then
+    raise exception 'FAIL WS04-15: Tie-break win at round 40001 %', sa - 'rounds';
+  end if;
+  select count(*) into v_count from public.rps_match_rounds where match_id = v_match and round_type = 'tiebreak';
+  if v_count is distinct from 42 then raise exception 'FAIL WS04-15: % Tie-break round rows (expected 42)', v_count; end if;
+  select count(*) into v_count from public.rps_match_moves where match_id = v_match and round_number > 32767;
+  if v_count is distinct from 4 then raise exception 'FAIL WS04-15: % moves above 32767 (expected 4)', v_count; end if;
   n := n + 1;
 
   raise exception 'ALL WS-04 DATABASE CHECKS PASSED (% checks) — rolled back intentionally', n;
