@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { RematchAction } from "../room-code";
+import { SEAT_ROLE_LABEL, type Seat } from "../match-result";
 import type { MatchStateView, RematchStateView } from "../server-api";
+import { LeaveRoom } from "./leave-room";
 import { rematchErrorMessage } from "./messages";
 
 const POLL_MS = 2500;
@@ -22,10 +24,16 @@ const STALE = new Set(["REMATCH_CANCELLED", "REMATCH_DECLINED", "REMATCH_ALREADY
  */
 export function RematchPanel({
   matchId,
+  roomId,
+  opponentSeat,
   onOpenMatch,
   children,
 }: {
   matchId: string;
+  /** WS-06: the room, for the explicit "Leave room" action after the result (closes the room; the result stays). */
+  roomId?: string | null;
+  /** WS-06: names the opponent if they leave the room. */
+  opponentSeat?: Seat;
   onOpenMatch?: (match: MatchStateView) => void;
   children?: ReactNode;
 }) {
@@ -66,8 +74,10 @@ export function RematchPanel({
     (next: RematchStateView) => {
       setRematch(next);
       if (next.status === "accepted" && next.newMatchId) void open(next.newMatchId);
+      // WS-06: a closed room is final; nothing more can change.
+      else if (next.roomClosed) stop();
     },
-    [open],
+    [open, stop],
   );
 
   const refresh = useCallback(async () => {
@@ -134,7 +144,13 @@ export function RematchPanel({
     </button>
   );
 
-  if (starting) {
+  const closed = rematch?.roomClosed === true && status !== "accepted";
+  if (closed) {
+    // WS-06: a player left the room after the result; no rematch is possible.
+    message = rematch?.closedByViewer
+      ? "You left the room."
+      : `${opponentSeat ? SEAT_ROLE_LABEL[opponentSeat] : "Your opponent"} left the room. No rematch.`;
+  } else if (starting) {
     message = "Starting rematch…";
   } else if (status === "pending" && mine) {
     message = "Waiting for opponent…";
@@ -179,7 +195,7 @@ export function RematchPanel({
   }
 
   return (
-    <div className="online-match__actions" data-testid="rematch" data-status={starting ? "starting" : status}>
+    <div className="online-match__actions" data-testid="rematch" data-status={closed ? "closed" : starting ? "starting" : status}>
       {message ? (
         <p role="status" className="online-match__rematch-message" data-testid="rematch-message">
           {message}
@@ -189,6 +205,26 @@ export function RematchPanel({
         {actions}
         {children}
       </div>
+      {roomId && rematch !== null && !closed && !starting ? (
+        // WS-06: explicit departure after a normal result (with confirmation). The result is kept; the room closes and
+        // a pending rematch is cancelled by the server. "Back to Online Lobby" stays navigation only.
+        <LeaveRoom
+          roomId={roomId}
+          forfeit={false}
+          onLeft={() => {
+            setError(null);
+            const current = rematch;
+            apply({
+              ...current,
+              status: current.status === "pending" ? "cancelled" : current.status,
+              roomClosed: true,
+              closedByViewer: true,
+            });
+            // The authoritative state (a stop() above ends polling; this single read confirms it).
+            void refresh().catch(() => undefined);
+          }}
+        />
+      ) : null}
       {error ? (
         <p role="alert" className="online-error" data-testid="rematch-error">
           {error}

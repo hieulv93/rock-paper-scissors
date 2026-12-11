@@ -148,7 +148,15 @@ export type MatchViewModel = {
   /** Resolved rounds, oldest first, with both (now public) moves. */
   rounds: RoundViewModel[];
   lastRound: RoundViewModel | null;
+  /** WS-06: set when the match ended because a player left the room (the other player won by forfeit). */
+  forfeit: { leaverSeat: Seat; byViewer: boolean } | null;
 };
+
+/**
+ * WS-06: how a seat is named to players. Seat 1 is always the room creator (Host), seat 2 the player who joined
+ * (Guest), also in a rematch; no account data is involved.
+ */
+export const SEAT_ROLE_LABEL: Record<Seat, string> = { 1: "Host (P1)", 2: "Guest (P2)" };
 
 const relative = (winnerSeat: Seat | null, viewerSeat: Seat): ViewerOutcome =>
   winnerSeat === null ? "draw" : winnerSeat === viewerSeat ? "win" : "lose";
@@ -202,6 +210,10 @@ export function toMatchViewModel(match: MatchStateView, localMove: Move | null =
     draws: match.draws ?? 0,
     rounds,
     lastRound: rounds.at(-1) ?? null,
+    forfeit:
+      completed && match.endReason === "forfeit" && match.forfeitedSeat
+        ? { leaverSeat: match.forfeitedSeat, byViewer: match.forfeitedSeat === viewerSeat }
+        : null,
   };
 }
 

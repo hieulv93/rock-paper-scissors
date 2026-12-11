@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { MATCH_FORMAT_LABEL } from "../match-result";
+import Link from "next/link";
+import { MATCH_FORMAT_LABEL, SEAT_ROLE_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView } from "../server-api";
+import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
 import { OnlineMatch } from "./online-match";
 
@@ -10,6 +12,7 @@ const POLL_MS = 3000;
 const START_RETRY_MS = 3000;
 
 type MatchResponse = { match?: MatchStateView | null; error?: { code?: string } };
+type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
 
 /**
  * WS-02 room view, extended by WS-03D. Shows the persisted, server-authoritative room state and re-reads it
@@ -19,6 +22,9 @@ type MatchResponse = { match?: MatchStateView | null; error?: { code?: string } 
  * When the room is full, the room's existing match (active or completed) is recovered first; only when the room has
  * none is the idempotent start called. Both players therefore land on the same match, and reopening the room after
  * the result never starts another one.
+ *
+ * WS-06: a member can leave the room explicitly ("Leave room"); the room is then closed for good. A closed room never
+ * starts a match: re-entry shows its last match (e.g. the forfeit result) or, without one, that the room is closed.
  */
 export function RoomView({
   initialRoom,
@@ -32,17 +38,15 @@ export function RoomView({
   const [lost, setLost] = useState<string | null>(null);
   const roomId = initialRoom.roomId;
   const full = room.status === "full";
+  const closed = room.status === "closed";
 
   useEffect(() => {
-    if (lost || match) return;
+    if (lost || match || closed) return;
     let cancelled = false;
     const timer = window.setInterval(async () => {
       try {
         const response = await fetch(`/api/online/rooms/${roomId}`, { cache: "no-store" });
-        const payload = (await response.json().catch(() => ({}))) as {
-          room?: RoomStateView;
-          error?: { code?: string };
-        };
+        const payload = (await response.json().catch(() => ({}))) as RoomResponse;
         if (cancelled) return;
         if (response.ok && payload.room) {
           const next = payload.room;
@@ -59,7 +63,7 @@ export function RoomView({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [roomId, lost, match]);
+  }, [roomId, lost, match, closed]);
 
   // Full room without a known match: recover the room's match, or start it (idempotent) if there is none yet.
   useEffect(() => {
@@ -96,6 +100,16 @@ export function RoomView({
             setLost(roomErrorMessage(payload.error?.code));
             return;
           }
+          if (payload.error?.code === "ROOM_CLOSED") {
+            // WS-06: the other player left before the match started; show the closed room.
+            const reread = await fetch(`/api/online/rooms/${roomId}`, { cache: "no-store" });
+            const latest = (await reread.json().catch(() => ({}))) as RoomResponse;
+            if (!cancelled && reread.ok && latest.room) {
+              const next = latest.room;
+              setRoom((current) => (next.stateVersion >= current.stateVersion ? next : current));
+              return;
+            }
+          }
         }
       } catch {
         // Transient failure: try again shortly.
@@ -110,6 +124,24 @@ export function RoomView({
     };
   }, [full, match, lost, roomId]);
 
+  // WS-06: a closed room never starts a match; read its last match once (e.g. the forfeit result), if it has one.
+  useEffect(() => {
+    if (!closed || match || lost) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch(`/api/online/rooms/${roomId}/match`, { cache: "no-store" });
+        const payload = (await response.json().catch(() => ({}))) as MatchResponse;
+        if (!cancelled && response.ok && payload.match) setMatch(payload.match);
+      } catch {
+        // The closed-room notice stays; nothing else depends on this read.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [closed, match, lost, roomId]);
+
   if (lost) {
     return (
       <p role="alert" className="online-error">
@@ -121,6 +153,23 @@ export function RoomView({
   // The page background (Computer Mode's artwork) is rendered by RoomScreen for the Private Room and the match.
   // WS-05: an accepted rematch opens its new match (same room) in place of the completed one.
   if (match) return <OnlineMatch key={match.matchId} initialMatch={match} onOpenMatch={setMatch} />;
+
+  if (closed) {
+    return (
+      <section aria-label="Room closed" className="online-card" data-testid="room-closed">
+        <h2 className="online-subheading">Room closed</h2>
+        <p className="online-note" role="status" data-testid="room-closed-reason">
+          {room.closedBySeat === room.viewerSeat
+            ? "You left this room."
+            : `${room.closedBySeat ? SEAT_ROLE_LABEL[room.closedBySeat] : "A player"} left this room.`}{" "}
+          It is closed and cannot be played again.
+        </p>
+        <Link href="/online" prefetch={false} className="primary-button" data-testid="room-back-to-lobby">
+          Back to Online Lobby
+        </Link>
+      </section>
+    );
+  }
 
   return (
     <section aria-label="Room state" className="online-card" data-testid="room-state">
@@ -150,6 +199,14 @@ export function RoomView({
       <p className="online-note" role="status" data-testid="room-match-status">
         {full ? "Starting match…" : "Share the room code with your opponent."}
       </p>
+      <LeaveRoom
+        roomId={roomId}
+        forfeit={false}
+        onLeft={(result) => {
+          setRoom(result.room);
+          if (result.match) setMatch(result.match);
+        }}
+      />
     </section>
   );
 }

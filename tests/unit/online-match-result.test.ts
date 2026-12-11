@@ -315,3 +315,32 @@ describe("WS-04 Online Best of 3 / Best of 5 rules: Main Rounds + Tie-break", ()
     expect(toMatchViewModel(base)).toMatchObject({ format: "single", multiRound: false, currentRound: 1, maxRounds: 1, targetWins: 1, stage: "main", tiebreakRound: null, rounds: [], lastRound: null });
   });
 });
+
+describe("WS-06 forfeit in the match view model", () => {
+  const done = (overrides: Partial<MatchStateView>): MatchStateView => ({
+    ...base,
+    status: "completed",
+    viewerMoveSubmitted: true,
+    viewerMove: "rock",
+    moves: null,
+    winnerSeat: 2,
+    completedAt: "2026-12-10T00:01:00Z",
+    ...overrides,
+  });
+
+  it("reports the leaving seat and whether the viewer left; the outcome stays the server's winnerSeat", () => {
+    const left = toMatchViewModel(done({ endReason: "forfeit", forfeitedSeat: 1 }));
+    expect(left.forfeit).toEqual({ leaverSeat: 1, byViewer: true });
+    expect(left.outcome).toBe("lose");
+    expect(left.opponentMove).toBeNull();
+    const stayed = toMatchViewModel(done({ viewerSeat: 2, endReason: "forfeit", forfeitedSeat: 1 }));
+    expect(stayed.forfeit).toEqual({ leaverSeat: 1, byViewer: false });
+    expect(stayed.outcome).toBe("win");
+  });
+
+  it("is null for a normal result, an active match, or a payload from before WS-06", () => {
+    expect(toMatchViewModel(done({ endReason: "normal", forfeitedSeat: null })).forfeit).toBeNull();
+    expect(toMatchViewModel(done({})).forfeit).toBeNull();
+    expect(toMatchViewModel({ ...base, endReason: "forfeit", forfeitedSeat: 1 }).forfeit).toBeNull();
+  });
+});

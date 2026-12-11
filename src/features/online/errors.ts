@@ -1,5 +1,5 @@
 /**
- * Fixed error codes raised by the WS-01 – WS-05 database functions and their HTTP mapping.
+ * Fixed error codes raised by the WS-01 – WS-06 database functions and their HTTP mapping.
  * Unknown database errors are reported as SERVER_ERROR without detail so internal messages never reach clients.
  */
 export const ONLINE_ERRORS = {
@@ -32,6 +32,8 @@ export const ONLINE_ERRORS = {
   REMATCH_ALREADY_CREATED: 409,
   INVALID_REMATCH_ACTION: 400,
   INVALID_REMATCH_ID: 400,
+  // WS-06 Room lifecycle: the room was closed by a player leaving.
+  ROOM_CLOSED: 409,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;
