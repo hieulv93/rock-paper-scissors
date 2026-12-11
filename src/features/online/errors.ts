@@ -36,6 +36,14 @@ export const ONLINE_ERRORS = {
   ROOM_CLOSED: 409,
   // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
   INVALID_DISPLAY_NAME: 400,
+  // WS-07A.2 Avatar upload / private Storage.
+  AVATAR_TOO_LARGE: 413,
+  AVATAR_UNSUPPORTED_TYPE: 415,
+  AVATAR_INVALID_IMAGE: 400,
+  AVATAR_UPLOAD_FAILED: 502,
+  AVATAR_UPLOAD_EXPIRED: 409,
+  AVATAR_UPLOAD_SUPERSEDED: 409,
+  AVATAR_UPLOAD_NOT_FOUND: 409,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;

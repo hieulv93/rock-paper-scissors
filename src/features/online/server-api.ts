@@ -4,6 +4,7 @@ import type { Move } from "@/features/game/types/domain";
 import type { MatchFormat, RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
+import { isAvatarObjectName, removeAvatarObjects, signAvatarUrl, uploadAvatarObject } from "./avatar-storage";
 
 export {
   isMatchFormat,
@@ -241,25 +242,41 @@ export function leaveRoom(supabase: ServerSupabase, roomId: string) {
 }
 
 /**
- * WS-07A.1: the caller's own profile. Contains no RPS User ID (H1: it stays internal application data). `avatarPath`
- * is a Storage object path, null for the shared default avatar (Avatar Storage is WS-07A.2).
+ * The caller's own profile as returned to clients (WS-07A.1, avatar fields from WS-07A.2 / PO decision D2). Contains no
+ * RPS User ID (H1) and no Storage object path: `avatarUrl` is a signed URL valid until `avatarUrlExpiresAt` (15 minutes),
+ * or null for the default avatar (the Display Name initial, D6). Fetch the profile again to get a fresh URL.
  */
 export type ProfileView = {
+  displayName: string;
+  avatarUrl: string | null;
+  avatarUrlExpiresAt: string | null;
+  updatedAt: string;
+};
+
+/** The database's profile record (server-only): avatarPath is the internal object name and never leaves the server. */
+type ProfileRecord = {
   displayName: string;
   avatarPath: string | null;
   updatedAt: string;
 };
 
-/** Only the whitelisted profile fields leave the server, whatever else the RPC might return. */
-function toProfileView(result: OnlineResult<ProfileView>): OnlineResult<ProfileView> {
+/** Only the whitelisted fields leave the server; the object path is replaced by a signed URL. */
+async function toProfileView(
+  supabase: ServerSupabase,
+  result: OnlineResult<ProfileRecord>,
+): Promise<OnlineResult<ProfileView>> {
   if (!result.ok) return result;
   const { displayName, avatarPath, updatedAt } = result.data;
-  return { ok: true, data: { displayName, avatarPath, updatedAt } };
+  const signed = avatarPath ? await signAvatarUrl(supabase, avatarPath) : null;
+  return {
+    ok: true,
+    data: { displayName, avatarUrl: signed?.url ?? null, avatarUrlExpiresAt: signed?.expiresAt ?? null, updatedAt },
+  };
 }
 
 /** WS-07A.1: read the caller's own profile; the caller is derived from the session inside the database. */
 export async function getMyProfile(supabase: ServerSupabase) {
-  return toProfileView(await callRpc<ProfileView>(supabase, "rps_get_my_profile"));
+  return toProfileView(supabase, await callRpc<ProfileRecord>(supabase, "rps_get_my_profile"));
 }
 
 /**
@@ -268,6 +285,76 @@ export async function getMyProfile(supabase: ServerSupabase) {
  */
 export async function updateMyProfile(supabase: ServerSupabase, displayName: string) {
   return toProfileView(
-    await callRpc<ProfileView>(supabase, "rps_update_my_profile", { p_display_name: displayName }),
+    supabase,
+    await callRpc<ProfileRecord>(supabase, "rps_update_my_profile", { p_display_name: displayName }),
   );
+}
+
+/**
+ * Best-effort RPC for cleanup paths: never throws, so a failed cleanup can never turn a completed operation into an
+ * error. Anything left behind stays tracked in the database and is retried by the next upload or removal.
+ */
+async function tryRpc<T>(supabase: ServerSupabase, fn: string, args?: Record<string, unknown>) {
+  try {
+    return await callRpc<T>(supabase, fn, args);
+  } catch {
+    return { ok: false, code: "SERVER_ERROR" } as const;
+  }
+}
+
+/**
+ * WS-07A.2 cleanup (idempotent): the database returns the caller's retired objects that still exist in Storage, they
+ * are deleted through the Storage API (policies only allow retired objects nobody references), and a second call
+ * records them as deleted. Objects that could not be deleted are returned again next time.
+ */
+async function cleanupMyAvatarObjects(supabase: ServerSupabase) {
+  const pending = await tryRpc<string[]>(supabase, "rps_cleanup_my_avatars");
+  if (!pending.ok || !Array.isArray(pending.data) || pending.data.length === 0) return;
+  if (await removeAvatarObjects(supabase, pending.data)) await tryRpc(supabase, "rps_cleanup_my_avatars");
+}
+
+/**
+ * WS-07A.2: replace the caller's avatar with an already normalized WebP (see avatar-image.ts).
+ *
+ *   1. reserve a fresh object name (database; supersedes any earlier pending upload of this player);
+ *   2. store the bytes under that name with the caller's session (Storage INSERT policy: own pending reservation only);
+ *   3. commit (database, under the player's row lock): the new object becomes current, the previous one retired;
+ *   4. delete retired objects best effort.
+ *
+ * The current avatar changes only in step 3, so any failure before it leaves the existing avatar untouched. If the
+ * upload or the commit fails, the reservation is abandoned and its object (if stored) deleted. A concurrent newer
+ * upload or a removal supersedes this one: the commit then fails with AVATAR_UPLOAD_SUPERSEDED instead of overwriting.
+ */
+export async function replaceMyAvatar(supabase: ServerSupabase, webp: Uint8Array): Promise<OnlineResult<ProfileView>> {
+  const reservation = await callRpc<{ objectName: string; expiresAt: string }>(supabase, "rps_begin_avatar_upload");
+  if (!reservation.ok) return reservation;
+  const objectName = reservation.data?.objectName;
+  if (!isAvatarObjectName(objectName)) return { ok: false, code: "SERVER_ERROR" };
+
+  if (!(await uploadAvatarObject(supabase, objectName, webp))) {
+    await tryRpc(supabase, "rps_abandon_avatar_upload", { p_object_name: objectName });
+    await cleanupMyAvatarObjects(supabase);
+    return { ok: false, code: "AVATAR_UPLOAD_FAILED" };
+  }
+
+  const committed = await tryRpc<ProfileRecord>(supabase, "rps_commit_avatar_upload", { p_object_name: objectName });
+  if (!committed.ok) {
+    await tryRpc(supabase, "rps_abandon_avatar_upload", { p_object_name: objectName });
+    await cleanupMyAvatarObjects(supabase);
+    return committed;
+  }
+
+  await cleanupMyAvatarObjects(supabase);
+  return toProfileView(supabase, committed);
+}
+
+/**
+ * WS-07A.2: restore the default avatar. The database reference is cleared first (and any pending upload superseded),
+ * then the old object is deleted best effort, so the profile never points at a missing object. Idempotent.
+ */
+export async function removeMyAvatar(supabase: ServerSupabase): Promise<OnlineResult<ProfileView>> {
+  const removed = await callRpc<ProfileRecord>(supabase, "rps_remove_my_avatar");
+  if (!removed.ok) return removed;
+  await cleanupMyAvatarObjects(supabase);
+  return toProfileView(supabase, removed);
 }

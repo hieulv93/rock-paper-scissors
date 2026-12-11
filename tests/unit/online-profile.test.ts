@@ -29,7 +29,10 @@ import {
 
 const ORIGIN = "http://localhost:3000";
 
-const profile = { displayName: "Player-A1B2C3D4", avatarPath: null, updatedAt: "2026-12-14T00:00:00Z" };
+/** What the database RPCs return (server-only shape; avatarPath is the internal object name). */
+const record = { displayName: "Player-A1B2C3D4", avatarPath: null, updatedAt: "2026-12-14T00:00:00Z" };
+/** What the API returns (WS-07A.2 D2): no avatarPath; a signed avatar URL, null for the default avatar. */
+const profile = { displayName: "Player-A1B2C3D4", avatarUrl: null, avatarUrlExpiresAt: null, updatedAt: "2026-12-14T00:00:00Z" };
 
 function post(body?: unknown, origin: string | null = ORIGIN) {
   const headers = new Headers({ "content-type": "application/json", host: new URL(ORIGIN).host });
@@ -166,7 +169,7 @@ describe("WS-07A.1 Display Name rules", () => {
 
 describe("WS-07A.1 GET /api/online/profile", () => {
   it("returns the caller's own profile, no-store, from the session-derived RPC", async () => {
-    fake.rpc.mockResolvedValue({ data: profile, error: null });
+    fake.rpc.mockResolvedValue({ data: record, error: null });
 
     const response = await GET();
 
@@ -177,7 +180,7 @@ describe("WS-07A.1 GET /api/online/profile", () => {
   });
 
   it("never returns fields beyond the profile whitelist (no RPS User ID)", async () => {
-    fake.rpc.mockResolvedValue({ data: { ...profile, rpsUserId: "internal-id", email: "x" }, error: null });
+    fake.rpc.mockResolvedValue({ data: { ...record, rpsUserId: "internal-id", email: "x" }, error: null });
 
     const body = await (await GET()).json();
 
@@ -209,7 +212,7 @@ describe("WS-07A.1 GET /api/online/profile", () => {
 describe("WS-07A.1 POST /api/online/profile", () => {
   it("sends only the canonical name (no user identifier) and returns the updated profile", async () => {
     const updated = { ...profile, displayName: "Vi\u1EC7t Nam" };
-    fake.rpc.mockResolvedValue({ data: updated, error: null });
+    fake.rpc.mockResolvedValue({ data: { ...record, displayName: updated.displayName }, error: null });
 
     const response = await POST(post({ displayName: "  Vie\u0323\u0302t \u3000 Nam ", rpsUserId: "someone-else" }));
 
@@ -256,7 +259,7 @@ describe("WS-07A.1 POST /api/online/profile", () => {
   });
 
   it("R1: accepts a valid surrogate pair sent as JSON escapes", async () => {
-    fake.rpc.mockResolvedValue({ data: { ...profile, displayName: "ab\u{1F600}" }, error: null });
+    fake.rpc.mockResolvedValue({ data: { ...record, displayName: "ab\u{1F600}" }, error: null });
 
     const response = await POST(post('{"displayName":"ab\\ud83d\\ude00"}'));
 
@@ -265,7 +268,7 @@ describe("WS-07A.1 POST /api/online/profile", () => {
   });
 
   it("allows duplicate names: the API applies no uniqueness rule", async () => {
-    fake.rpc.mockResolvedValue({ data: profile, error: null });
+    fake.rpc.mockResolvedValue({ data: record, error: null });
     expect((await POST(post({ displayName: "Player-A1B2C3D4" }))).status).toBe(200);
     expect((await POST(post({ displayName: "Player-A1B2C3D4" }))).status).toBe(200);
   });
@@ -283,7 +286,7 @@ describe("WS-07A.1 POST /api/online/profile", () => {
   });
 
   it("strips non-whitelisted fields from the update response", async () => {
-    fake.rpc.mockResolvedValue({ data: { ...profile, rpsUserId: "internal-id" }, error: null });
+    fake.rpc.mockResolvedValue({ data: { ...record, rpsUserId: "internal-id" }, error: null });
     expect(await (await POST(post({ displayName: "abc" }))).json()).toEqual({ profile });
   });
 
