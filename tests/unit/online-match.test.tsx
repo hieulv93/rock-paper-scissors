@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { OnlineMatch } from "@/features/online/components/online-match";
 import { RoomView } from "@/features/online/components/room-view";
-import type { MatchStateView, RoomStateView } from "@/features/online/server-api";
+import type { MatchStateView, RematchStateView, RoomStateView } from "@/features/online/server-api";
 
 const MATCH_ID = "66666666-7777-4888-9999-aaaaaaaaaaaa";
 const ROOM_ID = "11111111-2222-4333-8444-555555555555";
@@ -47,6 +47,22 @@ const completed = (winnerSeat: 1 | 2 | null, viewerSeat: 1 | 2 = 1) =>
     winnerSeat,
     completedAt: "2026-12-10T00:01:00Z",
   });
+
+const NEW_MATCH_ID = "99999999-8888-4777-8666-555555555555";
+const REQUEST_ID = "77777777-8888-4999-8aaa-bbbbbbbbbbbb";
+
+function rematchState(overrides: Partial<RematchStateView> = {}): RematchStateView {
+  return {
+    sourceMatchId: MATCH_ID,
+    requestId: null,
+    status: "none",
+    requestedByViewer: null,
+    newMatchId: null,
+    createdAt: null,
+    updatedAt: null,
+    ...overrides,
+  };
+}
 
 function json(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), { status });
@@ -107,7 +123,7 @@ describe("WS-03D Online match", () => {
 
   it("polls, ignores stale responses, reveals the server result once completed and then stops polling", async () => {
     const responses = [json({ match: state({ stateVersion: 1 }) }), json({ match: completed(2) })];
-    const fetchMock = vi.fn(async () => responses.shift() ?? json({ match: completed(2) }));
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => responses.shift() ?? json({ match: completed(2) }));
     vi.stubGlobal("fetch", fetchMock);
     render(<OnlineMatch initialMatch={waiting} />);
 
@@ -124,9 +140,12 @@ describe("WS-03D Online match", () => {
     expect(screen.getByTestId("match-player-opponent")).toHaveClass("is-winner");
     expect(screen.getByTestId("match-back-to-lobby")).toHaveAttribute("href", "/online");
 
-    const calls = fetchMock.mock.calls.length;
+    // Match polling stops; only the WS-05 rematch state is polled on the result screen.
+    const matchCalls = () => fetchMock.mock.calls.filter(([url]) => url === `/api/online/matches/${MATCH_ID}`).length;
+    const calls = matchCalls();
     await tick(10_000);
-    expect(fetchMock.mock.calls.length).toBe(calls);
+    expect(matchCalls()).toBe(calls);
+    expect(fetchMock.mock.calls.every(([url]) => !String(url).includes("/moves"))).toBe(true);
   });
 
   it.each([
@@ -245,12 +264,18 @@ describe("WS-03D Private Room → match", () => {
   });
 
   it("re-entry after the result: shows the completed match and never starts a new one", async () => {
-    const fetchMock = vi.fn();
+    const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () => json({ rematch: rematchState() }));
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomView initialRoom={room("full")} initialMatch={completed(1)} />);
     await tick(10_000);
     expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "win");
-    expect(fetchMock).not.toHaveBeenCalled();
+    // WS-05: only the rematch state is read; nothing is started or requested.
+    expect(fetchMock).toHaveBeenCalled();
+    for (const [url, init] of fetchMock.mock.calls) {
+      expect(url).toBe(`/api/online/matches/${MATCH_ID}/rematch`);
+      expect(init?.method ?? "GET").toBe("GET");
+    }
+    expect(screen.getByTestId("rematch-request")).toBeEnabled();
   });
 
   it("waiting room: no match request until the opponent joins", async () => {
@@ -503,3 +528,200 @@ describe("WS-04 Best of 3 / Best of 5 match UI", () => {
     expect(JSON.parse(String(init.body))).toEqual({ move: "rock" });
   });
 });
+
+describe("WS-05 Rematch", () => {
+  const rematchUrl = `/api/online/matches/${MATCH_ID}/rematch`;
+  const newMatch = state({ matchId: NEW_MATCH_ID, stateVersion: 1 });
+  const pendingMine = rematchState({ requestId: REQUEST_ID, status: "pending", requestedByViewer: true });
+  const pendingTheirs = rematchState({ requestId: REQUEST_ID, status: "pending", requestedByViewer: false });
+
+  /** A fake server: GET returns `current.rematch`; POST answers with `post(body)`; the new match is readable. */
+  function server(initial: RematchStateView, post?: (body: Record<string, unknown>) => Response) {
+    const current = { rematch: initial };
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === rematchUrl && init?.method === "POST") {
+        const body = JSON.parse(String(init.body)) as Record<string, unknown>;
+        return post ? post(body) : json({ rematch: current.rematch });
+      }
+      if (url === rematchUrl) return json({ rematch: current.rematch });
+      if (url === `/api/online/matches/${NEW_MATCH_ID}`) return json({ match: newMatch });
+      return json({ match: completed(1) });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const posts = () =>
+      fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(String(init?.body)));
+    return { current, fetchMock, posts };
+  }
+
+  it("is only offered on the completed result screen, next to Back to Online Lobby", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ match: waiting })));
+    const { unmount } = render(<OnlineMatch initialMatch={waiting} />);
+    expect(screen.queryByTestId("rematch")).toBeNull();
+    unmount();
+
+    server(rematchState());
+    render(<OnlineMatch initialMatch={completed(1)} />);
+    // Disabled until the server state is known, then REMATCH.
+    expect(screen.getByTestId("rematch-request")).toBeDisabled();
+    await tick(0);
+    const panel = screen.getByTestId("rematch");
+    expect(panel).toHaveAttribute("data-status", "none");
+    expect(within(panel).getByTestId("rematch-request")).toBeEnabled();
+    expect(within(panel).getByTestId("rematch-request")).toHaveTextContent(/rematch/i);
+    expect(within(panel).getByTestId("match-back-to-lobby")).toHaveAttribute("href", "/online");
+    expect(screen.queryByTestId("rematch-message")).toBeNull();
+  });
+
+  it("requester: REMATCH sends only the action, then waits with CANCEL; cancelling returns to REMATCH", async () => {
+    const { current, posts } = server(rematchState(), (body) => {
+      current.rematch = body.action === "request" ? pendingMine : rematchState({ requestId: REQUEST_ID, status: "cancelled", requestedByViewer: true });
+      return json({ rematch: current.rematch });
+    });
+    render(<OnlineMatch initialMatch={completed(1)} />);
+    await tick(0);
+
+    fireEvent.click(screen.getByTestId("rematch-request"));
+    await tick(0);
+    expect(posts()).toEqual([{ action: "request" }]);
+    expect(screen.getByTestId("rematch")).toHaveAttribute("data-status", "pending");
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Waiting for opponent…");
+    expect(screen.queryByTestId("rematch-accept")).toBeNull();
+    expect(screen.queryByTestId("rematch-request")).toBeNull();
+
+    fireEvent.click(screen.getByTestId("rematch-cancel"));
+    await tick(0);
+    expect(posts()).toEqual([{ action: "request" }, { action: "cancel", requestId: REQUEST_ID }]);
+    expect(screen.getByTestId("rematch")).toHaveAttribute("data-status", "cancelled");
+    expect(screen.getByTestId("rematch-request")).toBeEnabled();
+    expect(screen.queryByTestId("rematch-message")).toBeNull();
+  });
+
+  it("other player: sees the request through polling and can DECLINE; the requester then sees “Rematch declined”", async () => {
+    const declined = rematchState({ requestId: REQUEST_ID, status: "declined", requestedByViewer: false });
+    const { current, posts } = server(rematchState(), () => {
+      current.rematch = declined;
+      return json({ rematch: declined });
+    });
+    render(<OnlineMatch initialMatch={completed(1, 2)} />);
+    await tick(0);
+    expect(screen.getByTestId("rematch-request")).toBeInTheDocument();
+
+    current.rematch = pendingTheirs;
+    await tick(2500);
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Opponent wants a rematch");
+    expect(screen.getByTestId("rematch-accept")).toBeEnabled();
+    fireEvent.click(screen.getByTestId("rematch-decline"));
+    await tick(0);
+    expect(posts()).toEqual([{ action: "decline", requestId: REQUEST_ID }]);
+    // The decliner is back to REMATCH without a message.
+    expect(screen.getByTestId("rematch-request")).toBeEnabled();
+    expect(screen.queryByTestId("rematch-message")).toBeNull();
+    cleanup();
+
+    server({ ...declined, requestedByViewer: true });
+    render(<OnlineMatch initialMatch={completed(1)} />);
+    await tick(0);
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Rematch declined");
+    expect(screen.getByTestId("rematch-request")).toBeEnabled();
+  });
+
+  it("ACCEPT shows “Starting rematch…” and opens the new match once, with a clean round 1", async () => {
+    const accepted = rematchState({ requestId: REQUEST_ID, status: "accepted", requestedByViewer: false, newMatchId: NEW_MATCH_ID });
+    const { current, fetchMock, posts } = server(pendingTheirs, () => {
+      current.rematch = accepted;
+      return json({ rematch: accepted });
+    });
+    const opened: MatchStateView[] = [];
+    render(<OnlineMatch initialMatch={completed(1, 2)} onOpenMatch={(m) => opened.push(m)} />);
+    await tick(0);
+
+    fireEvent.click(screen.getByTestId("rematch-accept"));
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Starting rematch…");
+    await tick(0);
+    expect(posts()).toEqual([{ action: "accept", requestId: REQUEST_ID }]);
+    expect(opened).toEqual([newMatch]);
+    expect(fetchMock).toHaveBeenCalledWith(`/api/online/matches/${NEW_MATCH_ID}`, { cache: "no-store" });
+
+    // Polling stops after opening; the new match is opened only once.
+    const calls = fetchMock.mock.calls.length;
+    await tick(10_000);
+    expect(fetchMock.mock.calls.length).toBe(calls);
+    expect(opened).toHaveLength(1);
+  });
+
+  it("requester: an acceptance seen through polling opens the same new match in the room", async () => {
+    const { current } = server(pendingMine);
+    render(<RoomViewWithMatch />);
+    await tick(0);
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Waiting for opponent…");
+
+    current.rematch = { ...pendingMine, status: "accepted", newMatchId: NEW_MATCH_ID };
+    await tick(2500);
+    // The room now shows the new match from round 1: move choice, no result, no rematch panel.
+    expect(screen.getByTestId("online-match")).toHaveAttribute("data-phase", "choose");
+    expect(screen.queryByTestId("match-result")).toBeNull();
+    expect(screen.queryByTestId("rematch")).toBeNull();
+  });
+
+  it("a stale action shows a stable message and refreshes to the current state", async () => {
+    const { current } = server(pendingTheirs, () => {
+      current.rematch = rematchState({ requestId: REQUEST_ID, status: "cancelled", requestedByViewer: false });
+      return json({ error: { code: "REMATCH_CANCELLED" } }, 409);
+    });
+    render(<OnlineMatch initialMatch={completed(1, 2)} />);
+    await tick(0);
+    fireEvent.click(screen.getByTestId("rematch-accept"));
+    await tick(0);
+    expect(screen.getByTestId("rematch-error")).toHaveTextContent(/cancel/i);
+    expect(screen.getByTestId("rematch-error")).not.toHaveTextContent(/REMATCH_|rps_|sql/i);
+    expect(screen.getByTestId("rematch")).toHaveAttribute("data-status", "cancelled");
+    expect(screen.getByTestId("rematch-request")).toBeEnabled();
+  });
+
+  it("refresh restores each state from the server without sending anything", async () => {
+    for (const [initial, status, message] of [
+      [rematchState(), "none", null],
+      [pendingMine, "pending", "Waiting for opponent…"],
+      [pendingTheirs, "pending", "Opponent wants a rematch"],
+      [rematchState({ requestId: REQUEST_ID, status: "cancelled", requestedByViewer: true }), "cancelled", null],
+    ] as const) {
+      const { posts } = server(initial);
+      render(<OnlineMatch initialMatch={completed(1)} />);
+      await tick(5000);
+      expect(screen.getByTestId("rematch")).toHaveAttribute("data-status", status);
+      if (message) expect(screen.getByTestId("rematch-message")).toHaveTextContent(message);
+      else expect(screen.queryByTestId("rematch-message")).toBeNull();
+      expect(posts()).toEqual([]);
+      cleanup();
+    }
+  });
+
+  it("stops polling when access to the match is lost", async () => {
+    const fetchMock = vi.fn(async () => json({ error: { code: "MATCH_NOT_FOUND" } }, 404));
+    vi.stubGlobal("fetch", fetchMock);
+    render(<OnlineMatch initialMatch={completed(1)} />);
+    await tick(10_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});
+
+function RoomViewWithMatch() {
+  return (
+    <RoomView
+      initialRoom={{
+        roomId: ROOM_ID,
+        joinCode: "ABCD2345",
+        status: "full",
+        stateVersion: 2,
+        createdAt: "2026-12-10T00:00:00Z",
+        updatedAt: "2026-12-10T00:00:00Z",
+        viewerSeat: 1,
+        members: [
+          { seat: 1, isViewer: true, joinedAt: "2026-12-10T00:00:00Z" },
+          { seat: 2, isViewer: false, joinedAt: "2026-12-10T00:00:00Z" },
+        ],
+      }}
+      initialMatch={completed(1)}
+    />
+  );
+}

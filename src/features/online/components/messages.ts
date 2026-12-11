@@ -49,3 +49,22 @@ export const matchErrorMessages: Record<string, string> = {
 export function matchErrorMessage(code: string | undefined): string {
   return (code && matchErrorMessages[code]) || "Something went wrong. Please try again.";
 }
+
+/** WS-05 Rematch: concise messages for the stable rematch error codes (database text is never shown). */
+export const rematchErrorMessages: Record<string, string> = {
+  NOT_AUTHENTICATED: "Please sign in first.",
+  MATCH_NOT_FOUND: "Match not found.",
+  MATCH_NOT_COMPLETED: "A rematch is available once the match is over.",
+  REMATCH_NOT_AVAILABLE: "A rematch is not available for this match.",
+  REMATCH_NOT_FOUND: "That rematch request no longer exists.",
+  REMATCH_NOT_ALLOWED: "That rematch request changed. Please check again.",
+  REMATCH_CANCELLED: "Your opponent cancelled the rematch request.",
+  REMATCH_DECLINED: "The rematch request was declined.",
+  REMATCH_ALREADY_CREATED: "The rematch has already started.",
+  NOT_CONFIGURED: "Online play is not configured in this environment.",
+  FORBIDDEN_ORIGIN: "Request rejected.",
+};
+
+export function rematchErrorMessage(code: string | undefined): string {
+  return (code && rematchErrorMessages[code]) || "Something went wrong. Please try again.";
+}

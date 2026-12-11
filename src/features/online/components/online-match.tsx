@@ -12,6 +12,7 @@ import {
 } from "../match-result";
 import type { MatchStateView } from "../server-api";
 import { matchErrorMessage } from "./messages";
+import { RematchPanel } from "./rematch-panel";
 
 const POLL_MS = 2500;
 
@@ -133,7 +134,14 @@ function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: Panel
  * buttons disappear and the database rejects changes. Each move is sent with its round number, so a retry can never
  * land in a later round.
  */
-export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) {
+export function OnlineMatch({
+  initialMatch,
+  onOpenMatch,
+}: {
+  initialMatch: MatchStateView;
+  /** WS-05: opens the match created by an accepted rematch (same room) in place of this one. */
+  onOpenMatch?: (match: MatchStateView) => void;
+}) {
   const [match, setMatch] = useState(initialMatch);
   const [localMove, setLocalMove] = useState<Move | null>(null);
   const [submitting, setSubmitting] = useState<Move | null>(null);
@@ -242,6 +250,17 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
     : shownStage === "tiebreak"
       ? `Tie-break · Round ${shownRound ? shownRound.typeRound : view.tiebreakRound}`
       : null;
+
+  const lobbyLink = (
+    <Link
+      href="/online"
+      prefetch={false}
+      className={completed ? "primary-button online-match__lobby" : "online-match__leave"}
+      data-testid="match-back-to-lobby"
+    >
+      Back to Online Lobby
+    </Link>
+  );
 
   return (
     <section
@@ -389,14 +408,14 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
         </p>
       ) : null}
 
-      <Link
-        href="/online"
-        prefetch={false}
-        className={completed ? "primary-button online-match__lobby" : "online-match__leave"}
-        data-testid="match-back-to-lobby"
-      >
-        Back to Online Lobby
-      </Link>
+      {completed ? (
+        // WS-05: REMATCH next to the existing return-to-lobby action, for every format.
+        <RematchPanel matchId={matchId} onOpenMatch={onOpenMatch}>
+          {lobbyLink}
+        </RematchPanel>
+      ) : (
+        lobbyLink
+      )}
     </section>
   );
 }

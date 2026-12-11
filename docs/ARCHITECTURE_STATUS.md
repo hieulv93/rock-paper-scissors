@@ -23,6 +23,7 @@
   - Local evidence: unit tests 331/331, ESLint, TypeScript and production build pass; end-to-end regression (Landing, Computer Mode, Online entry) passes.
   - `20261211000000_ws04_best_of_matches.sql` applied and verified on `rps-arena-dev` (PO report, 2026-12-11). **Not done for the Tie-break update:** `20261211010000_ws04_tiebreak.sql` has not been executed on any Supabase project; the updated `supabase/tests/ws04_verification.sql` (15 checks) has only been run against a local in-memory PostgreSQL stand-in; real two-player Tie-break testing has not been performed. Production migration status is not confirmed.
   - After WS-04, `supabase/tests/ws03c_verification.sql` no longer matches the replaced `rps_submit_move` signature; use `ws04_verification.sql`.
+- **WS-05 Online Rematch — on `feat/online-rematch`, PR #11 (not merged)** (status 2026-12-11): per `docs/implementation/active/WS-05-Online-Rematch-Specification.md`. Forward-only migration `20261212000000_ws05_rematch.sql`, applied on `rps-arena-dev` (PO report, 2026-12-11): `rps_match_rematches` (one pending and one accepted request per source match, enforced by unique indexes; decided requests immutable) and the authenticated-only RPCs `rps_get_rematch_state`, `rps_request_rematch`, `rps_accept_rematch`, `rps_decline_rematch`, `rps_cancel_rematch`. Accepting creates the new match (same room, seats and format; clean state) in the same transaction and source-match lock; the source match is never changed. `rps_start_match` now returns the room's latest match of any status, so a new match after completion needs the other player's acceptance. PO-reported results on `rps-arena-dev` (2026-12-11): `ws05_verification.sql` 7/7 and `ws04_verification.sql` 15/15 passed; real two-device testing passed for Best of 3, Tie-break, rematch request / accept / decline / cancel, refresh recovery, and both players opening the same new match. Not merged or deployed.
 - Supabase WS-03A/03B/03C migrations were executed on `rps-arena-dev`; WS-03C verification passed 13/13.
 - Real two-device match completed; refresh/re-entry recovery worked; tested unauthenticated and non-participant access attempts were rejected.
 - Major milestone test evidence: Online 108/108 and Computer regression 91/91; typecheck, lint and production build had passed at the major implementation checkpoint. Minor subsequent visual changes were not retested.
@@ -53,6 +54,7 @@
 2. Run a focused smoke test in the intended environment before any release decision.
 3. Keep the current Private Room MVP stable.
    - WS-04 Best of 3 / Best of 5: execute its migration and verification on `rps-arena-dev`, then complete real two-player testing before merge.
+   - WS-05 Rematch: migration, verification and real two-player testing reported passed on `rps-arena-dev`; merge of PR #11 and deployment await PO authorization.
 4. For the next product phase, evaluate Facebook provider integration and identity-linking UX as a bounded feature.
 5. Define room cleanup and reconnect/disconnect policies before implementing lifecycle extensions.
 6. Implement leaderboard and Facebook sharing only in their later roadmap phases.
