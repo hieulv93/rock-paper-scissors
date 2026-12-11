@@ -24,7 +24,8 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   }
   const move = (body as { move?: unknown } | null)?.move;
   if (!isMove(move)) return jsonError("INVALID_MOVE");
-  // WS-04: optional round the move is for (1 – 5). Omitted = the current round. The database rejects other rounds.
+  // WS-04: optional round the move is for (Main Round or Tie-break). Omitted = the current round. The database rejects
+  // any round that is not current.
   const round = (body as { round?: unknown } | null)?.round;
   if (round !== undefined && !isRoundNumber(round)) return jsonError("ROUND_NOT_ACTIVE");
 

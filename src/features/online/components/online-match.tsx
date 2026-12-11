@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import type { Move } from "@/features/game/types/domain";
-import { MATCH_FORMAT_LABEL, toMatchViewModel, type MatchViewModel, type ViewerOutcome } from "../match-result";
+import {
+  MATCH_FORMAT_LABEL,
+  toMatchViewModel,
+  type MatchViewModel,
+  type RoundViewModel,
+  type ViewerOutcome,
+} from "../match-result";
 import type { MatchStateView } from "../server-api";
 import { matchErrorMessage } from "./messages";
 
@@ -36,6 +42,10 @@ const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE!", draw: "DRAW!" } as con
 const ROUND_OUTCOME_TEXT: Record<ViewerOutcome, string> = { win: "You win", lose: "You lose", draw: "Draw" };
 
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
+
+/** "Round 2" for a Main Round, "Tie-break 1" for a Tie-break round. */
+const roundName = (round: Pick<RoundViewModel, "type" | "typeRound">) =>
+  round.type === "tiebreak" ? `Tie-break ${round.typeRound}` : `Round ${round.typeRound}`;
 
 /** Newer (or equal) authoritative state replaces the view; stale responses are ignored. */
 function newest(current: MatchStateView, next: MatchStateView) {
@@ -114,7 +124,9 @@ function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: Panel
 }
 
 /**
- * WS-03D Online match, extended by WS-04 for Best of 3 / Best of 5. Renders the server's viewer-specific state only:
+ * WS-03D Online match, extended by WS-04 for Best of 3 / Best of 5 with Main Rounds and Tie-break. Main Round progress
+ * ("Round 2 of 3") and the Main Round score stay in the progress line; the Tie-break has its own badge, round labels
+ * and history rows. Renders the server's viewer-specific state only:
  * the opponent's move for the round being played is never in the payload, and every round and match result comes
  * from the server. Polls while the match is active, stops when completed or access is lost, keeps the last state
  * through transient network errors and ignores stale responses by stateVersion. A submitted move is locked: the
@@ -215,9 +227,21 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
   const showRoundResult = view.multiRound && !completed && view.lastRound !== null && view.lastRound.round > seenRounds;
   const panels = panelsFor(view, showRoundResult);
   const phase = showRoundResult ? "round-result" : view.phase;
+  // The round on screen: the resolved round being presented, otherwise the round being played.
+  const shownRound = showRoundResult ? view.lastRound : null;
+  const shownStage = shownRound ? shownRound.type : view.stage;
   const roundLabel = completed
     ? "Final score"
-    : `Round ${showRoundResult && view.lastRound ? view.lastRound.round : view.currentRound} of ${view.maxRounds}`;
+    : shownStage === "tiebreak"
+      ? `Main rounds ${view.maxRounds} of ${view.maxRounds}`
+      : `Round ${shownRound ? shownRound.typeRound : view.currentRound} of ${view.maxRounds}`;
+  const tiebreakLabel = completed
+    ? view.stage === "tiebreak"
+      ? `Decided in Tie-break · Round ${view.tiebreakRound}`
+      : null
+    : shownStage === "tiebreak"
+      ? `Tie-break · Round ${shownRound ? shownRound.typeRound : view.tiebreakRound}`
+      : null;
 
   return (
     <section
@@ -226,6 +250,7 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
       data-testid="online-match"
       data-phase={phase}
       data-format={view.format}
+      data-stage={view.stage}
       data-state-version={match.stateVersion}
     >
       <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
@@ -244,6 +269,11 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
             <span aria-hidden="true"> – </span>
             <span className="online-match__score-opponent">{view.opponentWins}</span>
           </span>
+          {tiebreakLabel ? (
+            <span className="online-match__tiebreak" data-testid="match-tiebreak">
+              {tiebreakLabel}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -255,22 +285,34 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
         <PlayerPanel side="opponent" seat={view.opponentSeat} panel={panels.opponent} />
       </div>
 
-      {showRoundResult && view.lastRound ? (
-        <div className="online-match__round-result" data-testid="round-result" data-outcome={view.lastRound.outcome}>
+      {shownRound ? (
+        <div
+          className="online-match__round-result"
+          data-testid="round-result"
+          data-outcome={shownRound.outcome}
+          data-type={shownRound.type}
+        >
           {/* Same light result panel and outcome colours as the final result, so the colours stay readable. */}
           <div className="online-match__result">
             <p
               role="status"
-              className={`online-match__round-label online-match__result-label--${view.lastRound.outcome}`}
+              className={`online-match__round-label online-match__result-label--${shownRound.outcome}`}
             >
-              Round {view.lastRound.round} · {RESULT_TEXT[view.lastRound.outcome]}
+              {roundName(shownRound)} · {RESULT_TEXT[shownRound.outcome]}
             </p>
           </div>
+          {view.stage === "tiebreak" ? (
+            // The next round is a Tie-break round: after the last Main Round without a winner, or after a Tie-break Draw.
+            <p className="online-match__tiebreak-note" data-testid="tiebreak-notice">
+              {shownRound.type === "main" ? "Tie-break! " : "Tie-break continues. "}
+              The first round win takes the match.
+            </p>
+          ) : null}
           <button
             type="button"
             className="online-button online-match__next"
             onClick={() => {
-              setSeenRounds(view.lastRound?.round ?? seenRounds);
+              setSeenRounds(shownRound.round);
               setLocalMove(null);
             }}
             data-testid="match-next-round"
@@ -322,8 +364,13 @@ export function OnlineMatch({ initialMatch }: { initialMatch: MatchStateView }) 
       {completed && view.multiRound ? (
         <ol className="online-match__history" data-testid="match-history" aria-label="Rounds">
           {view.rounds.map((round) => (
-            <li key={round.round} data-outcome={round.outcome}>
-              <span className="online-match__history-round">Round {round.round}</span>
+            <li
+              key={round.round}
+              data-outcome={round.outcome}
+              data-type={round.type}
+              className={round.type === "tiebreak" ? "online-match__history-tiebreak" : undefined}
+            >
+              <span className="online-match__history-round">{roundName(round)}</span>
               <span>
                 {round.viewerMove ? MOVE_LABEL[round.viewerMove] : "—"} vs{" "}
                 {round.opponentMove ? MOVE_LABEL[round.opponentMove] : "—"}

@@ -750,9 +750,10 @@
    and the round history after the match. Blue = you, red = opponent; outcome colours as the match result. */
 .online-match__progress {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   margin-top: -0.5rem;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
@@ -776,6 +777,27 @@
 
 .online-match__score-you { color: #7fb2ff; }
 .online-match__score-opponent { color: #ff8a92; }
+
+/* Tie-break: its own gold badge next to the Main Round progress and score, so the two stages never read as one. */
+.online-match__tiebreak {
+  padding: 0.125rem 0.75rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.online-match__tiebreak-note {
+  color: var(--online-gold);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+}
 
 .online-match__round-result {
   display: flex;
@@ -829,6 +851,26 @@
 .online-match__history-round {
   color: var(--online-muted);
   font-weight: 700;
+}
+
+/* PC result screen: the round history grows with every round (and Tie-break has no round limit), which pushed BACK TO
+   ONLINE LOBBY below the fold on 1280×720-class screens. On PC widths it is capped to the height left under the result
+   and scrolls inside its own area, so the result action stays on screen. Phones keep the page-scrolling list. */
+@media (min-width: 768px) {
+  .online-match__history {
+    max-height: max(4.25rem, calc(100dvh - 39.5rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* Tie-break rows: gold label and a gold left edge, after the Main Rounds. */
+.online-match__history li.online-match__history-tiebreak {
+  box-shadow: inset 3px 0 0 var(--online-gold);
+}
+
+.online-match__history-tiebreak .online-match__history-round {
+  color: var(--online-gold);
 }
 
 .online-match__history-outcome { font-weight: 700; }

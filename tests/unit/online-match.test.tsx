@@ -345,30 +345,137 @@ describe("WS-04 Best of 3 / Best of 5 match UI", () => {
     expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
   });
 
-  it("shows a Match Draw when nobody reaches the target (Best of 5)", () => {
-    vi.stubGlobal("fetch", vi.fn());
-    render(
-      <OnlineMatch
-        initialMatch={state({
-          matchFormat: "best_of_5",
-          targetWins: 3,
-          maxRounds: 5,
-          status: "completed",
-          currentRound: 5,
-          seat1Wins: 2,
-          seat2Wins: 2,
-          draws: 1,
-          winnerSeat: null,
-          rounds: [],
-          viewerMoveSubmitted: true,
-          opponentMoveSubmitted: true,
-          moves: [{ seat: 1, move: "rock" }, { seat: 2, move: "paper" }],
-        })}
-      />,
-    );
-    expect(screen.getByRole("heading", { level: 2, name: "Best of 5" })).toBeInTheDocument();
-    expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "draw");
-    expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 2, opponent 2");
+  describe("Tie-break", () => {
+    type Round = NonNullable<MatchStateView["rounds"]>[number];
+    const round = (n: number, type: "main" | "tiebreak", typeRound: number, winnerSeat: 1 | 2 | null, seat1: "rock" | "paper" | "scissors", seat2: "rock" | "paper" | "scissors"): Round => ({
+      round: n,
+      roundType: type,
+      typeRound,
+      winnerSeat,
+      moves: [{ seat: 1, move: seat1 }, { seat: 2, move: seat2 }],
+    });
+    const r1 = round(1, "main", 1, 1, "rock", "scissors");
+    const r2 = round(2, "main", 2, 2, "scissors", "rock");
+    const r3 = round(3, "main", 3, null, "rock", "rock");
+    const t1 = round(4, "tiebreak", 1, null, "paper", "paper");
+    const t2 = round(5, "tiebreak", 2, 1, "rock", "scissors");
+    const inTiebreak = (overrides: Partial<MatchStateView> = {}) =>
+      bo3({ currentRound: 4, phase: "tiebreak", tiebreakRound: 1, tiebreakDraws: 0, mainRoundsPlayed: 3, seat1Wins: 1, seat2Wins: 1, draws: 1, rounds: [r1, r2, r3], ...overrides });
+
+    it("enters Tie-break after the last Main Round without a winner and sends the Tie-break move with its round number", async () => {
+      const fetchMock = vi
+        .fn()
+        .mockResolvedValueOnce(json({ match: inTiebreak({ stateVersion: 8 }) }))
+        .mockResolvedValueOnce(json({ match: inTiebreak({ stateVersion: 9, viewerMoveSubmitted: true, viewerMove: "rock" }) }));
+      vi.stubGlobal("fetch", fetchMock);
+      render(
+        <OnlineMatch
+          initialMatch={bo3({ currentRound: 3, stateVersion: 7, seat1Wins: 1, seat2Wins: 1, rounds: [r1, r2], viewerMoveSubmitted: true, viewerMove: "rock" })}
+        />,
+      );
+
+      await tick(2500);
+      const result = screen.getByTestId("round-result");
+      expect(result).toHaveAttribute("data-type", "main");
+      expect(result).toHaveTextContent("Round 3 · DRAW!");
+      expect(screen.getByTestId("tiebreak-notice")).toHaveTextContent("Tie-break! The first round win takes the match.");
+      expect(screen.getByTestId("match-round")).toHaveTextContent("Round 3 of 3");
+      expect(screen.queryByTestId("match-tiebreak")).toBeNull();
+      expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 1, opponent 1");
+
+      fireEvent.click(screen.getByTestId("match-next-round"));
+      expect(screen.getByTestId("online-match")).toHaveAttribute("data-stage", "tiebreak");
+      expect(screen.getByTestId("match-round")).toHaveTextContent("Main rounds 3 of 3");
+      expect(screen.getByTestId("match-tiebreak")).toHaveTextContent("Tie-break · Round 1");
+      expect(handSources("match-player-opponent")).toEqual([]);
+
+      fireEvent.click(screen.getByRole("button", { name: "Play Rock" }));
+      await tick(0);
+      const [, init] = fetchMock.mock.calls[1] as unknown as [string, RequestInit];
+      expect(JSON.parse(String(init.body))).toEqual({ move: "rock", round: 4 });
+      expect(screen.getByTestId("match-waiting")).toBeInTheDocument();
+    });
+
+    it("presents a Tie-break Draw as Tie-break 1 and continues with Tie-break round 2", async () => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => json({ match: inTiebreak({ stateVersion: 11, currentRound: 5, tiebreakRound: 2, tiebreakDraws: 1, rounds: [r1, r2, r3, t1] }) })),
+      );
+      render(<OnlineMatch initialMatch={inTiebreak({ stateVersion: 10, viewerMoveSubmitted: true, viewerMove: "paper" })} />);
+
+      await tick(2500);
+      const result = screen.getByTestId("round-result");
+      expect(result).toHaveAttribute("data-type", "tiebreak");
+      expect(result).toHaveTextContent("Tie-break 1 · DRAW!");
+      expect(screen.getByTestId("tiebreak-notice")).toHaveTextContent("Tie-break continues. The first round win takes the match.");
+      expect(screen.getByTestId("match-tiebreak")).toHaveTextContent("Tie-break · Round 1");
+      // Main Round progress and score are unchanged by the Tie-break Draw.
+      expect(screen.getByTestId("match-round")).toHaveTextContent("Main rounds 3 of 3");
+      expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 1, opponent 1");
+
+      fireEvent.click(screen.getByTestId("match-next-round"));
+      expect(screen.getByTestId("match-tiebreak")).toHaveTextContent("Tie-break · Round 2");
+      expect(screen.getByRole("group", { name: "Choose your move" })).toBeInTheDocument();
+    });
+
+    it("re-entry during Tie-break opens the current Tie-break round without replaying resolved rounds", () => {
+      vi.stubGlobal("fetch", vi.fn());
+      render(<OnlineMatch initialMatch={inTiebreak({ stateVersion: 11, currentRound: 5, tiebreakRound: 2, tiebreakDraws: 1, rounds: [r1, r2, r3, t1] })} />);
+      expect(screen.queryByTestId("round-result")).toBeNull();
+      expect(screen.getByTestId("match-tiebreak")).toHaveTextContent("Tie-break · Round 2");
+      expect(screen.getByTestId("match-round")).toHaveTextContent("Main rounds 3 of 3");
+      expect(screen.getByRole("group", { name: "Choose your move" })).toBeInTheDocument();
+    });
+
+    it("shows the Tie-break winner, Main Round score and a history that separates Main Rounds and Tie-break; never a Match Draw", () => {
+      vi.stubGlobal("fetch", vi.fn());
+      render(
+        <OnlineMatch
+          initialMatch={inTiebreak({
+            status: "completed",
+            stateVersion: 13,
+            currentRound: 5,
+            tiebreakRound: 2,
+            tiebreakDraws: 1,
+            winnerSeat: 1,
+            rounds: [r1, r2, r3, t1, t2],
+            viewerMoveSubmitted: true,
+            viewerMove: "rock",
+            opponentMoveSubmitted: true,
+            moves: t2.moves,
+            completedAt: "2026-12-11T00:09:00Z",
+          })}
+        />,
+      );
+      expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "win");
+      expect(screen.getByTestId("match-result")).toHaveTextContent("YOU WIN!");
+      expect(screen.getByTestId("match-round")).toHaveTextContent("Final score");
+      expect(screen.getByTestId("match-score")).toHaveAccessibleName("Score: you 1, opponent 1");
+      expect(screen.getByTestId("match-tiebreak")).toHaveTextContent("Decided in Tie-break · Round 2");
+      const history = within(screen.getByTestId("match-history")).getAllByRole("listitem");
+      expect(history.map((item) => item.getAttribute("data-type"))).toEqual(["main", "main", "main", "tiebreak", "tiebreak"]);
+      expect(history.map((item) => item.querySelector(".online-match__history-round")?.textContent)).toEqual([
+        "Round 1",
+        "Round 2",
+        "Round 3",
+        "Tie-break 1",
+        "Tie-break 2",
+      ]);
+      expect(history[4]).toHaveTextContent("Tie-break 2Rock vs ScissorsYou win");
+      expect(screen.queryByText("DRAW!")).toBeNull();
+      expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+    });
+
+    it("a match won in the Main Rounds shows no Tie-break badge", () => {
+      vi.stubGlobal("fetch", vi.fn());
+      render(
+        <OnlineMatch
+          initialMatch={bo3({ status: "completed", currentRound: 2, phase: "main", seat1Wins: 2, winnerSeat: 1, rounds: [r1, round(2, "main", 2, 1, "paper", "rock")], moves: [{ seat: 1, move: "paper" }, { seat: 2, move: "rock" }] })}
+        />,
+      );
+      expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "win");
+      expect(screen.queryByTestId("match-tiebreak")).toBeNull();
+    });
   });
 
   it("refreshes instead of erroring when the round has already moved on", async () => {

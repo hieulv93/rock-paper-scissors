@@ -7,7 +7,7 @@
 ## Approved product decisions
 | ID | Decision | Approved rule |
 |---|---|---|
-| PD-01 | Initial Online mode | Online Private Room Best of 3; max 3 rounds; first to 2 round wins wins; if neither reaches 2 after round 3, Match Draw. |
+| PD-01 | Initial Online mode | Online Private Room Best of 3; max 3 Main Rounds; first to 2 round wins wins; a Draw consumes a Main Round without a win; if neither reaches 2 after 3 Main Rounds, Tie-break: no round limit, a Tie-break Draw is followed by another Tie-break round, the first Tie-break round win wins the match. No Match Draw for Best of 3 / Best of 5 (Best of 5: max 5 Main Rounds, first to 3). Tie-break approved by the PO on 2026-12-11, replacing the earlier Match Draw rule. |
 | PD-02 | Private Room capacity | Exactly 2 authenticated human players. |
 | PD-05 | Win Rate | Wins / (Wins + Losses) × 100%; Draws excluded from denominator. |
 | PD-06 | Eligibility | At least 10 eligible completed Online matches; completed Draws count toward threshold; zero W+L means unranked. |

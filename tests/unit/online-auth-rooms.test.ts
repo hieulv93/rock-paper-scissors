@@ -462,12 +462,21 @@ describe("WS-03A match routes", () => {
       expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: "rock", p_round: 2 });
 
       fake.rpc.mockClear();
-      for (const round of [0, 6, 1.5, "2", null, -1]) {
+      for (const round of [0, 32768, 1.5, "2", null, -1]) {
         const response = await submitMove(post(movesPath, { move: "rock", round }), movesCtx(MATCH_ID));
         expect(response.status).toBe(409);
         expect(await response.json()).toEqual({ error: { code: "ROUND_NOT_ACTIVE" } });
       }
       expect(fake.rpc).not.toHaveBeenCalled();
+    });
+
+    it("WS-04 Tie-break: passes Tie-break round numbers beyond the Main Rounds to the database", async () => {
+      fake.rpc.mockResolvedValue({ data: submitted, error: null });
+      for (const round of [6, 9, 32767]) {
+        fake.rpc.mockClear();
+        expect((await submitMove(post(movesPath, { move: "paper", round }), movesCtx(MATCH_ID))).status).toBe(200);
+        expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_submit_move", { p_match_id: MATCH_ID, p_move: "paper", p_round: round });
+      }
     });
 
     it("WS-04: maps ROUND_NOT_ACTIVE from the database to 409", async () => {

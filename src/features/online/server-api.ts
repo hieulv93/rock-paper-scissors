@@ -39,9 +39,17 @@ export type MatchPlayerView = {
   isViewer: boolean;
 };
 
+/** WS-04 Tie-break: the stage of a match or of a round. */
+export type MatchStage = "main" | "tiebreak";
+
 /** WS-04: a resolved round. Both moves are public to both participants once the round is resolved. */
 export type MatchRoundView = {
+  /** One sequence per match: Main Rounds first, then Tie-break rounds (Best of 3: 1–3, then 4, 5, …). */
   round: number;
+  /** Main Round or Tie-break round; absent before the Tie-break migration (then a Main Round). */
+  roundType?: MatchStage;
+  /** Number within its type (Tie-break round 1, 2, …); absent before the Tie-break migration. */
+  typeRound?: number;
   /** Round winner seat; null for a Draw round. */
   winnerSeat: 1 | 2 | null;
   moves: Array<{ seat: 1 | 2; move: Move }>;
@@ -57,8 +65,17 @@ export type MatchStateView = {
   matchFormat?: MatchFormat;
   targetWins?: number;
   maxRounds?: number;
-  /** The round being played; the last round once the match is completed. */
+  /** The round being played (one sequence across Main Rounds and Tie-break); the last round once completed. */
   currentRound?: number;
+  /** Main Rounds or Tie-break; stays "tiebreak" once a match is decided there. Absent before the Tie-break migration. */
+  phase?: MatchStage;
+  /** Resolved Main Rounds. */
+  mainRoundsPlayed?: number;
+  /** The Tie-break round being played (the deciding one once completed); null in the Main Rounds. */
+  tiebreakRound?: number | null;
+  /** Tie-break Draw rounds. */
+  tiebreakDraws?: number;
+  /** Main Round wins and Draws; the Tie-break winner is the match winnerSeat. */
   seat1Wins?: number;
   seat2Wins?: number;
   draws?: number;
@@ -72,7 +89,7 @@ export type MatchStateView = {
   opponentMoveSubmitted: boolean;
   /** Both moves of the last round, present only once the match is completed. */
   moves: Array<{ seat: 1 | 2; move: Move }> | null;
-  /** Match winner seat once completed; null for a Match Draw (and while in progress). */
+  /** Match winner seat once completed; null while in progress and for a Single Round Match Draw. */
   winnerSeat: 1 | 2 | null;
   createdAt: string;
   startedAt: string | null;
