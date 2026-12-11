@@ -21,9 +21,18 @@ WS-03A through WS-03D are implemented. The Supabase migrations for match foundat
 
 PR #9 was merged to `main` at `9824375848438c0446264a46cafe51dc4d24d095`. Local pull completion and Vercel deployment status are not confirmed. No production deployment is authorized by this status update.
 
+## WS-04 Online Best of 3 / Best of 5 — implemented, not yet verified
+
+Status as of 2026-12-11: implemented on the feature branch `feat/online-best-of-3-5` (not merged). **Not a verified or released capability yet.**
+
+- **Rules (PD-01, unchanged):** Single Round — one round decides; a Draw round is a Match Draw. Best of 3 — at most 3 rounds, first to 2 round wins. Best of 5 — at most 5 rounds, first to 3 round wins. A Draw round uses up a round but awards no win; if nobody reaches the target by the last round, the match is a Match Draw.
+- **Format choice:** the room creator chooses Single Round, Best of 3 or Best of 5 when creating the Private Room; the match inherits it and it cannot change.
+- **Local evidence:** unit tests, ESLint, TypeScript and production build pass; end-to-end regression for Landing, Computer Mode and Online entry passes.
+- **Pending before WS-04 can be reported complete:** execute migration `20261211000000_ws04_best_of_matches.sql` on `rps-arena-dev`, run `supabase/tests/ws04_verification.sql` (11 checks), and complete real two-player testing (Single Round regression, Best of 3, Best of 5, Draw rounds and Match Draw, refresh/re-entry, consistent results, concurrent and duplicate submissions).
+
 ## Current Online MVP exclusions
 
-Single Round only. No Best of 3/5, rematch, timeout/forfeit, presence, Quick Match, leaderboard, Facebook sharing, spectators, chat, virtual currency, purchases or subscriptions in the current MVP.
+The verified Online MVP is Single Round only; Best of 3/5 is implemented on an unmerged branch and not yet verified (see above). No rematch, timeout/forfeit, presence, Quick Match, leaderboard, Facebook sharing, spectators, chat, virtual currency, purchases or subscriptions in the current MVP.
 
 ## Compatibility rule
 

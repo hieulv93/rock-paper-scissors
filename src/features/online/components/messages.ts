@@ -23,6 +23,7 @@ export const roomErrorMessages: Record<string, string> = {
   INVALID_CODE: "Enter the 8-character room code.",
   ROOM_NOT_FOUND: "Room not found.",
   ROOM_FULL: "That room already has two players.",
+  INVALID_MATCH_FORMAT: "Choose Single Round, Best of 3 or Best of 5.",
   NOT_CONFIGURED: "Online play is not configured in this environment.",
   FORBIDDEN_ORIGIN: "Request rejected.",
 };
@@ -40,6 +41,7 @@ export const matchErrorMessages: Record<string, string> = {
   MATCH_NOT_ACTIVE: "This match is no longer accepting moves.",
   INVALID_MOVE: "Choose Rock, Paper or Scissors.",
   MOVE_ALREADY_SUBMITTED: "Your move is already locked in.",
+  ROUND_NOT_ACTIVE: "That round is no longer open.",
   NOT_CONFIGURED: "Online play is not configured in this environment.",
   FORBIDDEN_ORIGIN: "Request rejected.",
 };

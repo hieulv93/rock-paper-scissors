@@ -14,7 +14,14 @@
 - WS-03B: hidden, immutable move submission.
 - WS-03C: atomic server-side match resolution.
 - WS-03D: Online gameplay UI, polling and persisted-state recovery.
-- Current Online match is **Single Round**. Best of 3/5, rematch, timeout/forfeit, presence, Quick Match, leaderboard and sharing are not part of this implementation.
+- Verified Online match on `main` is **Single Round**. Rematch, timeout/forfeit, presence, Quick Match, leaderboard and sharing are not part of this implementation.
+- **WS-04 Best of 3 / Best of 5 — implemented on `feat/online-best-of-3-5` (not merged), not yet verified** (status 2026-12-11):
+  - PD-01 rules unchanged: Best of 3 at most 3 rounds / first to 2; Best of 5 at most 5 rounds / first to 3; a Draw round uses up a round without a win; Match Draw if nobody reaches the target by the last round. Single Round behaviour unchanged.
+  - The room creator chooses the format at room creation; the match inherits it; format is immutable.
+  - Database (migration `20261211000000_ws04_best_of_matches.sql`): `rps_match_rounds` (one row per resolved round), round-numbered immutable moves (one per participant per round), match format/current round/score columns. Each round resolves exactly once in the same transaction and match-row lock as the second move. `rps_submit_move` takes an optional round number so retries cannot land in a later round. Opponent moves for the unresolved round are never returned. RPC-only access and RLS unchanged.
+  - Local evidence: unit tests 331/331, ESLint, TypeScript and production build pass; end-to-end regression (Landing, Computer Mode, Online entry) passes.
+  - **Not done:** the WS-04 migration has **not** been executed on `rps-arena-dev`; `supabase/tests/ws04_verification.sql` (11 checks) has **not** been run; real two-player testing has **not** been performed. WS-04 must not be reported complete until these pass.
+  - After WS-04, `supabase/tests/ws03c_verification.sql` no longer matches the replaced `rps_submit_move` signature; use `ws04_verification.sql`.
 - Supabase WS-03A/03B/03C migrations were executed on `rps-arena-dev`; WS-03C verification passed 13/13.
 - Real two-device match completed; refresh/re-entry recovery worked; tested unauthenticated and non-participant access attempts were rejected.
 - Major milestone test evidence: Online 108/108 and Computer regression 91/91; typecheck, lint and production build had passed at the major implementation checkpoint. Minor subsequent visual changes were not retested.
@@ -44,6 +51,7 @@
 1. Confirm local main sync and inspect the current Vercel deployment state.
 2. Run a focused smoke test in the intended environment before any release decision.
 3. Keep the current Private Room MVP stable.
+   - WS-04 Best of 3 / Best of 5: execute its migration and verification on `rps-arena-dev`, then complete real two-player testing before merge.
 4. For the next product phase, evaluate Facebook provider integration and identity-linking UX as a bounded feature.
 5. Define room cleanup and reconnect/disconnect policies before implementing lifecycle extensions.
 6. Implement leaderboard and Facebook sharing only in their later roadmap phases.

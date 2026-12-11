@@ -2,7 +2,8 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { normalizeJoinCode } from "../room-code";
+import { MATCH_FORMAT_LABEL } from "../match-result";
+import { MATCH_FORMATS, normalizeJoinCode, type MatchFormat } from "../room-code";
 import type { RoomStateView } from "../server-api";
 import { roomErrorMessage } from "./messages";
 
@@ -10,7 +11,7 @@ type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
 
 /**
  * Online Lobby (approved Multiplayer Entry UX): the first screen after login, with two actions — CREATE PRIVATE ROOM and
- * JOIN PRIVATE ROOM. Joining reveals the code field; the code is sent in a POST body, never in a URL. All room rules
+ * JOIN PRIVATE ROOM. WS-04: the creator chooses the match format (Single Round, Best of 3, Best of 5) before creating. Joining reveals the code field; the code is sent in a POST body, never in a URL. All room rules
  * stay server-side (WS-02). `footer` holds the account action (SIGN OUT), rendered at the bottom of the same card.
  * Visual style: the shared Online navy card with gold border; gold primary, navy secondary and utility actions.
  */
@@ -19,6 +20,8 @@ export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
   const [joining, setJoining] = useState(false);
   const [code, setCode] = useState("");
   const [pending, setPending] = useState<"create" | "join" | null>(null);
+  // WS-04: the format of the room's match, chosen by the creator (Single Round keeps the previous behaviour).
+  const [format, setFormat] = useState<MatchFormat>("single");
   const [error, setError] = useState<string | null>(null);
   const codeRef = useRef<HTMLInputElement>(null);
   // Set when this Lobby has opened a room. With Cache Components, Next.js keeps the /online route mounted but hidden
@@ -82,12 +85,30 @@ export function RoomLobby({ footer }: { footer?: ReactNode } = {}) {
       <h2 id="lobby-heading" className="online-subheading online-lobby__heading">
         Online Lobby
       </h2>
+      <fieldset className="online-format" disabled={pending !== null} data-testid="match-format">
+        <legend className="online-format__legend">Match format</legend>
+        <div className="online-format__options">
+          {MATCH_FORMATS.map((option) => (
+            <label key={option} className="online-format__option">
+              <input
+                type="radio"
+                name="match-format"
+                value={option}
+                checked={format === option}
+                onChange={() => setFormat(option)}
+                data-testid={`match-format-${option}`}
+              />
+              <span>{MATCH_FORMAT_LABEL[option]}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
       <div className="online-actions">
         <button
           type="button"
           className="online-button"
           disabled={pending !== null}
-          onClick={() => void submit("create", "/api/online/rooms")}
+          onClick={() => void submit("create", "/api/online/rooms", { matchFormat: format })}
           data-testid="create-room"
         >
           {pending === "create" ? "Creating…" : "Create private room"}

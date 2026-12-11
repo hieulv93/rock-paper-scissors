@@ -456,6 +456,81 @@
   letter-spacing: 0.04em;
 }
 
+/* WS-04 match format choice (Single Round / Best of 3 / Best of 5) before CREATE PRIVATE ROOM: three equal pills in
+   the Online palette — lighter navy with white border, the chosen one in the gold gradient with navy text. Bold,
+   upright sans-serif labels like the Lobby buttons. */
+.online-format {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.online-format__legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  color: var(--online-muted);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.online-format__options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.online-format__option {
+  position: relative;
+  display: flex;
+}
+
+.online-format__option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.online-format__option span {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.375rem 0.25rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: clamp(0.75rem, 3.4vw, 0.9375rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: filter 120ms ease;
+}
+
+.online-format__option input:checked + span {
+  border-color: var(--landing-ink-soft);
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--landing-navy);
+}
+
+.online-format__option input:focus-visible + span {
+  outline: 3px solid var(--online-gold);
+  outline-offset: 2px;
+}
+
+.online-format:disabled .online-format__option span {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
 /* Account row (SIGN OUT) at the bottom of the card, separated by a hairline. */
 .online-lobby__account {
   display: flex;
@@ -654,6 +729,96 @@
   text-transform: uppercase;
   text-align: center;
 }
+
+/* WS-04 Best of 3 / Best of 5: round progress and score under the format title, the round result with NEXT ROUND,
+   and the round history after the match. Blue = you, red = opponent; outcome colours as the match result. */
+.online-match__progress {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: -0.5rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+}
+
+.online-match__round {
+  color: var(--online-muted);
+  font-size: 0.9375rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.online-match__score {
+  padding: 0.125rem 0.875rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.online-match__score-you { color: #7fb2ff; }
+.online-match__score-opponent { color: #ff8a92; }
+
+.online-match__round-result {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+}
+
+.online-match__round-result .online-match__next {
+  align-self: center;
+}
+
+.online-match__round-label {
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(1.75rem, 7vw, 2.5rem);
+  line-height: 1;
+  letter-spacing: 0.04em;
+  text-align: center;
+}
+
+.online-match .online-match__next {
+  width: auto;
+  min-width: 12rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1.0625rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.online-match__history {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+}
+
+.online-match__history li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(255 255 255 / 0.08);
+}
+
+.online-match__history-round {
+  color: var(--online-muted);
+  font-weight: 700;
+}
+
+.online-match__history-outcome { font-weight: 700; }
+.online-match__history-outcome--win { color: #4ade80; }
+.online-match__history-outcome--lose { color: #f87171; }
+.online-match__history-outcome--draw { color: #fb923c; }
 
 /* Result: Computer Mode's result presentation — its light blue → white → red gameplay plate (.quick-play__panel) and
    its result label typography (.quick-play-result__label: Bangers, same size scale, spacing and fade-in), with the
