@@ -16,6 +16,19 @@ export function isMatchId(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw);
 }
 
+/** WS-05: a rematch request ID (UUID). */
+export function isRematchId(raw: unknown): raw is string {
+  return typeof raw === "string" && UUID.test(raw);
+}
+
+/** WS-05 rematch actions on a completed match. */
+export const REMATCH_ACTIONS = ["request", "accept", "decline", "cancel"] as const;
+export type RematchAction = (typeof REMATCH_ACTIONS)[number];
+
+export function isRematchAction(raw: unknown): raw is RematchAction {
+  return typeof raw === "string" && (REMATCH_ACTIONS as readonly string[]).includes(raw);
+}
+
 /** WS-04 Online match formats, chosen by the room creator (PD-01: Online Best of 3; Single Round and Best of 5). */
 export const MATCH_FORMATS = ["single", "best_of_3", "best_of_5"] as const;
 export type MatchFormat = (typeof MATCH_FORMATS)[number];

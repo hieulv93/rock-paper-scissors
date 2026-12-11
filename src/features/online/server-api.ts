@@ -1,11 +1,19 @@
 import "server-only";
 
 import type { Move } from "@/features/game/types/domain";
-import type { MatchFormat } from "./room-code";
+import type { MatchFormat, RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
 
-export { isMatchFormat, isMatchId, isRoomId, isRoundNumber, normalizeJoinCode } from "./room-code";
+export {
+  isMatchFormat,
+  isMatchId,
+  isRematchAction,
+  isRematchId,
+  isRoomId,
+  isRoundNumber,
+  normalizeJoinCode,
+} from "./room-code";
 
 /**
  * Thin, server-only wrappers around the WS-01/WS-02 database functions. All identity, membership and room rules are
@@ -96,6 +104,22 @@ export type MatchStateView = {
   completedAt: string | null;
 };
 
+/**
+ * WS-05: viewer-relative rematch state of a completed match: its latest rematch request, or `status: "none"`. Contains
+ * no user IDs and no moves.
+ */
+export type RematchStateView = {
+  sourceMatchId: string;
+  requestId: string | null;
+  status: "none" | "pending" | "accepted" | "declined" | "cancelled";
+  /** Whether the viewer made the request; null without a request. */
+  requestedByViewer: boolean | null;
+  /** The match created by an accepted rematch (same room, players, seats and format). */
+  newMatchId: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
 async function callRpc<T>(
   supabase: ServerSupabase,
   fn: string,
@@ -168,4 +192,24 @@ export function submitOnlineMove(supabase: ServerSupabase, matchId: string, move
  */
 export function getRoomMatch(supabase: ServerSupabase, roomId: string) {
   return callRpc<MatchStateView | null>(supabase, "rps_get_room_match", { p_room_id: roomId });
+}
+
+/** WS-05: read-only rematch state for either participant of the match; never creates a request or a match. */
+export function getRematchState(supabase: ServerSupabase, matchId: string) {
+  return callRpc<RematchStateView>(supabase, "rps_get_rematch_state", { p_match_id: matchId });
+}
+
+const REMATCH_RPC: Record<Exclude<RematchAction, "request">, string> = {
+  accept: "rps_accept_rematch",
+  decline: "rps_decline_rematch",
+  cancel: "rps_cancel_rematch",
+};
+
+/**
+ * WS-05 rematch transitions. The caller and their role (requester / other participant) are derived from the session
+ * inside the database, which enforces every rule; request takes only the match, the others also the request ID.
+ */
+export function changeRematch(supabase: ServerSupabase, matchId: string, action: RematchAction, requestId?: string) {
+  if (action === "request") return callRpc<RematchStateView>(supabase, "rps_request_rematch", { p_match_id: matchId });
+  return callRpc<RematchStateView>(supabase, REMATCH_RPC[action], { p_match_id: matchId, p_request_id: requestId });
 }

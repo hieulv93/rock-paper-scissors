@@ -1,5 +1,5 @@
 /**
- * Fixed error codes raised by the WS-01/WS-02/WS-03/WS-04 database functions and their HTTP mapping.
+ * Fixed error codes raised by the WS-01 – WS-05 database functions and their HTTP mapping.
  * Unknown database errors are reported as SERVER_ERROR without detail so internal messages never reach clients.
  */
 export const ONLINE_ERRORS = {
@@ -22,6 +22,16 @@ export const ONLINE_ERRORS = {
   MOVE_ALREADY_SUBMITTED: 409,
   ROUND_NOT_ACTIVE: 409,
   INVALID_MATCH_FORMAT: 400,
+  // WS-05 Rematch.
+  MATCH_NOT_COMPLETED: 409,
+  REMATCH_NOT_AVAILABLE: 409,
+  REMATCH_NOT_FOUND: 404,
+  REMATCH_NOT_ALLOWED: 403,
+  REMATCH_CANCELLED: 409,
+  REMATCH_DECLINED: 409,
+  REMATCH_ALREADY_CREATED: 409,
+  INVALID_REMATCH_ACTION: 400,
+  INVALID_REMATCH_ID: 400,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;

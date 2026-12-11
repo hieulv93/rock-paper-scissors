@@ -858,7 +858,7 @@
    and scrolls inside its own area, so the result action stays on screen. Phones keep the page-scrolling list. */
 @media (min-width: 768px) {
   .online-match__history {
-    max-height: max(4.25rem, calc(100dvh - 39.5rem));
+    max-height: max(4.25rem, calc(100dvh - 43rem));
     overflow-y: auto;
     overscroll-behavior: contain;
   }
@@ -909,7 +909,8 @@
 
 /* Back to Online Lobby after the result: Computer Mode's result action button shape (.primary-button
    .quick-play__action) in the RPS ARENA gold: the yellow → orange gradient of the gold buttons with navy text. */
-.online-match .online-match__lobby {
+.online-match .online-match__lobby,
+.online-match .online-match__rematch-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -923,8 +924,75 @@
   text-decoration: none;
 }
 
-.online-match .online-match__lobby:hover {
+.online-match .online-match__lobby:hover,
+.online-match .online-match__rematch-btn:hover:not(:disabled) {
   filter: brightness(1.08);
+}
+
+/* WS-05 Rematch: one centred action row under the result (REMATCH / ACCEPT gold like Back to Online Lobby; CANCEL /
+   DECLINE the navy secondary style), with a short status line above it. */
+.online-match__actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.online-match__action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+/* Same shape as Back to Online Lobby (.primary-button: 0.75rem radius, 0.75rem × 1.25rem padding, semibold). */
+.online-match .online-match__rematch-btn {
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.75rem;
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.online-match .online-match__rematch-btn--secondary {
+  border-color: var(--landing-white);
+  background: var(--online-secondary);
+  color: var(--landing-white);
+}
+
+.online-match .online-match__rematch-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.online-match .online-match__rematch-btn:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+/* PC: the actions stay on one line (ACCEPT · DECLINE · BACK TO ONLINE LOBBY), so the result screen keeps its height. */
+@media (min-width: 768px) {
+  .online-match__action-row {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+  }
+
+  .online-match .online-match__action-row .online-match__rematch-btn {
+    min-width: 7rem;
+    padding-inline: 1rem;
+  }
+}
+
+.online-match__rematch-message {
+  color: var(--online-gold);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
 }
 
 .online-match__leave {

@@ -119,7 +119,8 @@ export function RoomView({
   }
 
   // The page background (Computer Mode's artwork) is rendered by RoomScreen for the Private Room and the match.
-  if (match) return <OnlineMatch key={match.matchId} initialMatch={match} />;
+  // WS-05: an accepted rematch opens its new match (same room) in place of the completed one.
+  if (match) return <OnlineMatch key={match.matchId} initialMatch={match} onOpenMatch={setMatch} />;
 
   return (
     <section aria-label="Room state" className="online-card" data-testid="room-state">

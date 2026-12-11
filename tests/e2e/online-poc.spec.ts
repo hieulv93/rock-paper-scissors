@@ -122,3 +122,17 @@ test("cross-site room mutations are rejected", async ({ request }) => {
   const response = await request.post("/api/online/rooms", { headers: { origin: "https://evil.example" } });
   expect(response.status()).toBe(403);
 });
+
+test("WS-05: guests cannot read or change a rematch; cross-site rematch actions are rejected", async ({ request, baseURL }) => {
+  const path = "/api/online/matches/66666666-7777-4888-9999-aaaaaaaaaaaa/rematch";
+  const origin = { origin: new URL(baseURL!).origin };
+  const read = await request.get(path);
+  const change = await request.post(path, { headers: origin, data: { action: "request" } });
+  for (const response of [read, change]) {
+    // 401 NOT_AUTHENTICATED with Supabase configured; 503 NOT_CONFIGURED without it. Never 2xx.
+    expect([401, 503]).toContain(response.status());
+    expect(response.headers()["cache-control"]).toContain("no-store");
+  }
+  const crossSite = await request.post(path, { headers: { origin: "https://evil.example" }, data: { action: "request" } });
+  expect(crossSite.status()).toBe(403);
+});
