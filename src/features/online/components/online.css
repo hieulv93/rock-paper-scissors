@@ -398,15 +398,23 @@
   text-transform: capitalize;
 }
 
-/* Online Lobby and Join Private Room: the shared navy card with gold border and gold Bangers heading. CREATE PRIVATE
-   ROOM and JOIN ROOM are the gold primary action, JOIN PRIVATE ROOM the secondary action, SIGN OUT the utility
-   action. Labels and the code field use the readable sans-serif; the field is dark to match the card, with white
-   text and a gold focus ring. */
+/* Online Lobby and Join Private Room — Light Comic / Ice Blue: a pale ice-blue card that keeps the shared gold border
+   and white outer ring, dark navy text and labels, Bangers heading in navy with a gold drop shadow. CREATE PRIVATE
+   ROOM and JOIN ROOM keep the gold primary action, JOIN PRIVATE ROOM the blue secondary action; SIGN OUT is a light
+   utility action with navy text. The code field is white with a blue outline and navy text. Lobby-only colour tokens
+   are defined here so the shared Online tokens (and the other Online screens) are unchanged. */
 .online-card.online-lobby {
+  --lobby-ice: #eaf4ff; /* card background */
+  --lobby-blue: #1e6bff; /* outlines (comic blue of the background artwork) */
+  --lobby-ink: var(--landing-navy); /* main text and labels */
   gap: 1.25rem;
+  background: var(--lobby-ice);
+  color: var(--lobby-ink);
 }
 
 .online-lobby__heading {
+  color: var(--lobby-ink);
+  text-shadow: 0 2px 0 var(--online-gold);
   text-transform: uppercase;
 }
 
@@ -419,7 +427,7 @@
   flex: 1 1 12rem;
   flex-direction: column;
   gap: 0.375rem;
-  color: var(--online-muted);
+  color: var(--lobby-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
@@ -427,16 +435,16 @@
 
 .online-lobby .online-input {
   width: 100%;
-  border: 2px solid rgb(255 255 255 / 0.6);
-  background: var(--online-secondary);
-  color: var(--landing-white);
+  border: 2px solid var(--lobby-blue);
+  background: var(--landing-white);
+  color: var(--lobby-ink);
   font-size: 1.25rem;
   letter-spacing: 0.15em;
 }
 
 .online-lobby .online-input:focus-visible {
-  border-color: var(--online-gold);
-  outline: 3px solid var(--online-gold);
+  border-color: var(--lobby-blue);
+  outline: 3px solid var(--lobby-ink);
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -456,9 +464,9 @@
   letter-spacing: 0.04em;
 }
 
-/* WS-04 match format choice (Single Round / Best of 3 / Best of 5) before CREATE PRIVATE ROOM: three equal pills in
-   the Online palette — lighter navy with white border, the chosen one in the gold gradient with navy text. Bold,
-   upright sans-serif labels like the Lobby buttons. */
+/* WS-04 match format choice (Single Round / Best of 3 / Best of 5) before CREATE PRIVATE ROOM: three equal pills —
+   white with a blue outline and navy text, the chosen one in the gold gradient with navy text. Bold, upright
+   sans-serif labels like the Lobby buttons. */
 .online-format {
   display: flex;
   flex-direction: column;
@@ -472,7 +480,7 @@
 .online-format__legend {
   margin-bottom: 0.5rem;
   padding: 0;
-  color: var(--online-muted);
+  color: var(--lobby-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 0.875rem;
   font-weight: 600;
@@ -502,10 +510,10 @@
   justify-content: center;
   min-height: 44px;
   padding: 0.375rem 0.25rem;
-  border: 2px solid rgb(255 255 255 / 0.6);
+  border: 2px solid var(--lobby-blue);
   border-radius: 9999px;
-  background: var(--online-secondary);
-  color: var(--landing-white);
+  background: var(--landing-white);
+  color: var(--lobby-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: clamp(0.75rem, 3.4vw, 0.9375rem);
   font-weight: 700;
@@ -522,7 +530,7 @@
 }
 
 .online-format__option input:focus-visible + span {
-  outline: 3px solid var(--online-gold);
+  outline: 3px solid var(--lobby-ink);
   outline-offset: 2px;
 }
 
@@ -536,12 +544,20 @@
   display: flex;
   justify-content: center;
   padding-top: 1rem;
-  border-top: 1px solid rgb(255 255 255 / 0.15);
+  border-top: 1px solid rgb(7 29 80 / 0.15);
 }
 
 .online-lobby .online-button.online-button--small {
   padding-inline: 1.5rem;
   font-size: 0.8125rem;
+}
+
+/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline (same 2px border as the shared utility
+   action, so its size is unchanged). The shared utility style elsewhere stays navy. */
+.online-lobby .online-button.online-button--utility {
+  border-color: rgb(7 29 80 / 0.35);
+  background: var(--landing-white);
+  color: var(--lobby-ink);
 }
 
 /* WS-03D Online Single Round: navy card, gold border, Blue (you) vs Red (opponent) panels, Bangers display type and
