@@ -436,7 +436,12 @@ export function OnlineMatch({
           lobbyLink
         ) : (
           // WS-05: REMATCH next to the existing return-to-lobby action, for every format.
-          <RematchPanel matchId={matchId} opponentSeat={view.opponentSeat} onOpenMatch={onOpenMatch}>
+          <RematchPanel
+            matchId={matchId}
+            roomId={match.roomId}
+            opponentSeat={view.opponentSeat}
+            onOpenMatch={onOpenMatch}
+          >
             {lobbyLink}
           </RematchPanel>
         )
