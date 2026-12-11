@@ -34,6 +34,8 @@ export const ONLINE_ERRORS = {
   INVALID_REMATCH_ID: 400,
   // WS-06 Room lifecycle: the room was closed by a player leaving.
   ROOM_CLOSED: 409,
+  // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
+  INVALID_DISPLAY_NAME: 400,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;

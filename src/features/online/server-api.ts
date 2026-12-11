@@ -239,3 +239,35 @@ export function changeRematch(supabase: ServerSupabase, matchId: string, action:
 export function leaveRoom(supabase: ServerSupabase, roomId: string) {
   return callRpc<LeaveRoomView>(supabase, "rps_leave_room", { p_room_id: roomId });
 }
+
+/**
+ * WS-07A.1: the caller's own profile. Contains no RPS User ID (H1: it stays internal application data). `avatarPath`
+ * is a Storage object path, null for the shared default avatar (Avatar Storage is WS-07A.2).
+ */
+export type ProfileView = {
+  displayName: string;
+  avatarPath: string | null;
+  updatedAt: string;
+};
+
+/** Only the whitelisted profile fields leave the server, whatever else the RPC might return. */
+function toProfileView(result: OnlineResult<ProfileView>): OnlineResult<ProfileView> {
+  if (!result.ok) return result;
+  const { displayName, avatarPath, updatedAt } = result.data;
+  return { ok: true, data: { displayName, avatarPath, updatedAt } };
+}
+
+/** WS-07A.1: read the caller's own profile; the caller is derived from the session inside the database. */
+export async function getMyProfile(supabase: ServerSupabase) {
+  return toProfileView(await callRpc<ProfileView>(supabase, "rps_get_my_profile"));
+}
+
+/**
+ * WS-07A.1: change the caller's own Display Name. Pass the canonical value from validateDisplayName; the database
+ * applies the same rules again and only ever updates the caller's row (no user identifier is sent).
+ */
+export async function updateMyProfile(supabase: ServerSupabase, displayName: string) {
+  return toProfileView(
+    await callRpc<ProfileView>(supabase, "rps_update_my_profile", { p_display_name: displayName }),
+  );
+}
