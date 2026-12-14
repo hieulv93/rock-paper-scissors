@@ -71,3 +71,28 @@ export const rematchErrorMessages: Record<string, string> = {
 export function rematchErrorMessage(code: string | undefined): string {
   return (code && rematchErrorMessages[code]) || "Something went wrong. Please try again.";
 }
+
+/**
+ * WS-07A.3 Profile Settings: messages for the stable profile and avatar error codes, plus the client-side
+ * NETWORK_ERROR. Database or Storage text is never shown.
+ */
+export const profileErrorMessages: Record<string, string> = {
+  NOT_AUTHENTICATED: "Your session has ended. Please sign in again.",
+  IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
+  INVALID_DISPLAY_NAME:
+    "Use 3–20 characters. Line breaks, tabs and other invisible control characters are not allowed.",
+  AVATAR_UNSUPPORTED_TYPE: "Choose a JPEG, PNG or WebP image.",
+  AVATAR_TOO_LARGE: "That image is larger than 2 MB. Choose a smaller one.",
+  AVATAR_INVALID_IMAGE: "That image could not be used. Choose a still image at least 128 × 128 pixels.",
+  AVATAR_UPLOAD_FAILED: "The photo could not be uploaded. Your current avatar is unchanged. Please try again.",
+  AVATAR_UPLOAD_EXPIRED: "The upload took too long. Your current avatar is unchanged. Please try again.",
+  AVATAR_UPLOAD_SUPERSEDED: "Your avatar was changed elsewhere. Please check it and try again.",
+  AVATAR_UPLOAD_NOT_FOUND: "The upload could not be completed. Your current avatar is unchanged. Please try again.",
+  NOT_CONFIGURED: "Online play is not configured in this environment.",
+  FORBIDDEN_ORIGIN: "Request rejected.",
+  NETWORK_ERROR: "Could not reach RPS ARENA. Check your connection and try again.",
+};
+
+export function profileErrorMessage(code: string | undefined): string {
+  return (code && profileErrorMessages[code]) || "Something went wrong. Please try again.";
+}

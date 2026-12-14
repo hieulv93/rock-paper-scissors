@@ -1096,3 +1096,280 @@
   .online-match__player.is-winner,
   .online-match__move:hover:not(:disabled) { transform: none; }
 }
+
+/* WS-07A.3 Player Profile: Lobby profile summary (avatar, Display Name, EDIT PROFILE) and the Profile Settings card.
+   Profile Settings reuses the Lobby's Light Comic / Ice Blue card (.online-lobby) so the two screens read as one; the
+   rules below are scoped to .profile-* classes. Text is navy on ice blue / white (well above 4.5:1); every control is
+   at least 44px tall; focus rings are the Lobby's 3px navy outline. */
+.profile-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  /* Default avatar (PO decision D6): a neutral navy disc with the Display Name initial; no artwork. */
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  box-shadow: 0 0 0 3px var(--landing-white);
+}
+
+.profile-avatar--small { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
+.profile-avatar--medium { width: 3.5rem; height: 3.5rem; font-size: 1.75rem; }
+.profile-avatar--large { width: 8rem; height: 8rem; font-size: 4rem; }
+
+.profile-avatar--placeholder {
+  background: rgb(7 29 80 / 0.15);
+}
+
+.profile-avatar__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.profile-avatar__initial {
+  font-family: var(--font-display), sans-serif;
+  line-height: 1;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+/* Lobby: one compact row under the ONLINE LOBBY heading. Wraps on narrow phones (EDIT PROFILE drops below). */
+.profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  border: 2px solid var(--lobby-blue, #1e6bff);
+  border-radius: 1rem;
+  background: var(--landing-white);
+}
+
+.profile-summary__name {
+  display: flex;
+  flex: 1 1 8rem;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--landing-navy);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.profile-summary__label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.profile-summary__display-name {
+  overflow-wrap: anywhere;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.online-page .profile-summary__edit,
+.online-page .profile-settings__back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.375rem 1rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.online-page .profile-summary__edit:hover,
+.online-page .profile-settings__back:hover {
+  filter: brightness(1.15);
+}
+
+.online-page .profile-summary__edit:focus-visible,
+.online-page .profile-settings__back:focus-visible {
+  outline: 3px solid var(--landing-navy);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--landing-white);
+}
+
+/* Profile Settings card. */
+.profile-settings__section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+  padding: 1rem;
+  border: 2px solid var(--lobby-blue);
+  border-radius: 1rem;
+  background: var(--landing-white);
+  color: var(--lobby-ink);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.profile-settings__section-heading {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  color: var(--lobby-ink);
+  text-transform: uppercase;
+}
+
+.profile-settings__avatar-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.profile-settings__avatar-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.75rem;
+  width: 100%;
+}
+
+.profile-settings__avatar-actions .online-button--small {
+  align-self: center;
+}
+
+.profile-settings__file {
+  display: none;
+}
+
+.profile-settings__label {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profile-settings__hint {
+  font-size: 0.8125rem;
+  color: #334155;
+}
+
+.profile-settings__input {
+  min-height: 48px;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--lobby-blue);
+  border-radius: 0.75rem;
+  background: var(--landing-white);
+  color: var(--lobby-ink);
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.profile-settings__input[aria-invalid="true"] {
+  border-color: #b42318;
+}
+
+.profile-settings__input:focus-visible,
+.profile-crop__control input:focus-visible {
+  outline: 3px solid var(--lobby-ink);
+  outline-offset: 2px;
+}
+
+.profile-settings__field-error {
+  color: #9b1c12;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profile-settings__status {
+  min-height: 1.25rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profile-settings__status--idle:empty {
+  min-height: 0;
+}
+
+.profile-settings__status--success {
+  color: #166534;
+}
+
+.profile-settings__status--progress,
+.profile-settings__loading {
+  color: var(--lobby-ink);
+}
+
+.profile-settings__progress {
+  width: 100%;
+  height: 0.5rem;
+  accent-color: var(--lobby-blue);
+}
+
+/* Crop preview: a circle (the shape avatars are shown in) over the square that is uploaded. Drag moves the photo; the
+   sliders below do the same by keyboard. */
+.profile-crop__frame {
+  position: relative;
+  flex: none;
+  width: 12rem;
+  height: 12rem;
+  overflow: hidden;
+  border: 3px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: #e2e8f0;
+  box-shadow: 0 0 0 3px var(--landing-white);
+  cursor: grab;
+  touch-action: none;
+}
+
+.profile-crop__frame:active {
+  cursor: grabbing;
+}
+
+.profile-crop__image {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.profile-crop__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-crop__control {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.profile-crop__control input {
+  width: 100%;
+  accent-color: var(--lobby-blue);
+}
+
+/* Wider screens: the avatar beside its actions. */
+@media (min-width: 560px) {
+  .profile-settings__avatar-row {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .profile-settings__avatar-actions {
+    flex: 1;
+  }
+}

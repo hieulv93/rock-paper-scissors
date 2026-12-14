@@ -146,3 +146,26 @@ test("WS-06: guests cannot leave (close) a room; cross-site leave requests are r
   const crossSite = await request.post(path, { headers: { origin: "https://evil.example" }, data: {} });
   expect(crossSite.status()).toBe(403);
 });
+
+test("WS-07A.3: guests get no Profile Settings and cannot read the profile; cross-site profile writes are rejected", async ({ page, request }) => {
+  await page.goto("/online/profile");
+  // Sign-in prompt (returning here afterwards) with Supabase configured; the not-configured notice without it.
+  const signIn = page.getByTestId("profile-sign-in-required");
+  const notConfigured = page.getByText("Online sign-in is not available in this environment.");
+  await expect(signIn.or(notConfigured)).toBeVisible();
+  if (await signIn.isVisible()) {
+    await expect(signIn.getByRole("link", { name: "sign in" })).toHaveAttribute("href", "/online?next=%2Fonline%2Fprofile");
+  }
+  await expect(page.getByTestId("profile-settings")).toHaveCount(0);
+
+  const read = await request.get("/api/online/profile");
+  // 401 NOT_AUTHENTICATED with Supabase configured; 503 NOT_CONFIGURED without it. Never 2xx.
+  expect([401, 503]).toContain(read.status());
+  expect(read.headers()["cache-control"]).toContain("no-store");
+
+  const evil = { origin: "https://evil.example" };
+  const rename = await request.post("/api/online/profile", { headers: evil, data: { displayName: "Hacker" } });
+  const upload = await request.post("/api/online/profile/avatar", { headers: { ...evil, "content-type": "image/png" }, data: Buffer.alloc(8) });
+  const remove = await request.delete("/api/online/profile/avatar", { headers: evil });
+  for (const response of [rename, upload, remove]) expect(response.status()).toBe(403);
+});

@@ -4,6 +4,7 @@ import { getCurrentRpsUserId } from "../server-api";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
 import { identityUnavailableMessage } from "./messages";
 import { LoginScreen } from "./login-screen";
+import { ProfileSummary } from "./profile-summary";
 import { RoomLobby } from "./room-lobby";
 
 function SignOutForm({ className }: { className?: string }) {
@@ -18,7 +19,8 @@ function SignOutForm({ className }: { className?: string }) {
 
 /**
  * Online entry (approved Multiplayer Entry UX): signed out → Login Screen; signed in → the Online Lobby directly
- * (no dashboard or profile step). The session is validated with the Auth server (getUser), never trusted from client
+ * (no dashboard or profile step). WS-07A.3: the Lobby shows the player's avatar and Display Name with EDIT PROFILE,
+ * which opens Profile Settings. The session is validated with the Auth server (getUser), never trusted from client
  * storage alone. No email address, provider profile data or RPS User ID is displayed: the RPS User ID is internal
  * application data. It is still resolved here so a session without a valid RPS identity never reaches the Lobby.
  */
@@ -52,7 +54,7 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
     <div data-testid="online-signed-in">
       {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
       <LandingBackground />
-      <RoomLobby footer={<SignOutForm className="online-lobby__account" />} />
+      <RoomLobby header={<ProfileSummary />} footer={<SignOutForm className="online-lobby__account" />} />
     </div>
   );
 }

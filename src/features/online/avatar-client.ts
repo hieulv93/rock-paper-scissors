@@ -49,11 +49,55 @@ export const browserAvatarCanvas: AvatarCanvas = {
   },
 };
 
+/** The cheap checks on a selected file (type and size), before it is decoded. Null when the file may be used. */
+export function checkAvatarFile(file: Blob): AvatarClientErrorCode | null {
+  if (!ACCEPTED_TYPES.includes(file.type)) return "AVATAR_UNSUPPORTED_TYPE";
+  if (file.size === 0) return "AVATAR_INVALID_IMAGE";
+  if (file.size > AVATAR_CLIENT_MAX_BYTES) return "AVATAR_TOO_LARGE";
+  return null;
+}
+
+/**
+ * WS-07A.3 crop adjustment chosen in the Profile Settings preview. `zoom` ≥ 1 shrinks the square (1 = the largest
+ * square that fits); `x` and `y` move it inside the image from -1 (left/top edge) through 0 (centre) to 1 (right/bottom
+ * edge). Omitted, the crop is the centred largest square (the WS-07A.2 behaviour).
+ */
+export type AvatarCropAdjust = { zoom: number; x: number; y: number };
+export const AVATAR_CROP_CENTRED: AvatarCropAdjust = { zoom: 1, x: 0, y: 0 };
+const AVATAR_CROP_ZOOM_LIMIT = 3;
+
+/** The largest zoom for an image: at most 3×, and never so far that the square drops below the 128 px minimum. */
+export function avatarMaxZoom(width: number, height: number): number {
+  const side = Math.min(width, height);
+  if (!Number.isFinite(side) || side <= AVATAR_CLIENT_MIN_SIDE) return 1;
+  return Math.min(AVATAR_CROP_ZOOM_LIMIT, side / AVATAR_CLIENT_MIN_SIDE);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : 0;
+}
+
+/** The square source region for an image and crop adjustment. Used both for the upload and for the on-screen preview. */
+export function avatarCropRect(
+  width: number,
+  height: number,
+  adjust: AvatarCropAdjust = AVATAR_CROP_CENTRED,
+): { x: number; y: number; side: number } {
+  const zoom = Math.max(1, clamp(adjust.zoom, 1, avatarMaxZoom(width, height)));
+  const side = Math.floor(Math.min(width, height) / zoom);
+  const x = Math.floor(((width - side) * (1 + clamp(adjust.x, -1, 1))) / 2);
+  const y = Math.floor(((height - side) * (1 + clamp(adjust.y, -1, 1))) / 2);
+  return { x, y, side };
+}
+
 /** Validates the selected file and produces the 512 × 512 upload. Rejections mirror the server's error codes. */
-export async function prepareAvatarUpload(file: Blob, canvas: AvatarCanvas = browserAvatarCanvas): Promise<PreparedAvatar> {
-  if (!ACCEPTED_TYPES.includes(file.type)) return { ok: false, code: "AVATAR_UNSUPPORTED_TYPE" };
-  if (file.size === 0) return { ok: false, code: "AVATAR_INVALID_IMAGE" };
-  if (file.size > AVATAR_CLIENT_MAX_BYTES) return { ok: false, code: "AVATAR_TOO_LARGE" };
+export async function prepareAvatarUpload(
+  file: Blob,
+  canvas: AvatarCanvas = browserAvatarCanvas,
+  adjust?: AvatarCropAdjust,
+): Promise<PreparedAvatar> {
+  const rejected = checkAvatarFile(file);
+  if (rejected) return { ok: false, code: rejected };
 
   let image: DecodedImage;
   try {
@@ -64,7 +108,7 @@ export async function prepareAvatarUpload(file: Blob, canvas: AvatarCanvas = bro
   try {
     const side = Math.min(image.width, image.height);
     if (!Number.isFinite(side) || side < AVATAR_CLIENT_MIN_SIDE) return { ok: false, code: "AVATAR_INVALID_IMAGE" };
-    const crop = { x: Math.floor((image.width - side) / 2), y: Math.floor((image.height - side) / 2), side };
+    const crop = avatarCropRect(image.width, image.height, adjust);
     const blob = await canvas.render(image, crop, AVATAR_CLIENT_OUTPUT_SIDE);
     if (!blob || blob.size === 0) return { ok: false, code: "AVATAR_INVALID_IMAGE" };
     if (blob.size > AVATAR_CLIENT_MAX_BYTES) return { ok: false, code: "AVATAR_TOO_LARGE" };
@@ -107,6 +151,25 @@ export function uploadAvatar(blob: Blob, fetchImpl: typeof fetch = fetch): Promi
 /** Restores the default avatar. Idempotent. */
 export function removeAvatar(fetchImpl: typeof fetch = fetch): Promise<ProfileResponse> {
   return request(fetchImpl, { method: "DELETE" });
+}
+
+/**
+ * WS-07A.3: saves the Display Name through `POST /api/online/profile` (`{ displayName }` only). The server and the
+ * database validate it again; the response is the caller's whole profile.
+ */
+export async function saveDisplayName(displayName: string, fetchImpl: typeof fetch = fetch): Promise<ProfileResponse> {
+  try {
+    return await readProfileResponse(
+      await fetchImpl("/api/online/profile", {
+        method: "POST",
+        cache: "no-store",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName }),
+      }),
+    );
+  } catch {
+    return { ok: false, code: "NETWORK_ERROR" };
+  }
 }
 
 /** Reads the caller's profile, including a fresh signed avatar URL. */
