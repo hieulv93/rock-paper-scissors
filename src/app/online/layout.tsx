@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
+import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
 import "@/features/online/components/online.css";
 
 export const metadata: Metadata = {
@@ -13,7 +15,11 @@ export default function OnlineLayout({ children }: LayoutProps<"/online">) {
     <div className="online-shell">
       <main className="online-page">
         <header>
-          <h1 className="online-heading">RPS ARENA Online</h1>
+          {/* Official horizontal logo (Brand Standardization – Web); accessible name stays "RPS ARENA Online". */}
+          <h1 className="online-heading">
+            <Image {...brandAssets.horizontal} alt={BRAND_NAME} unoptimized loading="eager" className="online-heading__logo" />{" "}
+            <span className="online-heading__label">Online</span>
+          </h1>
         </header>
         {children}
         <footer className="online-footer">

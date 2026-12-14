@@ -14,7 +14,10 @@ const bangers = localFont({
 
 export const metadata: Metadata = {
   title: "RPS ARENA",
+  applicationName: "RPS ARENA",
   description: "Play Rock, Paper, Scissors against the computer.",
+  // favicon.ico, icon.png and apple-icon.png in this folder are the official brand icons (docs/brand/BRAND_GUIDELINES.md);
+  // Next.js emits their <link> tags automatically.
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

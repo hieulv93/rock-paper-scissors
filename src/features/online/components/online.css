@@ -42,6 +42,22 @@
     0 0 12px rgb(7 29 80 / 0.45);
 }
 
+/* Brand Standardization – Web: official horizontal logo above the "Online" label. Width-bound, natural aspect ratio. */
+.online-heading__logo {
+  display: block;
+  width: min(100%, 18rem);
+  height: auto;
+  margin: 0 auto 0.25rem;
+}
+
+.online-heading__label {
+  display: block;
+  font-size: 0.6em;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brand-yellow);
+}
+
 
 .online-card {
   display: flex;
