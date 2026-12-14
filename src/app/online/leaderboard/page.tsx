@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { LeaderboardScreen } from "@/features/online/components/leaderboard-screen";
 
 export const metadata: Metadata = {
-  title: "Leaderboard – RPS ARENA Online (POC)",
+  title: "Leaderboard – RPS ARENA Online",
   robots: { index: false, follow: false },
 };
 
