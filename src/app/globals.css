@@ -3,6 +3,12 @@
 :root {
   --background: #f8fafc;
   --foreground: #0f172a;
+  /* RPS ARENA official brand colours (Logo Assets Sheet v1.0; docs/brand/BRAND_GUIDELINES.md). */
+  --brand-blue: #0d6efd;
+  --brand-red: #ff383b;
+  --brand-yellow: #ffc400;
+  --brand-ink: #0b1e4b;
+  --brand-white: #ffffff;
 }
 
 @theme inline {
