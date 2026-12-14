@@ -13,8 +13,8 @@ import {
   type LeaderboardRecord,
 } from "@/features/online/server-api";
 
-// The application-side RPC wrapper belongs to WP-04 (API integration). Until then these tests pin the contract that
-// wrapper must follow: the record types below, the error codes, and the migration's signature, bounds and fields.
+// These tests pin the contract between the migration and the application: the record types below, the error codes,
+// and the migration's signature, bounds and fields. The WP-04 wrapper and route are tested in online-leaderboard-api.
 
 // Complete fixtures: `satisfies Required<...>` makes the compiler reject a missing or an extra field, so the key lists
 // below always match the TypeScript contract exactly.

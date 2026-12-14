@@ -41,6 +41,37 @@ export async function signAvatarUrl(supabase: ServerSupabase, objectName: string
   }
 }
 
+/**
+ * WS-08: 15-minute signed URLs for many objects in one Storage request (`createSignedUrls`), keyed by object name.
+ * Storage RLS decides per object what the caller may read; an object that is denied, missing or not a valid name is
+ * simply absent from the result, and a failed batch yields an empty map, so callers fall back to the default avatar
+ * instead of failing. Results are matched by returned path, never by position.
+ */
+export async function signAvatarUrls(
+  supabase: ServerSupabase,
+  objectNames: readonly (string | null)[],
+): Promise<Map<string, SignedAvatarUrl>> {
+  const signed = new Map<string, SignedAvatarUrl>();
+  const names = [...new Set(objectNames.filter(isAvatarObjectName))];
+  if (names.length === 0) return signed;
+  // Taken before the request, so the reported expiry is never later than the real one.
+  const issuedAt = Date.now();
+  try {
+    const { data, error } = await supabase.storage.from(AVATAR_BUCKET).createSignedUrls(names, AVATAR_URL_TTL_SECONDS);
+    if (error || !Array.isArray(data)) return signed;
+    const expiresAt = new Date(issuedAt + AVATAR_URL_TTL_SECONDS * 1000).toISOString();
+    for (const item of data) {
+      // Only well-formed items for a requested path: a malformed item (non-string URL or path) is skipped.
+      if (item?.error || typeof item?.signedUrl !== "string" || !item.signedUrl) continue;
+      if (typeof item.path !== "string" || !names.includes(item.path)) continue;
+      signed.set(item.path, { url: item.signedUrl, expiresAt });
+    }
+  } catch {
+    // Whole batch failed: every avatar falls back to the default.
+  }
+  return signed;
+}
+
 /** Stores the normalized avatar under the caller's pending reservation. Never overwrites (upsert: false). */
 export async function uploadAvatarObject(
   supabase: ServerSupabase,
