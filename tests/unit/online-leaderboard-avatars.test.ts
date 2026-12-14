@@ -209,6 +209,23 @@ describe("WS-08 WP-03 batch avatar signing", () => {
     expect(data.entries[0].avatarUrl).toBeNull();
   });
 
+  it("skips malformed items (non-string URL or path) and keeps well-formed ones", async () => {
+    respond = async () =>
+      ({
+        data: [
+          { error: null, path: NAME_A, signedURL: null, signedUrl: { href: "not-a-string" } },
+          { error: null, path: [NAME_B], signedURL: null, signedUrl: url(NAME_B) },
+          null,
+          ok(NAME_C),
+        ],
+        error: null,
+      }) as unknown as BatchResponse;
+    const data = await view([entry(1, "Ann", NAME_A), entry(2, "Bo", NAME_B), entry(3, "Cy", NAME_C)]);
+
+    expect(data.entries.map((e) => e.avatarUrl)).toEqual([null, null, url(NAME_C)]);
+    expect(JSON.stringify(data)).not.toContain("not-a-string");
+  });
+
   it("passes an RPC error through unchanged without calling Storage", async () => {
     const out = await toLeaderboardView(supabase, { ok: false, code: "NOT_AUTHENTICATED" });
 

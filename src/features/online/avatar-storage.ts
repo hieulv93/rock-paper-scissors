@@ -61,7 +61,9 @@ export async function signAvatarUrls(
     if (error || !Array.isArray(data)) return signed;
     const expiresAt = new Date(issuedAt + AVATAR_URL_TTL_SECONDS * 1000).toISOString();
     for (const item of data) {
-      if (item?.error || !item?.signedUrl || !item.path || !names.includes(item.path)) continue;
+      // Only well-formed items for a requested path: a malformed item (non-string URL or path) is skipped.
+      if (item?.error || typeof item?.signedUrl !== "string" || !item.signedUrl) continue;
+      if (typeof item.path !== "string" || !names.includes(item.path)) continue;
       signed.set(item.path, { url: item.signedUrl, expiresAt });
     }
   } catch {
