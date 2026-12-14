@@ -1386,6 +1386,87 @@
   }
 }
 
+/* Mobile Compact Layout (phones, < 560px): Profile Settings fits one screen on common phones with the keyboard closed.
+   Real layout dimensions only (no scaling): the avatar (92px) sits beside its actions, card and section padding and
+   gaps are tighter, and the Online shell uses less top/bottom space while respecting safe-area insets. Supporting text
+   stays at 13px+ and every control keeps a 44px+ touch target. No fixed heights: the page still scrolls naturally when
+   the keyboard opens or on short screens. Tablet (560–1023px) and desktop (>= 1024px) are unchanged. */
+@media (max-width: 559.98px) {
+  .online-shell {
+    padding:
+      max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+  }
+
+  .online-page {
+    gap: 0.875rem;
+  }
+
+  .online-card.profile-settings {
+    gap: 0.75rem;
+    padding: 1rem 0.875rem;
+  }
+
+  .profile-settings > .online-lobby__heading {
+    font-size: 1.5rem;
+  }
+
+  .profile-settings__section {
+    gap: 0.5rem;
+    padding: 0.75rem;
+  }
+
+  .profile-settings__section-heading {
+    font-size: 1.25rem;
+  }
+
+  .profile-settings__avatar-row {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .profile-settings .profile-avatar--large,
+  .profile-settings .profile-crop__frame {
+    width: 5.75rem;
+    height: 5.75rem;
+    font-size: 2.875rem;
+  }
+
+  /* The "not saved yet" caption wraps under the preview instead of widening the column beside the actions. */
+  .profile-crop {
+    gap: 0.375rem;
+    max-width: 7rem;
+  }
+
+  .profile-crop__caption {
+    text-align: center;
+  }
+
+  .profile-settings__avatar-actions {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 0.5rem;
+  }
+
+  .profile-settings__avatar-actions .online-button--small {
+    align-self: stretch;
+  }
+
+  .profile-settings .online-button {
+    padding-inline: 0.625rem;
+    letter-spacing: 0.02em;
+  }
+
+  .profile-settings .online-button:not(.online-button--small) {
+    font-size: 0.9375rem;
+  }
+
+  .profile-settings > .online-lobby__account {
+    padding-top: 0.75rem;
+  }
+}
+
 /* Desktop only: Profile Settings uses a wider page with Avatar and Display Name side by side, so it fits a 1280 x 720
    screen without scrolling. Scoped to the page that contains the Profile Settings card; the other Online screens, tablet
    and mobile keep the single 34rem column. */

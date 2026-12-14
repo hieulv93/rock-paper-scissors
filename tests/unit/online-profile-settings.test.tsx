@@ -710,6 +710,21 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
   });
+
+  it("compacts Profile Settings on phones only, with real dimensions (mobile compact stylesheet contract)", () => {
+    const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8");
+    const start = css.indexOf("@media (max-width: 559.98px)");
+    expect(start).toBeGreaterThan(-1);
+    const mobile = css.slice(start, css.indexOf("\n}\n", start));
+    // Avatar beside its actions at 92px (target 88–96px); the new-photo preview is the same size.
+    expect(mobile).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
+    expect(mobile).toMatch(/\.profile-settings \.profile-avatar--large,\s*\.profile-settings \.profile-crop__frame \{[^}]*width: 5\.75rem;[^}]*height: 5\.75rem;/);
+    // Safe-area aware shell; no scaling, fixed viewport heights or fixed positioning that could clip or hide controls.
+    expect(mobile).toMatch(/env\(safe-area-inset-bottom\)/);
+    expect(mobile).not.toMatch(/transform|zoom|position: fixed|(?<!min-)height: \d+(dvh|vh)/);
+    // Touch targets are not reduced on phones.
+    expect(mobile).not.toMatch(/min-height: (?:[0-3]?\d|4[0-3])px/);
+  });
 });
 
 describe("WS-07A.3 Profile Settings – Activity (preserved route)", () => {
