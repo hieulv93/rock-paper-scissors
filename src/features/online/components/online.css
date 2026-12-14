@@ -1299,6 +1299,13 @@
   color: #166534;
 }
 
+/* A change on screen that is not saved yet: clearly not the green "saved" message. */
+.profile-settings__status--pending {
+  padding-left: 0.5rem;
+  border-left: 4px solid var(--landing-gold-dark);
+  color: var(--lobby-ink);
+}
+
 .profile-settings__status--progress,
 .profile-settings__loading {
   color: var(--lobby-ink);
@@ -1312,6 +1319,26 @@
 
 /* Crop preview: a circle (the shape avatars are shown in) over the square that is uploaded. Drag moves the photo; the
    sliders below do the same by keyboard. */
+/* Preview plus its "not saved yet" caption. */
+.profile-crop {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.profile-crop__caption {
+  padding: 0.125rem 0.625rem;
+  border: 2px solid var(--landing-gold-dark);
+  border-radius: 9999px;
+  background: var(--landing-white);
+  color: var(--lobby-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .profile-crop__frame {
   position: relative;
   flex: none;

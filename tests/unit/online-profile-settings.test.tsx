@@ -411,7 +411,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(screen.queryByTestId("avatar-notice-error")).toBeNull();
 
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     // The upload is cropped from the working copy, never from the original file.
     expect(canvas.decode.mock.calls.map(([blob]) => blob)).not.toContain(undefined);
     expect(canvas.decode.mock.calls[0][0]).toBe(original);
@@ -441,7 +441,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     await preview();
     expect(canvas.convertHeif).toHaveBeenCalledWith(heic);
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
 
@@ -475,7 +475,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(second.type).toBe("image/png"); // PNG keeps transparency in its working copy
 
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     const decoded = canvas.decode.mock.calls.map(([blob]) => blob);
     expect(decoded[decoded.length - 1]).toBe(second);
     expect(decoded).not.toContain(undefined);
@@ -522,7 +522,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
 
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
 });
@@ -540,7 +540,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     fireEvent.change(screen.getByRole("slider", { name: "Left – right" }), { target: { value: "1" } });
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
 
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 500, y: 150, side: 300 }, 512, {
       type: "image/webp",
       quality: 0.82,
@@ -571,7 +571,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     await user().upload(fileInput(), photoFile("image/png", 4096, "new.png"));
     await user().click(await screen.findByRole("button", { name: "Upload photo" }));
 
-    expect(await screen.findByText("Avatar replaced.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2);
   });
 
@@ -589,7 +589,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
 
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
-    expect(await screen.findByText("Avatar replaced.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(count("POST /api/online/profile/avatar")).toBe(2);
     expect(nameInput()).toHaveValue("Keep Me");
   });
@@ -612,7 +612,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Uploading photo…");
 
     await act(async () => gate.resolve(ok(withPhoto())));
-    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(screen.queryByRole("progressbar")).toBeNull();
     expect(count("POST /api/online/profile/avatar")).toBe(1);
   });

@@ -41,7 +41,8 @@ import type { ProfileView } from "../server-api";
 import { profileErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
 
-type Notice = { kind: "success" | "error" | "progress"; text: string } | null;
+/** "pending" = a change on screen that is not saved yet; "success" is only shown once the server has saved it. */
+type Notice = { kind: "success" | "error" | "progress" | "pending"; text: string } | null;
 /** The chosen photo as its upright, downscaled working copy (the original file is not kept); see loadAvatarSource. */
 type Selected = { source: Blob; url: string; width: number; height: number };
 /** The one server request in flight. Only one runs at a time, so a late response can never overwrite a newer one. */
@@ -186,6 +187,12 @@ export function ProfileSettings({
   const normalized = normalizeDisplayName(draftValue);
   const length = countCodePoints(normalized ?? draftValue);
   const nameChanged = profile !== null && (validation.ok ? validation.value : draftValue) !== profile.displayName;
+  // A valid, edited name that has not been saved yet is marked as such until Save Display Name succeeds.
+  const shownNameNotice: Notice =
+    nameNotice ??
+    (nameChanged && validation.ok
+      ? { kind: "pending", text: "Not saved yet. Choose Save Display Name to keep this name." }
+      : null);
 
   async function submitName(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -243,26 +250,28 @@ export function ProfileSettings({
     const { blob, width, height } = source;
     setSelected({ source: blob, url: URL.createObjectURL(blob), width, height });
     setAdjust(AVATAR_CROP_CENTRED);
+    // Not saved yet: the current avatar stays until Upload photo succeeds.
     setAvatarNotice({
-      kind: "success",
+      kind: "pending",
       text: "Photo ready. Adjust the square crop if you like, then choose Upload photo.",
     });
   }
 
   async function upload() {
     if (!selected || !begin("upload")) return;
-    setAvatarNotice({ kind: "progress", text: "Uploading photo…" });
+    setAvatarNotice({ kind: "progress", text: "Uploading photo… Your current avatar stays until it is saved." });
     const prepared = await prepareAvatarUpload(selected.source, avatarCanvas, adjust);
     if (!prepared.ok) {
       setAvatarNotice({ kind: "error", text: profileErrorMessage(prepared.code) });
       end();
       return;
     }
-    const hadPhoto = Boolean(profile?.avatarUrl);
-    // Only the processed square crop is sent, never the original photo.
+    // Only the processed square crop is sent, never the original photo. The server stores it and commits it to the
+    // profile (rps_commit_avatar_upload) before responding, and the response is the committed profile: success is
+    // reported only then, and the avatar shown is the saved one from that profile.
     const result = await uploadAvatar(avatarUploadFile(prepared.blob), fetchImpl);
-    // On failure the selection is kept, so Upload photo can simply be tried again.
-    if (finishAvatar(result, hadPhoto ? "Avatar replaced." : "Avatar uploaded.")) clearSelection();
+    // On failure the selection is kept, so Upload photo can simply be tried again; the saved avatar is not touched.
+    if (finishAvatar(result, "Profile photo updated successfully!")) clearSelection();
     end();
   }
 
@@ -371,30 +380,37 @@ export function ProfileSettings({
         </h3>
         <div className="profile-settings__avatar-row">
           {selected && crop ? (
-            <div
-              className="profile-crop__frame"
-              role="img"
-              aria-label="Preview of your new avatar"
-              data-testid="avatar-crop-preview"
-              onPointerDown={startDrag}
-              onPointerMove={drag}
-              onPointerUp={endDrag}
-              onPointerCancel={endDrag}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={selected.url}
-                alt=""
-                draggable={false}
-                className="profile-crop__image"
-                style={{
-                  width: `${(selected.width / crop.side) * 100}%`,
-                  height: `${(selected.height / crop.side) * 100}%`,
-                  left: `${(-crop.x / crop.side) * 100}%`,
-                  top: `${(-crop.y / crop.side) * 100}%`,
-                }}
-              />
-            </div>
+            // The caption marks the preview as unsaved, so after a failed upload it is never mistaken for the saved
+            // avatar (which is unchanged until Upload photo succeeds).
+            <figure className="profile-crop">
+              <div
+                className="profile-crop__frame"
+                role="img"
+                aria-label="Preview of your new avatar"
+                data-testid="avatar-crop-preview"
+                onPointerDown={startDrag}
+                onPointerMove={drag}
+                onPointerUp={endDrag}
+                onPointerCancel={endDrag}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={selected.url}
+                  alt=""
+                  draggable={false}
+                  className="profile-crop__image"
+                  style={{
+                    width: `${(selected.width / crop.side) * 100}%`,
+                    height: `${(selected.height / crop.side) * 100}%`,
+                    left: `${(-crop.x / crop.side) * 100}%`,
+                    top: `${(-crop.y / crop.side) * 100}%`,
+                  }}
+                />
+              </div>
+              <figcaption className="profile-crop__caption" data-testid="avatar-unsaved-label">
+                New photo · not saved yet
+              </figcaption>
+            </figure>
           ) : (
             <ProfileAvatar
               displayName={profile.displayName}
@@ -588,7 +604,7 @@ export function ProfileSettings({
         <button type="submit" className="online-button" disabled={working || !nameChanged} data-testid="display-name-save">
           {busy === "name" ? "Saving…" : "Save Display Name"}
         </button>
-        <NoticeLine notice={nameNotice} testId="name-notice" hideErrorWhen={nameInvalid} />
+        <NoticeLine notice={shownNameNotice} testId="name-notice" hideErrorWhen={nameInvalid} />
       </form>
 
       <BackToLobby />
