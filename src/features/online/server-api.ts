@@ -358,3 +358,42 @@ export async function removeMyAvatar(supabase: ServerSupabase): Promise<OnlineRe
   await cleanupMyAvatarObjects(supabase);
   return toProfileView(supabase, removed);
 }
+
+/** WS-08 page-size bounds, mirrored by rps_get_online_leaderboard (which rejects anything else itself). */
+export const LEADERBOARD_DEFAULT_PAGE_SIZE = 25;
+export const LEADERBOARD_MAX_PAGE_SIZE = 50;
+
+/**
+ * One ranked player as returned by rps_get_online_leaderboard (server-only shape). `avatarObjectName` is the opaque
+ * v1/<uuid> name of the player's current avatar, used only for server-side signing: never return it to clients.
+ * `winRate` is display-only (one decimal place), null when wins + losses = 0.
+ */
+export type LeaderboardEntryRecord = {
+  rank: number;
+  displayName: string;
+  avatarObjectName: string | null;
+  wins: number;
+  draws: number;
+  losses: number;
+  eligibleMatches: number;
+  winRate: number | null;
+};
+
+/** The caller's own statistics, independent of the requested page; rank is null below 10 eligible matches. */
+export type LeaderboardPlayerRecord = {
+  rank: number | null;
+  wins: number;
+  draws: number;
+  losses: number;
+  eligibleMatches: number;
+  winRate: number | null;
+};
+
+export type LeaderboardRecord = {
+  page: number;
+  pageSize: number;
+  totalRankedPlayers: number;
+  totalPages: number;
+  entries: LeaderboardEntryRecord[];
+  currentPlayer: LeaderboardPlayerRecord;
+};

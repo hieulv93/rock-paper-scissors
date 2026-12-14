@@ -74,7 +74,9 @@ begin
   select string_agg(policyname || ' (' || cmd || ')', ', ' order by policyname), count(*) into v_text, v_count
   from pg_policies
   where schemaname = 'storage' and tablename = 'objects'
-    and policyname not in ('rps_avatars_insert_own_reservation', 'rps_avatars_select_own', 'rps_avatars_delete_own_retired')
+    -- rps_avatars_select_current_shared: WS-08 WP-01 (20261216000000), verified by shared_avatar_read_verification.sql.
+    and policyname not in ('rps_avatars_insert_own_reservation', 'rps_avatars_select_own', 'rps_avatars_delete_own_retired',
+                           'rps_avatars_select_current_shared')
     and (coalesce(qual, '') || ' ' || coalesce(with_check, '') like '%rps-avatars%'
       or coalesce(qual, '') || ' ' || coalesce(with_check, '') not like '%bucket_id%');
   if v_count <> 0 then

@@ -44,6 +44,9 @@ export const ONLINE_ERRORS = {
   AVATAR_UPLOAD_EXPIRED: 409,
   AVATAR_UPLOAD_SUPERSEDED: 409,
   AVATAR_UPLOAD_NOT_FOUND: 409,
+  // WS-08 Leaderboard: page < 1, or page size outside 1-50 (raised by rps_get_online_leaderboard as well).
+  INVALID_LEADERBOARD_PAGE: 400,
+  INVALID_LEADERBOARD_PAGE_SIZE: 400,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;
