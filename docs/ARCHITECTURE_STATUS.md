@@ -50,6 +50,17 @@
 - Facebook Sharing is user-initiated and separate from Login; public fields/privacy boundary must be settled before implementation.
 - Quick Match is deferred. Monetization is later-stage and no monetization scope is approved.
 
+## Forward compatibility: analytics and cross-platform data
+
+Constraints for current and upcoming Online designs, so that possible future cross-platform reporting and native mobile clients are not blocked. They are design constraints only, not roadmap items: reporting, an admin dashboard and mobile clients are not scheduled and need a separate PO decision. **No analytics pipeline, event store or admin dashboard is authorized.** No event tracking exists in the current implementation.
+
+1. **Event tracking:** designs must allow important events to be recorded later, such as account creation (first sign-in), sign-in, match started and match completed.
+2. **Platform identification:** each such event can identify its source platform (Web today; iOS and Android if native clients are approved).
+3. **Traffic attribution:** acquisition source (for example Direct, Search, Facebook, Referral) is preserved where available.
+4. **Consistent identity:** after authentication, the stable RPS User ID (PD-12) is the key for cross-platform aggregation, never an email address or provider subject.
+5. **Operational metrics:** active users, visits, open Private Rooms and in-progress matches are distinct measures.
+6. **Analytics separation:** operational game data (identity, rooms, matches, rounds) stays conceptually separate from analytics and reporting data. Reporting must not read hidden moves or other protected state, and analytics must not become a source of truth for gameplay. Gameplay-derived statistics such as the WS-08 Leaderboard are computed from the authoritative match records, not from analytics data.
+
 ## Next technical priorities
 
 1. Confirm local main sync and inspect the current Vercel deployment state.
