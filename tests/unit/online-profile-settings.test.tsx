@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { Activity } from "react";
 import type { AvatarCanvas, AvatarEncoding, DecodedImage } from "@/features/online/avatar-client";
 import type { ProfileView } from "@/features/online/server-api";
 
@@ -741,6 +742,33 @@ describe("WS-07A.3 Profile Settings – Activity (preserved route)", () => {
     rerender(<ProfileSettings fetchImpl={server.fetchImpl} avatarCanvas={fakeCanvas()} />);
     expect(await screen.findByDisplayValue("Changed Elsewhere")).toBeVisible();
     expect(server.count("GET /api/online/profile")).toBe(2);
+  });
+
+  it("disables its wide-page style while hidden, so a preserved Profile route never widens the Lobby", async () => {
+    const server = api({ "GET /api/online/profile": [() => ok(profile()), () => ok(profile())] });
+    const view = (mode: "visible" | "hidden") => (
+      <Activity mode={mode}>
+        <ProfileSettings fetchImpl={server.fetchImpl} avatarCanvas={fakeCanvas()} />
+      </Activity>
+    );
+    const { rerender } = render(view("visible"));
+    await screen.findByLabelText("Display Name");
+    const style = () => screen.getByTestId("profile-wide-page-style") as HTMLStyleElement;
+    expect(style().textContent).toContain(".online-page:has(> .profile-settings)");
+    expect(style().media).toBe("");
+
+    // Hidden by Activity: the card stays in the DOM (it still matches the :has() selector), so the rule must be off.
+    rerender(view("hidden"));
+    await waitFor(() => expect(style().media).toBe("not all"));
+    expect(screen.getByTestId("profile-settings")).toBeInTheDocument();
+
+    rerender(view("visible"));
+    await waitFor(() => expect(style().media).toBe(""));
+  });
+
+  it("keeps the wide-page rule out of the shared Online stylesheet", () => {
+    const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8");
+    expect(css).not.toMatch(/\.online-page:has\(/);
   });
 });
 
