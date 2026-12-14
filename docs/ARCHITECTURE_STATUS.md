@@ -48,6 +48,16 @@ A bounded non-production POC is APPROVED WITH CONDITIONS for game-first technica
 ## Deferred product decisions
 PD-03 (room expiry), PD-04 (disconnect/reconnect outcome), PD-14 (public share fields) and AD-15 (technical identity-linking design) remain open for their respective implementation gates.
 
+## Forward compatibility: analytics and cross-platform data
+Future requirements for Phase 4 (Admin Dashboard & Cross-platform Analytics) and Phase 5 (Mobile Expansion) in the [Development roadmap](PROJECT_OVERVIEW.md#development-roadmap). Record them now so Phase 2 – 3 designs do not block them. **Do not build an analytics pipeline, event store or Admin Dashboard yet.**
+
+1. **Event tracking:** important events can be recorded, such as registration, login, match started and match completed.
+2. **Platform identification:** each event identifies its source platform (Web, iOS, Android).
+3. **Traffic attribution:** acquisition source (for example Direct, Search, Facebook, Referral) is preserved where available.
+4. **Consistent identity:** after authentication, the stable RPS User ID is the key for cross-platform aggregation, never an email address or provider ID.
+5. **Operational metrics:** active users, visits, open rooms and live matches are distinct measures.
+6. **Analytics separation:** operational game data (identity, rooms, matches) stays conceptually separate from analytics and reporting data. Reporting must not read hidden moves or other protected state, and analytics must not become a source of truth for gameplay.
+
 ## Delivery principle
 The immediate objective is a playable, reliable Online 1-vs-1 Private Room game. Monetization, production operating cost optimization, traffic/latency thresholds, leaderboard scale optimization and public sharing polish are deferred. Security, identity integrity, server authority, move privacy and match-result correctness are not deferred.
 

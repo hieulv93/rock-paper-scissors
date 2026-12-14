@@ -27,6 +27,17 @@ Build a working Online 1-vs-1 game loop while preserving Computer Mode:
 
 Monetization, purchases, subscriptions, advertising, production cost optimization, load/latency targets, leaderboard scaling and public sharing polish are deferred. Security, identity integrity, authorization, hidden-move privacy, server authority and match correctness are not deferred.
 
+## Development roadmap
+This is the single project roadmap. Phases run in order; a later phase starts only when the earlier one is stable. A phase listed here is direction, not implementation authorization: each implementation step still needs its own approval (see [AI Working Rules](AI_WORKING_RULES.md)).
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 1 – Computer Mode** | Complete and stabilize the single-player experience against the computer: Single Round, Best of 3, Best of 5, Endless, adaptive AI, Game Options, Quick Play, Session Statistics, desktop and mobile. | Computer Mode v1.0 accepted and merged to `main`. |
+| **Phase 2 – Online Multiplayer** | Authentication (Google, then Facebook per PD-11), stable RPS User ID mapping and PD-12 identity integrity, Private Room, online gameplay (Online Best of 3), match integrity, and the agreed multiplayer experience: PLAY ONLINE on Landing → Login Screen → Online Lobby (CREATE / JOIN PRIVATE ROOM), with an invitation link that returns an unauthenticated player to the intended room after login. | In progress as a bounded non-production POC (WS-01 / WS-02 built locally; live acceptance pending). Invitation links are not built yet: they need an approved invitation-token design (deferred in the API / State Contract). |
+| **Phase 3 – Platform Stabilization** | Validate reliability, performance, security and user experience across the supported platforms before expanding. | Not started. |
+| **Phase 4 – Admin Dashboard & Cross-platform Analytics** | Future scope, not part of the current implementation. Expected capabilities: registered users and new registrations; active and currently playing users; open rooms and live matches; match statistics and game-mode breakdown; traffic and visits over time; acquisition sources (Direct, Search, Facebook, Referral); platform breakdown (Web, iOS, Android); geographic and usage analytics where appropriate. | Future. Forward-compatibility requirements are recorded in [Architecture Status](ARCHITECTURE_STATUS.md#forward-compatibility-analytics-and-cross-platform-data). |
+| **Phase 5 – Mobile Expansion** | Mobile applications. Mobile activity joins the same analytics model as Web (same events, platform-identified), not an isolated reporting system. | Future. |
+
 ## Product boundaries
 Quick Match, public random matchmaking, tournaments, betting, virtual currency, purchases/subscriptions, chat, voice, friends/social graph, spectators, teams, >2 players, Online Best of 5/Endless and Online AI opponents are excluded from the first Online release.
 
