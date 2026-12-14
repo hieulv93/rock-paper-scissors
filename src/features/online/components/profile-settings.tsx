@@ -14,14 +14,14 @@ import {
 } from "react";
 import {
   AVATAR_ACCEPT,
-  AVATAR_CLIENT_MIN_SIDE,
   AVATAR_CROP_CENTRED,
   avatarCropRect,
   avatarMaxZoom,
   avatarRefreshDelay,
+  avatarUploadFile,
   browserAvatarCanvas,
-  checkAvatarFile,
   fetchProfile,
+  loadAvatarSource,
   prepareAvatarUpload,
   removeAvatar,
   saveDisplayName,
@@ -42,7 +42,8 @@ import { profileErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
 
 type Notice = { kind: "success" | "error" | "progress"; text: string } | null;
-type Selected = { file: File; url: string; width: number; height: number };
+/** The chosen photo as its upright, downscaled working copy (the original file is not kept); see loadAvatarSource. */
+type Selected = { source: Blob; url: string; width: number; height: number };
 /** The one server request in flight. Only one runs at a time, so a late response can never overwrite a newer one. */
 type Busy = "name" | "upload" | "remove" | null;
 
@@ -228,29 +229,19 @@ export function ProfileSettings({
     event.target.value = "";
     if (!file) return;
 
-    const rejected = checkAvatarFile(file);
-    if (rejected) {
-      setAvatarNotice({ kind: "error", text: profileErrorMessage(rejected) });
-      return;
-    }
-
+    // Detect, decode upright (HEIC converted where needed) and downscale once; the preview and the upload both use
+    // this working copy, so what is shown is exactly what is cropped.
     setDecoding(true);
     setAvatarNotice({ kind: "progress", text: "Opening photo…" });
-    let size: { width: number; height: number } | null = null;
-    try {
-      const image = await avatarCanvas.decode(file);
-      size = { width: image.width, height: image.height };
-      image.close?.();
-    } catch {
-      size = null;
-    }
+    const source = await loadAvatarSource(file, avatarCanvas);
     setDecoding(false);
-    if (!size || !(Math.min(size.width, size.height) >= AVATAR_CLIENT_MIN_SIDE)) {
-      setAvatarNotice({ kind: "error", text: profileErrorMessage("AVATAR_INVALID_IMAGE") });
+    if (!source.ok) {
+      setAvatarNotice({ kind: "error", text: profileErrorMessage(source.code) });
       return;
     }
 
-    setSelected({ file, url: URL.createObjectURL(file), ...size });
+    const { blob, width, height } = source;
+    setSelected({ source: blob, url: URL.createObjectURL(blob), width, height });
     setAdjust(AVATAR_CROP_CENTRED);
     setAvatarNotice({
       kind: "success",
@@ -261,14 +252,15 @@ export function ProfileSettings({
   async function upload() {
     if (!selected || !begin("upload")) return;
     setAvatarNotice({ kind: "progress", text: "Uploading photo…" });
-    const prepared = await prepareAvatarUpload(selected.file, avatarCanvas, adjust);
+    const prepared = await prepareAvatarUpload(selected.source, avatarCanvas, adjust);
     if (!prepared.ok) {
       setAvatarNotice({ kind: "error", text: profileErrorMessage(prepared.code) });
       end();
       return;
     }
     const hadPhoto = Boolean(profile?.avatarUrl);
-    const result = await uploadAvatar(prepared.blob, fetchImpl);
+    // Only the processed square crop is sent, never the original photo.
+    const result = await uploadAvatar(avatarUploadFile(prepared.blob), fetchImpl);
     // On failure the selection is kept, so Upload photo can simply be tried again.
     if (finishAvatar(result, hadPhoto ? "Avatar replaced." : "Avatar uploaded.")) clearSelection();
     end();
@@ -492,7 +484,7 @@ export function ProfileSettings({
         </div>
 
         <p id={`${ids}-avatar-hint`} className="profile-settings__hint">
-          JPEG, PNG or WebP, up to 2 MB. Your photo is cropped to a square.
+          JPEG, PNG, WebP or HEIC. Large photos are resized automatically and cropped to a square.
         </p>
 
         {selected && crop ? (

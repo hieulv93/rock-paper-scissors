@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { AvatarCanvas, DecodedImage } from "@/features/online/avatar-client";
+import type { AvatarCanvas, AvatarEncoding, DecodedImage } from "@/features/online/avatar-client";
 import type { ProfileView } from "@/features/online/server-api";
 
 /**
@@ -75,18 +75,37 @@ function deferred<T>() {
   return { promise, resolve };
 }
 
+/** Fake browser canvas: every decode reports `image` (the upright size); the working copy and the upload are tagged. */
 function fakeCanvas(image: Partial<DecodedImage> | Error = { width: 800, height: 600 }) {
   return {
-    decode: vi.fn(async () => {
+    decode: vi.fn<AvatarCanvas["decode"]>(async () => {
       if (image instanceof Error) throw image;
       return { width: 800, height: 600, close: vi.fn(), ...image };
     }),
-    render: vi.fn(async () => new Blob([new Uint8Array(64)], { type: "image/webp" })),
+    resize: vi.fn<AvatarCanvas["resize"]>(async (...args: [DecodedImage, number, number, AvatarEncoding]) => {
+      return new Blob([new Uint8Array(32)], { type: args[3].type });
+    }),
+    render: vi.fn<AvatarCanvas["render"]>(async () => new Blob([new Uint8Array(64)], { type: "image/webp" })),
+    convertHeif: vi.fn<AvatarCanvas["convertHeif"]>(async () => new Blob([new Uint8Array(16)], { type: "image/jpeg" })),
   } satisfies AvatarCanvas;
 }
 
+const ascii = (text: string) => Array.from(text, (c) => c.charCodeAt(0));
+
+/** Leading bytes per type: the format is detected from content, as in a real photo. */
+const SIGNATURES: Record<string, number[]> = {
+  "image/jpeg": [0xff, 0xd8, 0xff, 0xe1],
+  "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  "image/webp": [...ascii("RIFF"), 0, 0, 0, 0, ...ascii("WEBP")],
+  // ISO-BMFF ftyp box (24 bytes): major brand heic, minor version 0, compatible brands mif1 + heic (iPhone).
+  "image/heic": [0, 0, 0, 24, ...ascii("ftypheic"), 0, 0, 0, 0, ...ascii("mif1heic")],
+  "image/gif": ascii("GIF89a"),
+};
+
 function photoFile(type = "image/jpeg", size = 2048, name = "me.jpg") {
-  return new File([new Uint8Array(size)], name, { type });
+  const bytes = new Uint8Array(size);
+  bytes.set((SIGNATURES[type] ?? []).slice(0, size));
+  return new File([bytes], name, { type });
 }
 
 const user = () => userEvent.setup({ applyAccept: false });
@@ -344,8 +363,8 @@ describe("WS-07A.3 Profile Settings – avatar selection and crop", () => {
   });
 
   it.each([
-    ["an unsupported type", photoFile("image/gif", 100, "a.gif"), "Choose a JPEG, PNG or WebP image."],
-    ["a file over 2 MB", photoFile("image/png", 2 * 1024 * 1024 + 1, "big.png"), "larger than 2 MB"],
+    ["an unsupported type", photoFile("image/gif", 100, "a.gif"), "Choose a JPEG, PNG, WebP or HEIC photo."],
+    ["a file over 40 MB", photoFile("image/jpeg", 40 * 1024 * 1024 + 1, "huge.jpg"), "too large to open (over 40 MB)"],
   ])("rejects %s before opening it", async (_label, file, message) => {
     const { canvas } = await renderSettings({ "GET /api/online/profile": [() => ok(profile())] });
     await user().upload(fileInput(), file);
@@ -367,6 +386,147 @@ describe("WS-07A.3 Profile Settings – avatar selection and crop", () => {
   });
 });
 
+describe("WS-07A Profile Settings – client-side image processing", () => {
+  const preview = () => screen.findByRole("img", { name: "Preview of your new avatar" });
+  const posts = (calls: { key: string }[]) => calls.filter((call) => call.key === "POST /api/online/profile/avatar");
+
+  it("opens a 5 MB, 12 MP camera photo: previews the downscaled working copy and uploads only the processed crop", async () => {
+    const canvas = fakeCanvas({ width: 4032, height: 3024 });
+    // The working copy decodes at its own (downscaled) size.
+    canvas.decode.mockImplementation(async (blob: Blob) =>
+      blob.size === 32 ? { width: 2048, height: 1536, close: vi.fn() } : { width: 4032, height: 3024, close: vi.fn() },
+    );
+    const { calls } = await renderSettings(
+      { "GET /api/online/profile": [() => ok(profile())], "POST /api/online/profile/avatar": [() => ok(withPhoto())] },
+      canvas,
+    );
+    const original = photoFile("image/jpeg", 5 * 1024 * 1024, "IMG_0001.JPG");
+    await user().upload(fileInput(), original);
+
+    const image = (await preview()).querySelector("img")!;
+    expect(canvas.resize).toHaveBeenCalledWith(expect.anything(), 2048, 1536, { type: "image/jpeg", quality: 0.92 });
+    // The preview geometry is computed on the working copy: centred 1536 square at x = 256.
+    expect(image.style.width).toBe(`${(2048 / 1536) * 100}%`);
+    expect(image.style.left).toBe(`${(-256 / 1536) * 100}%`);
+    expect(screen.queryByTestId("avatar-notice-error")).toBeNull();
+
+    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    // The upload is cropped from the working copy, never from the original file.
+    expect(canvas.decode.mock.calls.map(([blob]) => blob)).not.toContain(undefined);
+    expect(canvas.decode.mock.calls[0][0]).toBe(original);
+    expect(canvas.decode.mock.calls[1][0]).not.toBe(original);
+    expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 256, y: 0, side: 1536 }, 512, {
+      type: "image/webp",
+      quality: 0.82,
+    });
+    const [upload] = posts(calls);
+    expect((upload as { init?: RequestInit }).init!.body).not.toBe(original);
+    expect(((upload as { init?: RequestInit }).init!.body as Blob).size).toBe(64);
+  });
+
+  it("converts a HEIC photo the browser cannot decode, then previews and uploads it", async () => {
+    const canvas = fakeCanvas({ width: 3024, height: 4032 });
+    const heic = photoFile("image/heic", 3 * 1024 * 1024, "IMG_0002.HEIC");
+    canvas.decode.mockImplementation(async (blob: Blob) => {
+      if (blob === heic) throw new Error("HEIC not supported");
+      return { width: 3024, height: 4032, close: vi.fn() };
+    });
+    const { calls } = await renderSettings(
+      { "GET /api/online/profile": [() => ok(profile())], "POST /api/online/profile/avatar": [() => ok(withPhoto())] },
+      canvas,
+    );
+    await user().upload(fileInput(), heic);
+
+    await preview();
+    expect(canvas.convertHeif).toHaveBeenCalledWith(heic);
+    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(posts(calls)).toHaveLength(1);
+  });
+
+  it("shows a clear error when HEIC conversion fails and never uploads the original", async () => {
+    const canvas = fakeCanvas();
+    canvas.decode.mockRejectedValue(new Error("HEIC not supported"));
+    canvas.convertHeif.mockRejectedValue(new Error("libheif failed"));
+    const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] }, canvas);
+    await user().upload(fileInput(), photoFile("image/heic", 4096, "IMG_0003.HEIC"));
+
+    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("This HEIC photo could not be converted");
+    expect(screen.queryByRole("img", { name: "Preview of your new avatar" })).toBeNull();
+    expect(screen.getByRole("img", { name: "Your current avatar" })).toBeVisible();
+    expect(posts(calls)).toHaveLength(0);
+  });
+
+  it("choosing another photo replaces the previous selection and releases its preview", async () => {
+    const canvas = fakeCanvas();
+    const { calls } = await renderSettings(
+      { "GET /api/online/profile": [() => ok(profile())], "POST /api/online/profile/avatar": [() => ok(withPhoto())] },
+      canvas,
+    );
+    await user().upload(fileInput(), photoFile());
+    expect((await preview()).querySelector("img")).toHaveAttribute("src", "blob:preview-1");
+    const first = await canvas.resize.mock.results[0].value;
+
+    await user().upload(fileInput(), photoFile("image/png", 4096, "second.png"));
+    await waitFor(() => expect(screen.getByRole("img", { name: "Preview of your new avatar" }).querySelector("img")).toHaveAttribute("src", "blob:preview-2"));
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
+    const second = await canvas.resize.mock.results[1].value;
+    expect(second.type).toBe("image/png"); // PNG keeps transparency in its working copy
+
+    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    const decoded = canvas.decode.mock.calls.map(([blob]) => blob);
+    expect(decoded[decoded.length - 1]).toBe(second);
+    expect(decoded).not.toContain(undefined);
+    expect(decoded.filter((blob) => blob === first)).toHaveLength(0);
+    expect(posts(calls)).toHaveLength(1);
+  });
+
+  it("Cancel keeps the existing avatar and sends nothing", async () => {
+    const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] });
+    await user().upload(fileInput(), photoFile());
+    await preview();
+    await user().click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
+    expect(posts(calls)).toHaveLength(0);
+  });
+
+  it("a processed output still over 2 MB is reported clearly, and nothing is uploaded", async () => {
+    const canvas = fakeCanvas();
+    canvas.render.mockImplementation(async () => new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: "image/webp" }));
+    const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] }, canvas);
+    await user().upload(fileInput(), photoFile());
+    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+
+    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("still larger than 2 MB after resizing");
+    expect(canvas.render).toHaveBeenCalledTimes(12); // every quality and size step was tried first
+    // Nothing reached the server, so the saved avatar is unchanged; the selection stays for another choice.
+    expect(posts(calls)).toHaveLength(0);
+    expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
+  });
+
+  it("a crop/encoding failure is reported, keeps the selection for a retry and uploads nothing", async () => {
+    const canvas = fakeCanvas();
+    canvas.render.mockRejectedValueOnce(new Error("canvas lost"));
+    const { calls } = await renderSettings(
+      { "GET /api/online/profile": [() => ok(profile())], "POST /api/online/profile/avatar": [() => ok(withPhoto())] },
+      canvas,
+    );
+    await user().upload(fileInput(), photoFile());
+    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+
+    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("could not be prepared for upload");
+    expect(posts(calls)).toHaveLength(0);
+    expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
+
+    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
+    expect(posts(calls)).toHaveLength(1);
+  });
+});
+
 describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () => {
   it("uploads the cropped photo via the WS-07A.2 helper and shows it, keeping an unsaved Display Name", async () => {
     const { calls, canvas } = await renderSettings({
@@ -381,10 +541,20 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
 
     expect(await screen.findByText("Avatar uploaded.")).toBeVisible();
-    expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 500, y: 150, side: 300 }, 512);
+    expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 500, y: 150, side: 300 }, 512, {
+      type: "image/webp",
+      quality: 0.82,
+    });
     const upload = calls.find((call) => call.key === "POST /api/online/profile/avatar")!;
     expect(upload.init!.headers).toEqual({ "Content-Type": "image/webp" });
-    expect(upload.init!.body).toBeInstanceOf(Blob);
+    // Exactly the processed crop is sent (named after its type), never the chosen original or the working copy.
+    const rendered = await canvas.render.mock.results[0].value;
+    const body = upload.init!.body as File;
+    expect(body).toBeInstanceOf(File);
+    expect(body.name).toBe("avatar.webp");
+    expect(body.size).toBe(rendered.size);
+    expect(await body.arrayBuffer()).toEqual(await rendered.arrayBuffer());
+    expect(body.size).not.toBe(2048);
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
     expect(screen.queryByRole("img", { name: "Preview of your new avatar" })).toBeNull();
     // The avatar response never overwrites the Display Name being edited.
@@ -524,10 +694,10 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Display Name" })).toBeVisible();
     expect(nameInput()).toHaveAccessibleDescription(/3–20 characters/);
     expect(nameInput()).toHaveAttribute("autocomplete", "nickname");
-    expect(screen.getByRole("button", { name: "Replace photo" })).toHaveAccessibleDescription(/JPEG, PNG or WebP, up to 2 MB/);
+    expect(screen.getByRole("button", { name: "Replace photo" })).toHaveAccessibleDescription(/JPEG, PNG, WebP or HEIC. Large photos are resized automatically/);
     // The native file input is not a separate tab stop; the labelled button opens it.
     expect(fileInput()).toHaveAttribute("tabindex", "-1");
-    expect(fileInput()).toHaveAttribute("accept", "image/jpeg,image/png,image/webp");
+    expect(fileInput()).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif");
     // Polite live regions are present before anything is announced.
     expect(screen.getByTestId("name-notice")).toHaveAttribute("role", "status");
     expect(screen.getByTestId("avatar-notice")).toHaveAttribute("role", "status");

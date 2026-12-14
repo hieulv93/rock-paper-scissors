@@ -81,9 +81,15 @@ export const profileErrorMessages: Record<string, string> = {
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
   INVALID_DISPLAY_NAME:
     "Use 3–20 characters. Line breaks, tabs and other invisible control characters are not allowed.",
-  AVATAR_UNSUPPORTED_TYPE: "Choose a JPEG, PNG or WebP image.",
-  AVATAR_TOO_LARGE: "That image is larger than 2 MB. Choose a smaller one.",
+  AVATAR_UNSUPPORTED_TYPE: "Choose a JPEG, PNG, WebP or HEIC photo.",
+  // Only the processed square is limited to 2 MB; a large original photo is resized, not rejected.
+  AVATAR_TOO_LARGE: "The photo is still larger than 2 MB after resizing. Choose another photo.",
   AVATAR_INVALID_IMAGE: "That image could not be used. Choose a still image at least 128 × 128 pixels.",
+  // Client-side image processing (avatar-client.ts).
+  AVATAR_SOURCE_TOO_LARGE: "That file is too large to open (over 40 MB). Choose a smaller photo.",
+  AVATAR_HEIC_CONVERSION_FAILED:
+    "This HEIC photo could not be converted on this device. Choose a JPEG or PNG photo, or try another browser.",
+  AVATAR_PROCESSING_FAILED: "The photo could not be prepared for upload. Please try again or choose another photo.",
   AVATAR_UPLOAD_FAILED: "The photo could not be uploaded. Your current avatar is unchanged. Please try again.",
   AVATAR_UPLOAD_EXPIRED: "The upload took too long. Your current avatar is unchanged. Please try again.",
   AVATAR_UPLOAD_SUPERSEDED: "Your avatar was changed elsewhere. Please check it and try again.",
