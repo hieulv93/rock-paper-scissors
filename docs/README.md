@@ -35,6 +35,7 @@ Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for
 | WS-03 Technical Specification V1.0 | Online Private Room match implementation contract | Implementation slices WS-03A–WS-03D completed and merged; current implementation is Single Round | [WS-03-Technical-Specification-V1.0.md](implementation/active/WS-03-Technical-Specification-V1.0.md) |
 | WS-07A Player Profile Technical Design | Online Player Profile technical design | Design reference; implementation status tracked separately | [WS-07A-Player-Profile-Technical-Design.md](implementation/active/WS-07A-Player-Profile-Technical-Design.md) |
 | WS-08 Leaderboard Technical Design V1.0 | Online Leaderboard ranking, aggregation, API, avatar access, and verification contract | PO APPROVED 2026-12-14; official V1.0 design baseline; implementation not authorized | [WS-08-Leaderboard-Technical-Design-V1.0.md](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md) |
+| WS-08 Leaderboard Implementation Plan V1.0 | Work-package sequence, dependencies, approval gates, and execution rules | PO APPROVED 2026-12-14; WP-00 read-only inspection authorized only | [WS-08-Leaderboard-Implementation-Plan-V1.0.md](implementation/active/WS-08-Leaderboard-Implementation-Plan-V1.0.md) |
 
 Approved artwork is in `design/approved/`.
 
