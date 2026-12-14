@@ -189,7 +189,11 @@ describe("WS-07A.1 GET /api/online/profile", () => {
   });
 
   it("maps a guest (no EXECUTE grant) to 401 NOT_AUTHENTICATED", async () => {
-    fake.rpc.mockResolvedValue({ data: null, error: { message: "permission denied", code: "42501" } });
+    // PostgREST's message for a missing EXECUTE grant names the called function.
+    fake.rpc.mockResolvedValue({
+      data: null,
+      error: { message: "permission denied for function rps_get_my_profile", code: "42501" },
+    });
     await expectError(await GET(), 401, "NOT_AUTHENTICATED");
   });
 
@@ -279,7 +283,10 @@ describe("WS-07A.1 POST /api/online/profile", () => {
   });
 
   it("maps a guest to 401 and an unmapped identity to 403", async () => {
-    fake.rpc.mockResolvedValueOnce({ data: null, error: { message: "permission denied", code: "42501" } });
+    fake.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { message: "permission denied for function rps_update_my_profile", code: "42501" },
+    });
     await expectError(await POST(post({ displayName: "abc" })), 401, "NOT_AUTHENTICATED");
     fake.rpc.mockResolvedValueOnce({ data: null, error: { message: "IDENTITY_NOT_MAPPED" } });
     await expectError(await POST(post({ displayName: "abc" })), 403, "IDENTITY_NOT_MAPPED");

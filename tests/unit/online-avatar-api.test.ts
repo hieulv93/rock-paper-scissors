@@ -60,7 +60,8 @@ function byState(...states: State[]) {
 
 async function rpc(fn: string, args?: Record<string, unknown>): Promise<RpcResult> {
   fake.calls.push(fn);
-  if (fake.identity === "guest") return err("permission denied for function", "42501");
+  // PostgREST's message for a missing EXECUTE grant names the called function.
+  if (fake.identity === "guest") return err(`permission denied for function ${fn}`, "42501");
   if (fn === "rps_current_user_id") return { data: fake.identity === "mapped" ? "internal-rps-user-id" : null, error: null };
   if (fake.identity === "unmapped") return err("IDENTITY_NOT_MAPPED");
   const name = args?.p_object_name as string | undefined;

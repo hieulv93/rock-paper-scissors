@@ -3,7 +3,8 @@ import "server-only";
 import type { Move } from "@/features/game/types/domain";
 import type { MatchFormat, RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
-import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
+import type { OnlineErrorCode } from "./errors";
+import { classifyRpcError, logRpcFailure } from "./rpc-error";
 import { isAvatarObjectName, removeAvatarObjects, signAvatarUrl, uploadAvatarObject } from "./avatar-storage";
 
 export {
@@ -146,9 +147,10 @@ async function callRpc<T>(
 ): Promise<OnlineResult<T>> {
   const { data, error } = await supabase.rpc(fn, args);
   if (error) {
-    // Guests hold no EXECUTE grant on these functions: Postgres "insufficient privilege" means not signed in.
-    if (error.code === "42501") return { ok: false, code: "NOT_AUTHENTICATED" };
-    return { ok: false, code: toOnlineErrorCode(error.message) };
+    // Only a guest's missing EXECUTE grant on `fn` means "not signed in"; any other privilege error is SERVER_ERROR.
+    const code = classifyRpcError(fn, error);
+    logRpcFailure(fn, error, code);
+    return { ok: false, code };
   }
   return { ok: true, data: data as T };
 }

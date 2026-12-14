@@ -1373,3 +1373,24 @@
     flex: 1;
   }
 }
+
+/* Desktop only: Profile Settings uses a wider page with Avatar and Display Name side by side, so it fits a 1280 x 720
+   screen without scrolling. Scoped to the page that contains the Profile Settings card; the other Online screens, tablet
+   and mobile keep the single 34rem column. */
+@media (min-width: 1024px) {
+  .online-page:has(> .profile-settings) {
+    width: min(100%, 60rem);
+  }
+
+  .online-card.profile-settings {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 1.25rem;
+  }
+
+  .profile-settings > .online-lobby__heading,
+  .profile-settings > .online-lobby__account {
+    grid-column: 1 / -1;
+  }
+}
