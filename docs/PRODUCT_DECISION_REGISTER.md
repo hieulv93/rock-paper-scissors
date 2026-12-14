@@ -10,14 +10,29 @@
 | PD-01 | Initial Online mode | Online Private Room Best of 3; max 3 Main Rounds; first to 2 round wins wins; a Draw consumes a Main Round without a win; if neither reaches 2 after 3 Main Rounds, Tie-break: no round limit, a Tie-break Draw is followed by another Tie-break round, the first Tie-break round win wins the match. No Match Draw for Best of 3 / Best of 5 (Best of 5: max 5 Main Rounds, first to 3). Tie-break approved by the PO on 2026-12-11, replacing the earlier Match Draw rule. |
 | PD-02 | Private Room capacity | Exactly 2 authenticated human players. |
 | PD-05 | Win Rate | Wins / (Wins + Losses) × 100%; Draws excluded from denominator. |
-| PD-06 | Eligibility | At least 10 eligible completed Online matches; completed Draws count toward threshold; zero W+L means unranked. |
-| PD-07 | Tie-break | Win Rate → Wins → eligible completed Online match count. |
+| PD-06 | Eligibility | At least 10 eligible completed Online matches for an official rank; completed Draws count toward threshold. A qualified all-Draw player is ranked; Win Rate is undefined and displayed as `—`. |
+| PD-07 | Ranking order | Wins DESC → Draws DESC → Losses ASC. Win Rate is display-only and is not a ranking or tie-break criterion (PO-WS08-08, approved 2026-12-14). |
 | PD-08 | Leaderboard period | All-time initially. |
 | PD-09 | Rematch | Both players consent; rematch creates a new match record. |
 | PD-10 | Quick Match | Deferred to Post-MVP, excluded from Hybrid MVP. |
 | PD-11 | Login providers | Facebook and Google are approved Online login providers at MVP launch. Computer Mode remains Guest. Facebook Login and Facebook Sharing are separate integrations. |
 | PD-12 | Account linking | Explicit account linking only; no automatic merge. Stable internal RPS User ID; provider + subject identity is unique. Matching email does not auto-link. Collision rejects without reassignment/merge. No account merge in MVP. Unlink only if at least one valid provider remains; unlink does not delete match history/statistics. |
 | PD-13 | Sharing | User-initiated sharing. Approved share types are Match Result and public Gamer Profile; public fields remain subject to PD-14. |
+
+## WS-08 Leaderboard decisions — PO approved 2026-12-14
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| PO-WS08-01 | Leaderboard access | Signed-in Online players only. |
+| PO-WS08-02 | Page size | 25 by default; maximum 50. |
+| PO-WS08-03 | Below-threshold statistics | Personal statistics remain visible; no official rank below 10 eligible completed Online matches. |
+| PO-WS08-04 | Personal position | Show personal rank even when outside the current page. |
+| PO-WS08-05 | Ties | Competition ranking; identical Wins, Draws and Losses share rank. |
+| PO-WS08-06 | Legacy Match Draws | Count as Draw. |
+| PO-WS08-07 | Ranking farming | Accept V1 risk; monitor after launch. |
+| PO-WS08-08 | Ranking criteria | Wins DESC, Draws DESC, Losses ASC; supersedes the earlier Win Rate-based ranking proposal. |
+
+The authoritative technical contract is [WS-08 Leaderboard Technical Design V1.0](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md), PO APPROVED 2026-12-14. Its approval does not authorize implementation, migrations, Storage policy changes, remote SQL verification, merge or deployment.
 
 ## Approved domain decisions — 2026-12-07
 | Ref. | Decision | Compatibility boundary |

@@ -1,6 +1,6 @@
 # RPS ARENA — Architecture and Delivery Status
 
-**Reconciled:** 2026-12-10  
+**Reconciled:** 2026-12-14  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Latest main merge:** PR #9, `9824375848438c0446264a46cafe51dc4d24d095`
 
@@ -24,6 +24,7 @@
   - `20261211000000_ws04_best_of_matches.sql` applied and verified on `rps-arena-dev` (PO report, 2026-12-11). **Not done for the Tie-break update:** `20261211010000_ws04_tiebreak.sql` has not been executed on any Supabase project; the updated `supabase/tests/ws04_verification.sql` (15 checks) has only been run against a local in-memory PostgreSQL stand-in; real two-player Tie-break testing has not been performed. Production migration status is not confirmed.
   - After WS-04, `supabase/tests/ws03c_verification.sql` no longer matches the replaced `rps_submit_move` signature; use `ws04_verification.sql`.
 - **WS-05 Online Rematch — on `feat/online-rematch`, PR #11 (not merged)** (status 2026-12-11): per `docs/implementation/active/WS-05-Online-Rematch-Specification.md`. Forward-only migration `20261212000000_ws05_rematch.sql`, applied on `rps-arena-dev` (PO report, 2026-12-11): `rps_match_rematches` (one pending and one accepted request per source match, enforced by unique indexes; decided requests immutable) and the authenticated-only RPCs `rps_get_rematch_state`, `rps_request_rematch`, `rps_accept_rematch`, `rps_decline_rematch`, `rps_cancel_rematch`. Accepting creates the new match (same room, seats and format; clean state) in the same transaction and source-match lock; the source match is never changed. `rps_start_match` now returns the room's latest match of any status, so a new match after completion needs the other player's acceptance. PO-reported results on `rps-arena-dev` (2026-12-11): `ws05_verification.sql` 7/7 and `ws04_verification.sql` 15/15 passed; real two-device testing passed for Best of 3, Tie-break, rematch request / accept / decline / cancel, refresh recovery, and both players opening the same new match. Not merged or deployed.
+- **WS-08 Leaderboard Technical Design V1.0 — PO APPROVED 2026-12-14:** official design baseline recorded at `docs/implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md`. Ranking is Wins DESC → Draws DESC → Losses ASC; Win Rate is display-only; 10 eligible completed Online matches qualify, including all-Draw records. Competition ranking and all-time period. The design includes server-side aggregation, safe RPC output, authenticated current-avatar access prerequisite, batch signed URLs and local/remote verification gates. **No WS-08 implementation is authorized by design approval.** Shared avatar Storage migration/policy changes and remote SQL verification retain separate explicit approval gates.
 - **WS-06 Room Lifecycle and Player Departure — on `feat/online-room-lifecycle` (not merged)** (status 2026-12-11): PO-approved voluntary departure. "Leave room" (explicit action with confirmation; Host and Guest alike) closes the room for good; an active match ends at once by forfeit: the remaining player wins (`winner_seat`), the leaver loses, the score so far is kept, `end_reason = 'forfeit'` and `forfeited_seat` record it, and the unresolved round's moves stay hidden. The remaining player sees "<Host (P1) | Guest (P2)> left the room. You win by forfeit!". Leaving after a result keeps that result and cancels a pending rematch; a closed room cannot be joined, started or rematched. Processed once under the room → match lock order; triggers keep closed rooms and completed results final. Forward-only migration `20261213000000_ws06_room_lifecycle.sql` (created, **not applied** to any Supabase project) and `supabase/tests/ws06_verification.sql` (run only against a local in-memory PostgreSQL stand-in). Unexpected disconnection, refresh and navigation are not departures: no timeout or automatic forfeit (PD-03 room expiry and PD-04 disconnect outcome remain open). No statistics or leaderboard component exists yet; forfeits are ordinary completed matches with a winner.
 - Supabase WS-03A/03B/03C migrations were executed on `rps-arena-dev`; WS-03C verification passed 13/13.
 - Real two-device match completed; refresh/re-entry recovery worked; tested unauthenticated and non-participant access attempts were rejected.
@@ -45,7 +46,7 @@
 - Google is implemented; Facebook is an intended additional provider, not yet implemented.
 - Account linking is explicit only; no automatic merge.
 - Server/database is authoritative for participant authorization, hidden moves and match results.
-- Global Leaderboard uses the approved Win Rate definition and eligibility rules, but is not implemented.
+- Global Leaderboard design V1.0 is PO-approved; implementation is not authorized or complete. Ranking uses Wins → Draws → Losses; Win Rate is display-only.
 - Facebook Sharing is user-initiated and separate from Login; public fields/privacy boundary must be settled before implementation.
 - Quick Match is deferred. Monetization is later-stage and no monetization scope is approved.
 
@@ -59,7 +60,7 @@
    - WS-06 Room lifecycle: after approval and a backup, execute its migration and verification on `rps-arena-dev`, then complete real two-player departure testing before merge.
 4. For the next product phase, evaluate Facebook provider integration and identity-linking UX as a bounded feature.
 5. Define room cleanup and reconnect/disconnect policies before implementing lifecycle extensions.
-6. Implement leaderboard and Facebook sharing only in their later roadmap phases.
+6. WS-08 design baseline is approved; begin implementation only after separate authorization, and preserve the shared avatar Storage and remote SQL approval gates. Facebook sharing remains a later phase.
 
 ## Controlled documents
 

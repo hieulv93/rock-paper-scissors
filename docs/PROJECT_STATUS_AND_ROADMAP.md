@@ -1,6 +1,6 @@
 # RPS ARENA — Project Status & Product Roadmap
 
-**Last reconciled:** 2026-12-10  
+**Last reconciled:** 2026-12-14  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Product direction:** Hybrid — Computer Mode + Online Multiplayer  
 **Current milestone:** Online Private Room MVP merged into `main`
@@ -25,6 +25,7 @@
 | Git integration | Complete | PR #9 merged into `main`; merge commit `9824375848438c0446264a46cafe51dc4d24d095`. |
 | Supabase WS-03 migrations | Complete | WS-03A, WS-03B and WS-03C migrations executed on `rps-arena-dev`; WS-03C verification passed 13/13. |
 | Real two-player test | Passed | Two separate devices completed a match; both saw consistent results and refresh restored the completed match. |
+| WS-08 Leaderboard Technical Design V1.0 | PO approved | Approved 2026-12-14 and recorded as the official WS-08 technical design baseline; ranking is Wins DESC → Draws DESC → Losses ASC; Win Rate is display-only. |\n| WS-08 Leaderboard Implementation Plan V1.0 | PO approved; WP-00 authorized only | Approved 2026-12-14. WP-00 is limited to read-only repository inspection/reporting; no implementation, migration, database, Storage, merge, or deployment changes are authorized. |
 
 ### Not yet confirmed / not complete
 
@@ -32,7 +33,7 @@
 - **Production deployment:** no production deployment is authorized or confirmed. A successful merge is not a deployment.
 - **Vercel:** the merge-commit deployment status was previously pending; verify current Vercel status before calling it deployed.
 - **Facebook Login:** not implemented. Google is the current Online sign-in provider.
-- **Global Leaderboard:** not implemented.
+- **Global Leaderboard:** not implemented. WS-08 Technical Design V1.0 and Implementation Plan V1.0 are PO-approved. Only WP-00 read-only inspection is authorized; all implementation and database/security operations remain gated.
 - **Facebook Sharing:** not implemented.
 - **Quick Match / public matchmaking:** not implemented; deferred.
 - **Best of 3, rematch, timeout/forfeit and presence:** excluded from the current single-round Online MVP.
@@ -62,8 +63,8 @@ The original broader Online product direction remains valid, but the implemented
 - Facebook and Google are the intended Online login providers; Google is currently implemented. Facebook remains a future integration.
 - Account linking must be explicit; no automatic account merge.
 - Initial matchmaking direction: private-room-first. Quick Match is deferred until after the private-room experience is stable.
-- Global Leaderboard metric: Win Rate = Wins / (Wins + Losses) × 100%; Draws excluded from the denominator.
-- Leaderboard eligibility: at least 10 eligible completed Online matches; all-time initially. Tie-break: Win Rate → Wins → eligible completed Online match count.
+- Global Leaderboard display metric: Win Rate = Wins / (Wins + Losses) × 100%; Draws are excluded from the denominator and Win Rate is display-only.
+- WS-08 PO-approved ranking: Wins DESC → Draws DESC → Losses ASC; at least 10 eligible completed Online matches for an official rank; qualified all-Draw players are ranked. Competition ranking; all-time period.
 - Facebook sharing is user-initiated and separate from Facebook Login. Planned share types: Match Result and public Gamer Profile; public fields/privacy boundary must be defined before implementation.
 - Monetization is a later-stage concern; no monetization feature or revenue model is part of the current MVP.
 
@@ -105,10 +106,11 @@ The original broader Online product direction remains valid, but the implemented
 
 ### Phase 4 — Global Leaderboard
 
-- Implement persistent player statistics from completed Online matches.
-- Apply the approved Win Rate formula, 10-match eligibility threshold, all-time period and tie-break order.
-- Ensure draws are counted for eligibility but excluded from the Win Rate denominator.
-- Add leaderboard UI only after server-side aggregation and data integrity are verified.
+- **Design baseline:** WS-08 Leaderboard Technical Design V1.0 — PO APPROVED 2026-12-14.
+- Implement persistent player statistics from eligible completed Online matches only after separate implementation authorization.
+- Apply ranking order Wins DESC → Draws DESC → Losses ASC; Win Rate is display-only.
+- Require 10 eligible completed Online matches for an official rank; count Draws toward eligibility and rank qualified all-Draw players.
+- Preserve the approved server-side aggregation, privacy, avatar-access and verification gates in the WS-08 design.
 
 ### Phase 5 — Facebook Sharing
 
@@ -131,7 +133,7 @@ The original broader Online product direction remains valid, but the implemented
 2. Check the current Vercel status for the merge commit; distinguish Preview from Production.
 3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
 4. Decide whether to authorize a production deployment. Do not deploy automatically.
-5. Once the current Online MVP is accepted, select the smallest Phase 3 item to implement. Recommended starting point is Facebook Login/provider expansion only after confirming the current Google identity flow is stable.
+5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
 
 ## 6. Working rules
 
