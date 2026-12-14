@@ -1,0 +1,451 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { LeaderboardEntryView, LeaderboardView, ProfileView } from "@/features/online/server-api";
+
+vi.mock("server-only", () => ({}));
+
+const fake = vi.hoisted(() => ({
+  serverConfigured: true,
+  user: null as null | { id: string },
+  rpsUserId: "11111111-2222-4333-8444-555555555555" as string | null,
+}));
+
+vi.mock("@/features/online/supabase/server", () => ({
+  createServerSupabase: async () =>
+    fake.serverConfigured ? { auth: { getUser: async () => ({ data: { user: fake.user }, error: null }) } } : null,
+}));
+
+vi.mock("@/features/online/server-api", () => ({
+  getCurrentRpsUserId: async () => ({ ok: true, data: fake.rpsUserId }),
+}));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+import {
+  fetchLeaderboard,
+  formatWinRate,
+  leaderboardRefreshDelay,
+  personalRankPlacement,
+} from "@/features/online/leaderboard-client";
+import { Leaderboard } from "@/features/online/components/leaderboard";
+import { LeaderboardScreen } from "@/features/online/components/leaderboard-screen";
+import { OnlineHome } from "@/features/online/components/online-home";
+
+/**
+ * WS-08 WP-05 Leaderboard UI against a mocked `fetch` that returns the WP-04 response shape. These tests prove the UI
+ * behaviour only; ranking, qualification and Storage RLS are proven by the database and Gate B-2 runtime checks.
+ */
+const NOW = new Date("2026-12-15T10:00:00.000Z");
+const EXPIRES = "2026-12-15T10:15:00.000Z";
+const signed = (n: number) => `https://project.supabase.co/storage/v1/object/sign/rps-avatars/v1/x${n}?token=secret${n}`;
+
+function entry(rank: number, displayName: string, over: Partial<LeaderboardEntryView> = {}): LeaderboardEntryView {
+  return {
+    rank,
+    displayName,
+    avatarUrl: null,
+    avatarUrlExpiresAt: null,
+    wins: 20,
+    draws: 4,
+    losses: 2,
+    eligibleMatches: 26,
+    winRate: 90.9,
+    ...over,
+  };
+}
+
+function board(over: Partial<LeaderboardView> = {}): LeaderboardView {
+  return {
+    page: 1,
+    pageSize: 25,
+    totalRankedPlayers: 3,
+    totalPages: 1,
+    entries: [
+      // Server order is authoritative: a lower Win Rate above a higher one must stay where it is.
+      entry(1, "Ann", { wins: 20, draws: 5, losses: 3, eligibleMatches: 28, winRate: 87, avatarUrl: signed(1), avatarUrlExpiresAt: EXPIRES }),
+      entry(2, "Bo", { winRate: 90.9 }),
+      entry(3, "Cy", { wins: 0, draws: 12, losses: 0, eligibleMatches: 12, winRate: null }),
+    ],
+    currentPlayer: { rank: null, wins: 6, draws: 1, losses: 2, eligibleMatches: 9, winRate: 75 },
+    ...over,
+  };
+}
+
+const profile: ProfileView = { displayName: "Me Myself", avatarUrl: null, avatarUrlExpiresAt: null, updatedAt: NOW.toISOString() };
+
+type Route = (page: number, pageSize: number) => Response | Promise<Response>;
+let leaderboardRoute: Route;
+let leaderboardCalls: Array<{ page: number; pageSize: number }>;
+
+const jsonResponse = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+const fetchImpl = vi.fn(async (input: RequestInfo | URL) => {
+  const url = new URL(String(input), "http://localhost");
+  if (url.pathname === "/api/online/profile") return jsonResponse({ profile });
+  if (url.pathname === "/api/online/leaderboard") {
+    const page = Number(url.searchParams.get("page"));
+    const pageSize = Number(url.searchParams.get("pageSize"));
+    leaderboardCalls.push({ page, pageSize });
+    return leaderboardRoute(page, pageSize);
+  }
+  return jsonResponse({ error: { code: "SERVER_ERROR" } }, 500);
+}) as unknown as typeof fetch;
+
+beforeEach(() => {
+  Object.assign(fake, { serverConfigured: true, user: null, rpsUserId: "11111111-2222-4333-8444-555555555555" });
+  leaderboardCalls = [];
+  leaderboardRoute = () => jsonResponse({ leaderboard: board() });
+  vi.useFakeTimers({ shouldAdvanceTime: true, toFake: ["setTimeout", "clearTimeout", "Date"] });
+  vi.setSystemTime(NOW);
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+const rows = () => screen.getAllByTestId("leaderboard-row");
+
+describe("WS-08 WP-05 leaderboard-client helpers", () => {
+  it("formats Win Rate with one decimal place and `—` when undefined, without recomputing it", () => {
+    expect(formatWinRate(90.6)).toBe("90.6%");
+    expect(formatWinRate(100)).toBe("100.0%");
+    expect(formatWinRate(0)).toBe("0.0%");
+    expect(formatWinRate(null)).toBe("—");
+  });
+
+  it("schedules the refresh one minute before the earliest non-null avatar expiry", () => {
+    const now = NOW.getTime();
+    expect(leaderboardRefreshDelay([entry(1, "A"), entry(2, "B")], now)).toBeNull();
+    expect(
+      leaderboardRefreshDelay(
+        [
+          entry(1, "A", { avatarUrl: signed(1), avatarUrlExpiresAt: "2026-12-15T10:20:00.000Z" }),
+          entry(2, "B", { avatarUrl: signed(2), avatarUrlExpiresAt: EXPIRES }),
+          entry(3, "C"),
+        ],
+        now,
+      ),
+    ).toBe(14 * 60_000);
+    expect(leaderboardRefreshDelay([entry(1, "A", { avatarUrl: signed(1), avatarUrlExpiresAt: "2026-12-15T09:00:00.000Z" })], now)).toBe(0);
+  });
+
+  it("places the personal rank relative to the page without identifying a row", () => {
+    const page = [entry(26, "x"), entry(27, "y"), entry(50, "z")];
+    expect(personalRankPlacement(null, page)).toBe("unranked");
+    expect(personalRankPlacement(3, page)).toBe("outside");
+    expect(personalRankPlacement(60, page)).toBe("outside");
+    expect(personalRankPlacement(27, page)).toBe("within");
+    expect(personalRankPlacement(5, [])).toBe("outside");
+  });
+
+  it("reports API and network failures as codes, never as data", async () => {
+    const failing = vi.fn(async () => jsonResponse({ error: { code: "IDENTITY_NOT_MAPPED" } }, 403)) as unknown as typeof fetch;
+    expect(await fetchLeaderboard(1, 25, failing)).toEqual({ ok: false, code: "IDENTITY_NOT_MAPPED" });
+    const throwing = vi.fn(async () => {
+      throw new Error("offline");
+    }) as unknown as typeof fetch;
+    expect(await fetchLeaderboard(1, 25, throwing)).toEqual({ ok: false, code: "NETWORK_ERROR" });
+    const garbage = vi.fn(async () => new Response("<html>", { status: 502 })) as unknown as typeof fetch;
+    expect(await fetchLeaderboard(1, 25, garbage)).toEqual({ ok: false, code: "SERVER_ERROR" });
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard – content", () => {
+  it("shows a loading state, then rank, avatar, name, W/D/L, matches and display-only Win Rate in server order", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading Leaderboard…");
+
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 25 });
+    expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["Rank #1", "Rank #2", "Rank #3"]);
+    expect(rows().map((row) => row.querySelector(".leaderboard__name")?.textContent)).toEqual(["Ann", "Bo", "Cy"]);
+
+    const ann = within(rows()[0]);
+    expect(ann.getByText("Wins").closest("div")).toHaveTextContent("20");
+    expect(ann.getByText("Draws").closest("div")).toHaveTextContent("5");
+    expect(ann.getByText("Losses").closest("div")).toHaveTextContent("3");
+    expect(ann.getByText("Matches played").closest("div")).toHaveTextContent("28");
+    expect(ann.getByText("Win rate", { selector: ".leaderboard__sr-only" }).closest("div")).toHaveTextContent("87.0%");
+    // Rank 1 is above rank 2 although its Win Rate is lower: Win Rate never orders the list.
+    expect(within(rows()[1]).getByText("90.9%")).toBeInTheDocument();
+    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Page 1 of 1 · 3 ranked players");
+  });
+
+  it("shows `—` for a qualified all-Draw player and marks the top three", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(within(rows()[2]).getByText("—")).toBeInTheDocument();
+    expect(rows()[0]).toHaveClass("leaderboard__row--rank-1");
+    expect(rows()[2]).toHaveClass("leaderboard__row--rank-3");
+  });
+
+  it("shows the photo for a signed avatar and the D6 default (Display Name initial) otherwise", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const photo = within(rows()[0]).getByTestId("profile-avatar");
+    expect(photo).toHaveAttribute("data-avatar", "photo");
+    expect(photo.querySelector("img")).toHaveAttribute("src", signed(1));
+    const fallback = within(rows()[1]).getByTestId("profile-avatar");
+    expect(fallback).toHaveAttribute("data-avatar", "default");
+    expect(fallback).toHaveTextContent("B");
+  });
+
+  it("never renders internal identifiers, object names or signed URL tokens as text", async () => {
+    const { container } = render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(container.textContent).not.toMatch(/token=|avatarObjectName|v1\/|rpsUserId|[0-9a-f]{8}-[0-9a-f]{4}-/);
+    expect(container.innerHTML).not.toContain("avatarObjectName");
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
+  it("shows the not-yet-ranked state below 10 matches, with name from the Profile", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    const me = await screen.findByTestId("leaderboard-me");
+
+    await waitFor(() => expect(within(me).getByTestId("leaderboard-me-unranked")).toBeInTheDocument());
+    expect(within(me).getByTestId("leaderboard-me-unranked")).toHaveTextContent(
+      "Not ranked yet. Play 1 more completed Online match to get an official rank.",
+    );
+    expect(within(me).queryByTestId("leaderboard-me-rank")).toBeNull();
+    expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("9");
+    expect(within(me).getByText("75.0%")).toBeInTheDocument();
+    await waitFor(() => expect(within(me).getByText("Me Myself")).toBeInTheDocument());
+  });
+
+  it("shows the personal rank when it is outside the current page", async () => {
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ currentPlayer: { rank: 40, wins: 11, draws: 0, losses: 3, eligibleMatches: 14, winRate: 78.6 } }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    const me = await screen.findByTestId("leaderboard-me");
+
+    await waitFor(() => expect(within(me).getByTestId("leaderboard-me-rank")).toHaveTextContent("#40"));
+    expect(within(me).getByTestId("leaderboard-me-outside")).toHaveTextContent("Your rank is not on this page.");
+  });
+
+  it("does not mark or duplicate a list row when the personal rank is within the page", async () => {
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ currentPlayer: { rank: 2, wins: 20, draws: 4, losses: 2, eligibleMatches: 26, winRate: 90.9 } }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const me = screen.getByTestId("leaderboard-me");
+    expect(within(me).getByTestId("leaderboard-me-rank")).toHaveTextContent("#2");
+    expect(within(me).queryByTestId("leaderboard-me-outside")).toBeNull();
+    expect(rows()).toHaveLength(3);
+    expect(document.querySelector("[aria-current]")).toBeNull();
+  });
+
+  it("ranks a qualified all-Draw player and shows Win Rate `—`", async () => {
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ currentPlayer: { rank: 3, wins: 0, draws: 12, losses: 0, eligibleMatches: 12, winRate: null } }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    const me = await screen.findByTestId("leaderboard-me");
+
+    await waitFor(() => expect(within(me).getByTestId("leaderboard-me-rank")).toHaveTextContent("#3"));
+    expect(within(me).getByText("—")).toBeInTheDocument();
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
+  const paged: Route = (page, pageSize) =>
+    jsonResponse({
+      leaderboard: board({
+        page,
+        pageSize,
+        totalRankedPlayers: 60,
+        totalPages: Math.ceil(60 / pageSize),
+        entries: page <= Math.ceil(60 / pageSize) ? [entry((page - 1) * pageSize + 1, `P${page}`)] : [],
+      }),
+    });
+
+  it("moves between pages with Previous/Next and shows the current page", async () => {
+    leaderboardRoute = paged;
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
+
+    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
+
+    expect(leaderboardCalls).toEqual([
+      { page: 1, pageSize: 25 },
+      { page: 2, pageSize: 25 },
+      { page: 3, pageSize: 25 },
+      { page: 2, pageSize: 25 },
+    ]);
+  });
+
+  it("changes the page size (25 or 50) and returns to page 1", async () => {
+    leaderboardRoute = paged;
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
+
+    fireEvent.change(screen.getByLabelText("Per page"), { target: { value: "50" } });
+    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 2"));
+    expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 50 });
+    expect([...(screen.getByLabelText("Per page") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["25", "50"]);
+  });
+
+  it("marks the list busy and disables navigation while the next page loads", async () => {
+    leaderboardRoute = paged;
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+
+    let release!: () => void;
+    leaderboardRoute = (page, pageSize) => new Promise((resolve) => (release = () => resolve(paged(page, pageSize) as Response)));
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    await waitFor(() => expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading page 2…"));
+    expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    await act(async () => release());
+    await waitFor(() => expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "false"));
+  });
+
+  it("shows the empty Leaderboard state when nobody is ranked", async () => {
+    leaderboardRoute = () => jsonResponse({ leaderboard: board({ totalRankedPlayers: 0, totalPages: 0, entries: [] }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+
+    expect(await screen.findByTestId("leaderboard-empty")).toHaveTextContent(
+      "No one is ranked yet. Players appear here after 10 completed Online matches.",
+    );
+    expect(screen.queryByRole("navigation", { name: "Leaderboard pages" })).toBeNull();
+  });
+
+  it("handles a page past the last page and offers the last page", async () => {
+    leaderboardRoute = paged;
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(1));
+    leaderboardRoute = (page, pageSize) =>
+      page === 2 ? jsonResponse({ leaderboard: board({ page, pageSize, totalRankedPlayers: 30, totalPages: 1, entries: [] }) }) : paged(page, pageSize);
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    const pastEnd = await screen.findByTestId("leaderboard-past-end");
+    fireEvent.click(within(pastEnd).getByRole("button", { name: "Go to the last page" }));
+    await waitFor(() => expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 25 }));
+  });
+
+  it("shows an error without stale ranking, and Try again requests the page again", async () => {
+    leaderboardRoute = () => jsonResponse({ error: { code: "SERVER_ERROR" } }, 500);
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+
+    const alert = await screen.findByTestId("leaderboard-error");
+    expect(alert).toHaveTextContent("The Leaderboard could not be loaded. Please try again.");
+    expect(screen.queryByTestId("leaderboard-list")).toBeNull();
+
+    leaderboardRoute = () => jsonResponse({ leaderboard: board() });
+    fireEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(leaderboardCalls).toHaveLength(2);
+  });
+
+  it("sends a signed-out player (expired session) to sign in and back", async () => {
+    leaderboardRoute = () => jsonResponse({ error: { code: "NOT_AUTHENTICATED" } }, 401);
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+
+    const alert = await screen.findByTestId("leaderboard-error");
+    expect(within(alert).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/online?next=%2Fonline%2Fleaderboard");
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard – signed avatar URL lifecycle", () => {
+  it("an image error shows the default avatar at once and makes at most one retry per entry per cycle", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    // The retry returns a new URL for the same entry; that one fails too.
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ entries: [entry(1, "Ann", { avatarUrl: signed(11), avatarUrlExpiresAt: EXPIRES }), ...board().entries.slice(1)] }) });
+    fireEvent.error(rows()[0].querySelector("img")!);
+    expect(within(rows()[0]).getByTestId("profile-avatar")).toHaveAttribute("data-avatar", "default");
+
+    await waitFor(() => expect(leaderboardCalls).toHaveLength(2));
+    await waitFor(() => expect(rows()[0].querySelector("img")).toHaveAttribute("src", signed(11)));
+    fireEvent.error(rows()[0].querySelector("img")!);
+    await act(async () => vi.advanceTimersByTime(1_000));
+
+    expect(within(rows()[0]).getByTestId("profile-avatar")).toHaveAttribute("data-avatar", "default");
+    expect(leaderboardCalls).toHaveLength(2); // A new URL does not reset the limit: no loop.
+  });
+
+  it("refreshes about one minute before the earliest expiry and restores the retry for the new cycle", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    fireEvent.error(rows()[0].querySelector("img")!);
+    await waitFor(() => expect(leaderboardCalls).toHaveLength(2));
+
+    const refreshed = new Date(new Date(EXPIRES).getTime() + 15 * 60_000).toISOString();
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ entries: [entry(1, "Ann", { avatarUrl: signed(21), avatarUrlExpiresAt: refreshed }), ...board().entries.slice(1)] }) });
+    await act(async () => vi.advanceTimersByTime(14 * 60_000));
+    await waitFor(() => expect(leaderboardCalls).toHaveLength(3));
+    await waitFor(() => expect(rows()[0].querySelector("img")).toHaveAttribute("src", signed(21)));
+
+    // New cycle: the entry may retry once again.
+    fireEvent.error(rows()[0].querySelector("img")!);
+    await waitFor(() => expect(leaderboardCalls).toHaveLength(4));
+  });
+
+  it("a failed scheduled refresh shows an error instead of stale ranking and is not retried automatically", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    leaderboardRoute = () => jsonResponse({ error: { code: "SERVER_ERROR" } }, 500);
+    await act(async () => vi.advanceTimersByTime(14 * 60_000));
+    await screen.findByTestId("leaderboard-error");
+    expect(screen.queryByTestId("leaderboard-list")).toBeNull();
+
+    await act(async () => vi.advanceTimersByTime(30 * 60_000));
+    expect(leaderboardCalls).toHaveLength(2);
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
+  it("asks a signed-out visitor to sign in and return to the Leaderboard", async () => {
+    render(await LeaderboardScreen());
+    const notice = screen.getByTestId("leaderboard-sign-in-required");
+    expect(within(notice).getByRole("link", { name: "sign in" })).toHaveAttribute("href", "/online?next=%2Fonline%2Fleaderboard");
+    expect(screen.queryByTestId("leaderboard")).toBeNull();
+  });
+
+  it("shows the identity message without a valid RPS identity", async () => {
+    fake.user = { id: "auth-user" };
+    fake.rpsUserId = null;
+    render(await LeaderboardScreen());
+    expect(screen.getByTestId("online-identity-problem")).toBeInTheDocument();
+    expect(screen.queryByTestId("leaderboard")).toBeNull();
+  });
+
+  it("renders the Leaderboard for a signed-in player with an RPS identity", async () => {
+    fake.user = { id: "auth-user" };
+    vi.stubGlobal("fetch", fetchImpl);
+    render(await LeaderboardScreen());
+    expect(screen.getByTestId("leaderboard")).toBeInTheDocument();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    vi.unstubAllGlobals();
+  });
+
+  it("adds a Leaderboard link to the Online Lobby next to the profile summary", async () => {
+    fake.user = { id: "auth-user" };
+    vi.stubGlobal("fetch", fetchImpl);
+    render(await OnlineHome({ searchParams: Promise.resolve({}) }));
+    const lobby = screen.getByTestId("online-lobby");
+    expect(within(lobby).getByTestId("profile-summary")).toBeInTheDocument();
+    expect(within(lobby).getByTestId("open-leaderboard")).toHaveAttribute("href", "/online/leaderboard");
+    expect(within(lobby).getByRole("link", { name: "Leaderboard" })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  });
+});
