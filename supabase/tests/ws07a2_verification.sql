@@ -111,7 +111,7 @@ begin
   for v_fn in
     select * from (values
       ('rps_avatar_objects_guard', false, false),
-      ('rps_avatar_consistency_check', false, false),
+      ('rps_avatar_consistency_check', true, false),   -- SECURITY DEFINER since 20261217000000
       ('rps_lock_my_avatar_owner', true, false),
       ('rps_profile_record', true, false),
       ('rps_avatar_can_insert', true, true),
