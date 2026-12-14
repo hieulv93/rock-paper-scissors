@@ -5,7 +5,13 @@ import type { MatchFormat, RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import type { OnlineErrorCode } from "./errors";
 import { classifyRpcError, logRpcFailure } from "./rpc-error";
-import { isAvatarObjectName, removeAvatarObjects, signAvatarUrl, uploadAvatarObject } from "./avatar-storage";
+import {
+  isAvatarObjectName,
+  removeAvatarObjects,
+  signAvatarUrl,
+  signAvatarUrls,
+  uploadAvatarObject,
+} from "./avatar-storage";
 
 export {
   isMatchFormat,
@@ -399,3 +405,61 @@ export type LeaderboardRecord = {
   entries: LeaderboardEntryRecord[];
   currentPlayer: LeaderboardPlayerRecord;
 };
+
+/**
+ * One ranked player as returned to clients (WS-08 WP-03). The opaque object name is replaced by a signed URL valid
+ * until `avatarUrlExpiresAt` (15 minutes), or null for the default avatar (no custom avatar, or signing denied/failed).
+ */
+export type LeaderboardEntryView = Omit<LeaderboardEntryRecord, "avatarObjectName"> & {
+  avatarUrl: string | null;
+  avatarUrlExpiresAt: string | null;
+};
+
+export type LeaderboardView = Omit<LeaderboardRecord, "entries"> & { entries: LeaderboardEntryView[] };
+
+/**
+ * WS-08 WP-03: whitelists the leaderboard fields that leave the server and batch-signs the page's avatars in one
+ * Storage request. Avatar signing never fails the leaderboard: a denied or failed avatar becomes null fields.
+ */
+export async function toLeaderboardView(
+  supabase: ServerSupabase,
+  result: OnlineResult<LeaderboardRecord>,
+): Promise<OnlineResult<LeaderboardView>> {
+  if (!result.ok) return result;
+  const { page, pageSize, totalRankedPlayers, totalPages, entries, currentPlayer } = result.data;
+  const signed = await signAvatarUrls(
+    supabase,
+    entries.map((entry) => entry.avatarObjectName),
+  );
+  return {
+    ok: true,
+    data: {
+      page,
+      pageSize,
+      totalRankedPlayers,
+      totalPages,
+      entries: entries.map(({ rank, displayName, avatarObjectName, wins, draws, losses, eligibleMatches, winRate }) => {
+        const avatar = avatarObjectName ? signed.get(avatarObjectName) : undefined;
+        return {
+          rank,
+          displayName,
+          avatarUrl: avatar?.url ?? null,
+          avatarUrlExpiresAt: avatar?.expiresAt ?? null,
+          wins,
+          draws,
+          losses,
+          eligibleMatches,
+          winRate,
+        };
+      }),
+      currentPlayer: {
+        rank: currentPlayer.rank,
+        wins: currentPlayer.wins,
+        draws: currentPlayer.draws,
+        losses: currentPlayer.losses,
+        eligibleMatches: currentPlayer.eligibleMatches,
+        winRate: currentPlayer.winRate,
+      },
+    },
+  };
+}
