@@ -463,3 +463,53 @@ export async function toLeaderboardView(
     },
   };
 }
+
+/** WS-08: the largest page number the RPC accepts (its p_page parameter is a PostgreSQL integer). */
+export const LEADERBOARD_MAX_PAGE = 2_147_483_647;
+
+/** A positive decimal integer without sign, spaces or leading zeros; at most 10 digits (checked against bounds after). */
+const POSITIVE_INTEGER = /^[1-9][0-9]{0,9}$/;
+
+export type LeaderboardQuery =
+  | { ok: true; page: number; pageSize: number }
+  | { ok: false; code: "INVALID_LEADERBOARD_PAGE" | "INVALID_LEADERBOARD_PAGE_SIZE" };
+
+/** One optional query parameter: absent → the default; present more than once, malformed or out of range → null. */
+function boundedParam(params: URLSearchParams, name: string, fallback: number, max: number): number | null {
+  const values = params.getAll(name);
+  if (values.length === 0) return fallback;
+  if (values.length > 1 || !POSITIVE_INTEGER.test(values[0])) return null;
+  const value = Number(values[0]);
+  return value <= max ? value : null;
+}
+
+/**
+ * WS-08 WP-04 request validation (Technical Design V1.1 §10.1): `page` defaults to 1 and must be an integer from 1 to
+ * 2147483647; `pageSize` defaults to 25 and must be an integer from 1 to 50. Anything else is rejected before the RPC
+ * is called (HTTP 400); the RPC validates the same bounds again for direct calls. A valid page past the last page is
+ * not an error: the RPC returns an empty list.
+ */
+export function parseLeaderboardQuery(params: URLSearchParams): LeaderboardQuery {
+  const page = boundedParam(params, "page", 1, LEADERBOARD_MAX_PAGE);
+  if (page === null) return { ok: false, code: "INVALID_LEADERBOARD_PAGE" };
+  const pageSize = boundedParam(params, "pageSize", LEADERBOARD_DEFAULT_PAGE_SIZE, LEADERBOARD_MAX_PAGE_SIZE);
+  if (pageSize === null) return { ok: false, code: "INVALID_LEADERBOARD_PAGE_SIZE" };
+  return { ok: true, page, pageSize };
+}
+
+/**
+ * WS-08 WP-04: one page of the all-time Online Leaderboard plus the caller's own statistics. The caller is derived from
+ * the session inside rps_get_online_leaderboard (no user identifier is sent); the page's avatars are batch-signed and
+ * only the whitelisted fields are returned (WP-03). Guests get NOT_AUTHENTICATED, unmapped identities
+ * IDENTITY_NOT_MAPPED, out-of-range values INVALID_LEADERBOARD_PAGE / INVALID_LEADERBOARD_PAGE_SIZE.
+ */
+export async function getOnlineLeaderboard(
+  supabase: ServerSupabase,
+  page: number,
+  pageSize: number,
+): Promise<OnlineResult<LeaderboardView>> {
+  return toLeaderboardView(
+    supabase,
+    await callRpc<LeaderboardRecord>(supabase, "rps_get_online_leaderboard", { p_page: page, p_page_size: pageSize }),
+  );
+}
