@@ -290,6 +290,7 @@ export function ProfileSettings({
         data-testid="profile-settings"
         aria-busy={loading}
       >
+        <ProfileWidePageStyle />
         <h2 id={`${ids}-heading`} className="online-subheading online-lobby__heading">
           Profile settings
         </h2>
@@ -332,6 +333,7 @@ export function ProfileSettings({
       data-testid="profile-settings"
       aria-busy={working}
     >
+      <ProfileWidePageStyle />
       <h2 id={`${ids}-heading`} className="online-subheading online-lobby__heading">
         Profile settings
       </h2>
@@ -535,6 +537,32 @@ function NoticeLine({ notice, testId, hideErrorWhen = false }: { notice: Notice;
         </p>
       ) : null}
     </>
+  );
+}
+
+/** Desktop Profile Settings page width (34rem → 56rem). See ProfileWidePageStyle. */
+export const PROFILE_WIDE_PAGE_CSS = "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } }";
+
+/**
+ * Page-level width rule for Profile Settings, owned by this component. With Cache Components, BACK TO LOBBY keeps this
+ * route in the DOM hidden by Activity (display: none), and the hidden card would still match the `:has()` selector and
+ * widen the Lobby. The callback ref disables the stylesheet while hidden and re-enables it when shown (Next.js
+ * "Preserving UI state" guide, Global styles). Rendered on the server too, so the first paint is already wide.
+ */
+function ProfileWidePageStyle() {
+  return (
+    <style
+      data-testid="profile-wide-page-style"
+      ref={(style) => {
+        if (!style) return;
+        style.media = "";
+        return () => {
+          style.media = "not all";
+        };
+      }}
+    >
+      {PROFILE_WIDE_PAGE_CSS}
+    </style>
   );
 }
 

@@ -1387,13 +1387,10 @@
 }
 
 /* Desktop only: Profile Settings uses a wider page with Avatar and Display Name side by side, so it fits a 1280 x 720
-   screen without scrolling. Scoped to the page that contains the Profile Settings card; the other Online screens, tablet
-   and mobile keep the single 34rem column. */
+   screen without scrolling. The wider .online-page rule (56rem) is a page-level style owned by ProfileSettings
+   (ProfileWidePageStyle in profile-settings.tsx), so it is switched off while Cache Components keep the Profile route
+   hidden in the DOM; the other Online screens, tablet and mobile keep the single 34rem column. */
 @media (min-width: 1024px) {
-  .online-page:has(> .profile-settings) {
-    width: min(100%, 56rem);
-  }
-
   .online-card.profile-settings {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
