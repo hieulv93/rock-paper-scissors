@@ -4,7 +4,7 @@
 **Workstream:** WS-08 – Leaderboard  
 **Document type:** Technical Design  
 **Version:** 1.0  
-**Status:** Ready for PO review  
+**Status:** PO APPROVED — Official Technical Design Baseline  
 **Date:** 2026-12-14  
 **Target:** Online players only
 
@@ -618,7 +618,7 @@ WS-08 is ready for release validation when:
 
 ## 18. Approval and Authorization Boundaries
 
-This document requests PO approval of the WS-08 Technical Design V1.0.
+The Product Owner approved WS-08 Technical Design V1.0 on 2026-12-14. This version is the official technical design baseline for WS-08.
 
 PO approval of this design does not automatically authorize:
 
@@ -633,7 +633,8 @@ PO approval of this design does not automatically authorize:
 
 The shared avatar read capability, migration execution, and remote SQL verification each retain separate approval gates.
 
-**This document is a design contract only. It does not authorize feature implementation, database changes, remote verification, merge, or deployment.**
+**Approval record:** PO APPROVED — 2026-12-14. Version 1.0 is the official WS-08 technical design baseline.  
+**Authorization boundary:** This approval does not authorize feature implementation, migration creation or execution, Storage policy changes, remote SQL verification, merge, or deployment. Each retains its separate approval gate.
 
 ---
 
