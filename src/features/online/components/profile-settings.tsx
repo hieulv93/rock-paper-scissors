@@ -10,13 +10,10 @@ import {
   useState,
   type ChangeEvent,
   type FormEvent,
-  type PointerEvent,
 } from "react";
 import {
   AVATAR_ACCEPT,
-  AVATAR_CROP_CENTRED,
   avatarCropRect,
-  avatarMaxZoom,
   avatarRefreshDelay,
   avatarUploadFile,
   browserAvatarCanvas,
@@ -27,7 +24,6 @@ import {
   saveDisplayName,
   uploadAvatar,
   type AvatarCanvas,
-  type AvatarCropAdjust,
   type ProfileResponse,
 } from "../avatar-client";
 import {
@@ -53,7 +49,7 @@ type Busy = "name" | "upload" | "remove" | null;
  *
  * - Display Name: the WS-07A.1 rules from display-name.ts are applied before sending (the server and the database
  *   apply them again); `POST /api/online/profile`.
- * - Avatar: choose → square crop preview (zoom / move, by slider, keyboard or drag) → upload via the WS-07A.2 helper
+ * - Avatar: choose → preview of the centred 1:1 square crop (no manual crop controls) → upload via the WS-07A.2 helper
  *   (`prepareAvatarUpload` + `POST /api/online/profile/avatar`); remove via `DELETE`. Without a photo the default
  *   avatar (the Display Name initial) is shown.
  * - Name and avatar state are separate: a failed avatar operation never touches the unsaved name, and a failed name
@@ -86,7 +82,6 @@ export function ProfileSettings({
   const [nameNotice, setNameNotice] = useState<Notice>(null);
 
   const [selected, setSelected] = useState<Selected | null>(null);
-  const [adjust, setAdjust] = useState<AvatarCropAdjust>(AVATAR_CROP_CENTRED);
   const [decoding, setDecoding] = useState(false);
   const [avatarNotice, setAvatarNotice] = useState<Notice>(null);
 
@@ -94,7 +89,6 @@ export function ProfileSettings({
   const busyRef = useRef<Busy>(null);
   const nameInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const dragRef = useRef<{ pointerX: number; pointerY: number; start: AvatarCropAdjust; frame: number } | null>(null);
 
   const applyProfile = useCallback((next: ProfileView) => {
     setProfile(next);
@@ -149,7 +143,6 @@ export function ProfileSettings({
   useLayoutEffect(() => {
     return () => {
       setSelected(null);
-      setAdjust(AVATAR_CROP_CENTRED);
       setNameNotice(null);
       setAvatarNotice(null);
       setNameInvalid(false);
@@ -227,7 +220,6 @@ export function ProfileSettings({
 
   function clearSelection() {
     setSelected(null);
-    setAdjust(AVATAR_CROP_CENTRED);
   }
 
   async function chooseFile(event: ChangeEvent<HTMLInputElement>) {
@@ -249,18 +241,18 @@ export function ProfileSettings({
 
     const { blob, width, height } = source;
     setSelected({ source: blob, url: URL.createObjectURL(blob), width, height });
-    setAdjust(AVATAR_CROP_CENTRED);
     // Not saved yet: the current avatar stays until Upload photo succeeds.
     setAvatarNotice({
       kind: "pending",
-      text: "Photo ready. Adjust the square crop if you like, then choose Upload photo.",
+      text: "Photo ready. Choose Upload photo to save it as your avatar.",
     });
   }
 
   async function upload() {
     if (!selected || !begin("upload")) return;
     setAvatarNotice({ kind: "progress", text: "Uploading photo… Your current avatar stays until it is saved." });
-    const prepared = await prepareAvatarUpload(selected.source, avatarCanvas, adjust);
+    // The square is always the centred 1:1 crop, exactly as previewed.
+    const prepared = await prepareAvatarUpload(selected.source, avatarCanvas);
     if (!prepared.ok) {
       setAvatarNotice({ kind: "error", text: profileErrorMessage(prepared.code) });
       end();
@@ -285,38 +277,8 @@ export function ProfileSettings({
 
   // ---- Crop preview -------------------------------------------------------------------------------------------------
 
-  const crop = selected ? avatarCropRect(selected.width, selected.height, adjust) : null;
-  const maxZoom = selected ? avatarMaxZoom(selected.width, selected.height) : 1;
-  const canMoveX = selected && crop ? selected.width - crop.side > 0 : false;
-  const canMoveY = selected && crop ? selected.height - crop.side > 0 : false;
-
-  function startDrag(event: PointerEvent<HTMLDivElement>) {
-    if (!selected || busy) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    dragRef.current = {
-      pointerX: event.clientX,
-      pointerY: event.clientY,
-      start: adjust,
-      frame: event.currentTarget.getBoundingClientRect().width || 1,
-    };
-  }
-
-  function drag(event: PointerEvent<HTMLDivElement>) {
-    const state = dragRef.current;
-    if (!state || !selected) return;
-    const rect = avatarCropRect(selected.width, selected.height, state.start);
-    const scale = rect.side / state.frame; // source pixels per screen pixel
-    const slackX = selected.width - rect.side;
-    const slackY = selected.height - rect.side;
-    // Dragging the photo right shows more of its left side: the crop moves the opposite way.
-    const x = slackX > 0 ? state.start.x - (2 * (event.clientX - state.pointerX) * scale) / slackX : state.start.x;
-    const y = slackY > 0 ? state.start.y - (2 * (event.clientY - state.pointerY) * scale) / slackY : state.start.y;
-    setAdjust({ zoom: state.start.zoom, x: Math.max(-1, Math.min(1, x)), y: Math.max(-1, Math.min(1, y)) });
-  }
-
-  function endDrag() {
-    dragRef.current = null;
-  }
+  // Always the centred 1:1 square (the same default prepareAvatarUpload uses).
+  const crop = selected ? avatarCropRect(selected.width, selected.height) : null;
 
   // ---- Render -------------------------------------------------------------------------------------------------------
 
@@ -388,10 +350,6 @@ export function ProfileSettings({
                 role="img"
                 aria-label="Preview of your new avatar"
                 data-testid="avatar-crop-preview"
-                onPointerDown={startDrag}
-                onPointerMove={drag}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -503,60 +461,6 @@ export function ProfileSettings({
           JPEG, PNG, WebP or HEIC. Large photos are resized automatically and cropped to a square.
         </p>
 
-        {selected && crop ? (
-          <fieldset className="profile-crop__controls" disabled={working} data-testid="avatar-crop-controls">
-            <legend className="profile-settings__label">Adjust crop</legend>
-            {maxZoom > 1 ? (
-              <label className="profile-crop__control">
-                <span>Zoom</span>
-                <input
-                  type="range"
-                  min={1}
-                  max={maxZoom}
-                  step={0.01}
-                  value={adjust.zoom}
-                  aria-valuetext={`${Math.round(adjust.zoom * 100)}%`}
-                  onChange={(event) => setAdjust((current) => ({ ...current, zoom: Number(event.target.value) }))}
-                  data-testid="avatar-zoom"
-                />
-              </label>
-            ) : null}
-            {canMoveX ? (
-              <label className="profile-crop__control">
-                <span>Left – right</span>
-                <input
-                  type="range"
-                  min={-1}
-                  max={1}
-                  step={0.01}
-                  value={adjust.x}
-                  aria-valuetext={positionText(adjust.x, "left", "right")}
-                  onChange={(event) => setAdjust((current) => ({ ...current, x: Number(event.target.value) }))}
-                  data-testid="avatar-move-x"
-                />
-              </label>
-            ) : null}
-            {canMoveY ? (
-              <label className="profile-crop__control">
-                <span>Up – down</span>
-                <input
-                  type="range"
-                  min={-1}
-                  max={1}
-                  step={0.01}
-                  value={adjust.y}
-                  aria-valuetext={positionText(adjust.y, "top", "bottom")}
-                  onChange={(event) => setAdjust((current) => ({ ...current, y: Number(event.target.value) }))}
-                  data-testid="avatar-move-y"
-                />
-              </label>
-            ) : null}
-            {maxZoom <= 1 && !canMoveX && !canMoveY ? (
-              <p className="profile-settings__hint">This photo is already square.</p>
-            ) : null}
-          </fieldset>
-        ) : null}
-
         {busy === "upload" ? (
           <progress className="profile-settings__progress" aria-label="Uploading photo" data-testid="avatar-progress" />
         ) : null}
@@ -610,11 +514,6 @@ export function ProfileSettings({
       <BackToLobby />
     </section>
   );
-}
-
-function positionText(value: number, start: string, end: string): string {
-  if (Math.abs(value) < 0.05) return "Centred";
-  return value < 0 ? `Towards ${start}` : `Towards ${end}`;
 }
 
 /**

@@ -319,7 +319,7 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
 });
 
 describe("WS-07A.3 Profile Settings – avatar selection and crop", () => {
-  it("previews the chosen photo as a square crop with zoom and position controls", async () => {
+  it("previews the chosen photo as the centred square crop, without manual crop controls", async () => {
     const { canvas } = await renderSettings({ "GET /api/online/profile": [() => ok(profile())] });
     await user().upload(fileInput(), photoFile());
 
@@ -332,34 +332,15 @@ describe("WS-07A.3 Profile Settings – avatar selection and crop", () => {
     expect(image.style.top).toBe("0%");
     expect(canvas.decode).toHaveBeenCalledOnce();
     expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Photo ready");
+    expect(screen.getByTestId("avatar-unsaved-label")).toHaveTextContent("New photo · not saved yet");
 
-    const controls = screen.getByRole("group", { name: "Adjust crop" });
-    expect(within(controls).getByRole("slider", { name: "Zoom" })).toHaveAttribute("aria-valuetext", "100%");
-    expect(within(controls).getByRole("slider", { name: "Left – right" })).toHaveAttribute("aria-valuetext", "Centred");
-    expect(within(controls).queryByRole("slider", { name: "Up – down" })).toBeNull(); // no vertical room at 1×
-
-    fireEvent.change(within(controls).getByRole("slider", { name: "Zoom" }), { target: { value: "2" } });
-    expect(within(controls).getByRole("slider", { name: "Up – down" })).toBeVisible();
-    fireEvent.change(within(controls).getByRole("slider", { name: "Left – right" }), { target: { value: "-1" } });
-    expect(image.style.left).toBe("0%");
-    expect(image.style.width).toBe(`${(800 / 300) * 100}%`);
+    // The crop is automatic: no Adjust crop group, no sliders.
+    expect(screen.queryByRole("group", { name: "Adjust crop" })).toBeNull();
+    expect(screen.queryAllByRole("slider")).toHaveLength(0);
 
     await user().click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.queryByRole("img", { name: "Preview of your new avatar" })).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
-  });
-
-  it("moves the crop by dragging the preview", async () => {
-    await renderSettings({ "GET /api/online/profile": [() => ok(profile())] });
-    await user().upload(fileInput(), photoFile());
-    const preview = await screen.findByRole("img", { name: "Preview of your new avatar" });
-    preview.getBoundingClientRect = () => ({ width: 200, height: 200 }) as DOMRect;
-
-    fireEvent.pointerDown(preview, { clientX: 100, clientY: 100, pointerId: 1 });
-    fireEvent.pointerMove(preview, { clientX: 200, clientY: 100, pointerId: 1 }); // drag right: show more of the left
-    fireEvent.pointerUp(preview, { pointerId: 1 });
-
-    expect(screen.getByRole("slider", { name: "Left – right" })).toHaveAttribute("aria-valuetext", "Towards left");
   });
 
   it.each([
@@ -536,12 +517,11 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     fireEvent.change(nameInput(), { target: { value: "Unsaved Name" } });
     await user().upload(fileInput(), photoFile());
     await screen.findByRole("img", { name: "Preview of your new avatar" });
-    fireEvent.change(screen.getByRole("slider", { name: "Zoom" }), { target: { value: "2" } });
-    fireEvent.change(screen.getByRole("slider", { name: "Left – right" }), { target: { value: "1" } });
     await user().click(screen.getByRole("button", { name: "Upload photo" }));
 
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
-    expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 500, y: 150, side: 300 }, 512, {
+    // Exactly the previewed centred square (800 × 600 → 600 px square at x = 100).
+    expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 100, y: 0, side: 600 }, 512, {
       type: "image/webp",
       quality: 0.82,
     });
