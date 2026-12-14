@@ -33,6 +33,8 @@ Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for
 |---|---|---|---|
 | RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implemented; visual acceptance recorded | [RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
 | WS-03 Technical Specification V1.0 | Online Private Room match implementation contract | Implementation slices WS-03A–WS-03D completed and merged; current implementation is Single Round | [WS-03-Technical-Specification-V1.0.md](implementation/active/WS-03-Technical-Specification-V1.0.md) |
+| WS-07A Player Profile Technical Design | Online Player Profile technical design | Design reference; implementation status tracked separately | [WS-07A-Player-Profile-Technical-Design.md](implementation/active/WS-07A-Player-Profile-Technical-Design.md) |
+| WS-08 Leaderboard Technical Design V1.0 | Online Leaderboard ranking, aggregation, API, avatar access, and verification contract | Ready for PO review; implementation not authorized | [WS-08-Leaderboard-Technical-Design-V1.0.md](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md) |
 
 Approved artwork is in `design/approved/`.
 
