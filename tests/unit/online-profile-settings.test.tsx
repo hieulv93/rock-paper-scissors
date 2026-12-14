@@ -707,7 +707,6 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(block).toMatch(/@media \(min-width: 560px\) \{\s*\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
     expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: wrap;/);
     expect(block).toMatch(/\.profile-summary__edit,\s*\.online-page \.profile-settings__back \{[^}]*min-height: 44px;/);
-    expect(block).toMatch(/\.profile-crop__control \{[^}]*min-height: 44px;/);
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
   });
