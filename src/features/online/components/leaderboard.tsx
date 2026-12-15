@@ -408,7 +408,6 @@ function PersonalStats({
           />
         )}
         <p className="leaderboard__me-title">
-          <span className="leaderboard__me-label">Your statistics</span>
           {profile && (
             <span className="leaderboard__me-name" title={profile.displayName}>
               {profile.displayName}
