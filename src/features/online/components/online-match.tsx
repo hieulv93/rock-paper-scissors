@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { ResultDirectionArrow } from "@/features/game/components/quick-play/result-direction-arrow";
 import type { Move } from "@/features/game/types/domain";
 import {
   MATCH_FORMAT_LABEL,
@@ -43,12 +44,49 @@ const HAND_SRC: Record<"you" | "opponent", Record<Move, string>> = {
 // Upper-case labels, as Computer Mode's result labels ("WIN" / "LOSE" / "DRAW").
 const RESULT_TEXT = { win: "YOU WIN!", lose: "YOU LOSE!", draw: "DRAW!" } as const;
 const ROUND_OUTCOME_TEXT: Record<ViewerOutcome, string> = { win: "You win", lose: "You lose", draw: "Draw" };
+// Computer Mode's result badges (the Quick Play recent-results circles), reused by their global classes.
+const ROUND_BADGE: Record<ViewerOutcome, { letter: string; name: string }> = {
+  win: { letter: "W", name: "Win" },
+  lose: { letter: "L", name: "Lose" },
+  draw: { letter: "D", name: "Draw" },
+};
 
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 
 /** "Round 2" for a Main Round, "Tie-break 1" for a Tie-break round. */
 const roundName = (round: Pick<RoundViewModel, "type" | "typeRound">) =>
   round.type === "tiebreak" ? `Tie-break ${round.typeRound}` : `Round ${round.typeRound}`;
+
+/**
+ * One W / D / L badge per resolved round of this match, oldest on the left and latest on the right (the server's round
+ * order, as in the list below it), under the direction arrow shared with Computer Mode.
+ */
+function RoundBadges({ rounds }: { rounds: RoundViewModel[] }) {
+  return (
+    <div className="online-match__badges" data-testid="match-round-badges">
+      <div className="online-match__badges-track">
+        <ResultDirectionArrow />
+        <ol className="quick-play-session__recent" aria-label="Round results, oldest to newest">
+          {rounds.map((round) => {
+            const { letter, name } = ROUND_BADGE[round.outcome];
+            const label = `${roundName(round)}: ${name}`;
+            return (
+              <li
+                key={round.round}
+                className={`quick-play-session__badge quick-play-session__badge--${round.outcome}`}
+                aria-label={label}
+                title={label}
+                data-result={round.outcome}
+              >
+                <span aria-hidden="true">{letter}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
 
 /** Newer (or equal) authoritative state replaces the view; stale responses are ignored. */
 function newest(current: MatchStateView, next: MatchStateView) {
@@ -401,6 +439,8 @@ export function OnlineMatch({
             : `${SEAT_ROLE_LABEL[view.forfeit.leaverSeat]} left the room. You win by forfeit!`}
         </p>
       ) : null}
+
+      {completed && view.multiRound && view.rounds.length > 0 ? <RoundBadges rounds={view.rounds} /> : null}
 
       {completed && view.multiRound ? (
         <ol className="online-match__history" data-testid="match-history" aria-label="Rounds">

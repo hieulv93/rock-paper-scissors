@@ -901,6 +901,22 @@
   letter-spacing: 0.04em;
 }
 
+/* W / D / L badges of the match above the round list, with Computer Mode's direction arrow and badge styles. Always one
+   row, so left → right stays oldest → latest; a long Tie-break scrolls sideways inside its own area. */
+.online-match__badges {
+  margin-bottom: -0.5rem; /* closer to the list it summarizes */
+  padding-block: 2px;
+  overflow-x: auto;
+}
+
+.online-match__badges-track {
+  width: max-content;
+  margin-inline: auto;
+}
+
+/* Lighter than on Computer Mode's white plate, to stay bright on the navy card. */
+.online-match__badges .result-direction-arrow { color: #38bdf8; }
+
 .online-match__history {
   display: grid;
   gap: 0.25rem;
