@@ -242,15 +242,21 @@ describe("WS-08 WP-03 batch avatar signing", () => {
 });
 
 describe("WS-08 WP-03 credentials", () => {
-  it("uses only the request-scoped client: no service-role key is referenced by Online source", () => {
-    const dir = resolve(process.cwd(), "src/features/online");
+  it("references the service-role key only in the server-only avatar lookup (WS-09 security fix)", () => {
+    const dir = resolve(process.cwd(), "src");
     const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter(
       (f) => f.isFile() && /\.tsx?$/.test(f.name),
     );
     expect(files.length).toBeGreaterThan(0);
-    for (const file of files) {
-      const source = readFileSync(join(file.parentPath, file.name), "utf8");
-      expect(source, file.name).not.toMatch(/SERVICE_ROLE|service_role|serviceRole/);
-    }
+    const sources = files.map((f) => ({ name: f.name, source: readFileSync(join(f.parentPath, f.name), "utf8") }));
+    const matching = (pattern: RegExp) => sources.filter((f) => pattern.test(f.source)).map((f) => f.name);
+    expect(matching(/SERVICE_ROLE|service_role|serviceRole/)).toEqual(["avatar-lookup.ts"]);
+    expect(matching(/supabase\/avatar-lookup"/)).toEqual(["server-api.ts"]);
+    expect(matching(/NEXT_PUBLIC_\w*(SERVICE|SECRET)/)).toEqual([]);
+    const lookup = sources.find((f) => f.name === "avatar-lookup.ts")!.source;
+    expect(lookup.startsWith('import "server-only";')).toBe(true);
+    expect([...lookup.matchAll(/^export .*$/gm)].map((m) => m[0])).toEqual([
+      "export async function lookupAvatarObjectNames(",
+    ]);
   });
 });

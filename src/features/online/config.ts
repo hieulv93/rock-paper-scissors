@@ -2,8 +2,8 @@
  * Public Supabase settings for the WS-01/WS-02 POC (non-production `rps-arena-dev` only).
  *
  * Only the project URL and the publishable (anon) key are used: both are public by design and protected by RLS.
- * No service-role key is read anywhere in this application. When the values are missing, Online features report
- * "not configured" and Computer Mode is unaffected (it never touches this module).
+ * The service-role key is read only in supabase/avatar-lookup.ts, on the server. When the values are missing, Online
+ * features report "not configured" and Computer Mode is unaffected (it never touches this module).
  *
  * Each variable is read as a literal `process.env.NEXT_PUBLIC_*` expression so Next.js can inline it at build time.
  */

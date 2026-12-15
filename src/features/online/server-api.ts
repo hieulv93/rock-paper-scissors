@@ -3,6 +3,7 @@ import "server-only";
 import type { Move } from "@/features/game/types/domain";
 import { isPresenceKey, PRESENCE_MAX_PLAYERS, type MatchFormat, type RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
+import { lookupAvatarObjectNames } from "./supabase/avatar-lookup";
 import type { OnlineErrorCode } from "./errors";
 import { classifyRpcError, logRpcFailure } from "./rpc-error";
 import {
@@ -372,14 +373,16 @@ export const LEADERBOARD_DEFAULT_PAGE_SIZE = 25;
 export const LEADERBOARD_MAX_PAGE_SIZE = 50;
 
 /**
- * One ranked player as returned by rps_get_online_leaderboard (server-only shape). `avatarObjectName` is the opaque
- * v1/<uuid> name of the player's current avatar, used only for server-side signing: never return it to clients.
+ * One ranked player as returned by rps_get_online_leaderboard (server-only shape). `avatarKey` is the opaque key of a
+ * player with a custom avatar, resolved to the Storage object name on the server only: never return either to clients.
+ * Before the WS-09 migration the function returns `avatarObjectName` (the name itself) instead.
  * `winRate` is display-only (one decimal place), null when wins + losses = 0.
  */
 export type LeaderboardEntryRecord = {
   rank: number;
   displayName: string;
-  avatarObjectName: string | null;
+  avatarKey?: string | null;
+  avatarObjectName?: string | null;
   wins: number;
   draws: number;
   losses: number;
@@ -410,7 +413,7 @@ export type LeaderboardRecord = {
  * One ranked player as returned to clients (WS-08 WP-03). The opaque object name is replaced by a signed URL valid
  * until `avatarUrlExpiresAt` (15 minutes), or null for the default avatar (no custom avatar, or signing denied/failed).
  */
-export type LeaderboardEntryView = Omit<LeaderboardEntryRecord, "avatarObjectName"> & {
+export type LeaderboardEntryView = Omit<LeaderboardEntryRecord, "avatarKey" | "avatarObjectName"> & {
   avatarUrl: string | null;
   avatarUrlExpiresAt: string | null;
 };
@@ -419,7 +422,7 @@ export type LeaderboardView = Omit<LeaderboardRecord, "entries"> & { entries: Le
 
 /** The guest page as returned by rps_get_public_leaderboard: public ranking data only, no caller and no avatar names. */
 export type PublicLeaderboardRecord = Omit<LeaderboardRecord, "entries" | "currentPlayer"> & {
-  entries: Omit<LeaderboardEntryRecord, "avatarObjectName">[];
+  entries: Omit<LeaderboardEntryRecord, "avatarKey" | "avatarObjectName">[];
 };
 
 /** The guest response: the signed-in shape without `currentPlayer`; avatar fields are always null (default avatar). */
@@ -435,10 +438,10 @@ export async function toLeaderboardView(
 ): Promise<OnlineResult<LeaderboardView>> {
   if (!result.ok) return result;
   const { page, pageSize, totalRankedPlayers, totalPages, entries, currentPlayer } = result.data;
-  const signed = await signAvatarUrls(
-    supabase,
-    entries.map((entry) => entry.avatarObjectName),
-  );
+  const names = await lookupAvatarObjectNames(entries.map((entry) => entry.avatarKey));
+  const objectNameOf = (entry: LeaderboardEntryRecord) =>
+    entry.avatarObjectName ?? (entry.avatarKey ? (names.get(entry.avatarKey) ?? null) : null);
+  const signed = await signAvatarUrls(supabase, entries.map(objectNameOf));
   return {
     ok: true,
     data: {
@@ -446,8 +449,9 @@ export async function toLeaderboardView(
       pageSize,
       totalRankedPlayers,
       totalPages,
-      entries: entries.map(({ rank, displayName, avatarObjectName, wins, draws, losses, eligibleMatches, winRate }) => {
-        const avatar = avatarObjectName ? signed.get(avatarObjectName) : undefined;
+      entries: entries.map((entry) => {
+        const { rank, displayName, wins, draws, losses, eligibleMatches, winRate } = entry;
+        const avatar = signed.get(objectNameOf(entry) ?? "");
         return {
           rank,
           displayName,
@@ -563,16 +567,16 @@ export async function getPublicLeaderboard(
 /** WS-09 player status, derived by the database from rooms, matches and rematch requests only. */
 export type OnlinePlayerStatus = "available" | "online" | "in_match";
 
-/** One connected player as returned by rps_get_online_players (server-only shape: the object name is only for signing). */
+/** One connected player as returned by rps_get_online_players; `avatarKey` is null without a custom avatar. */
 type OnlinePlayerRecord = {
   key: string;
   displayName: string;
-  avatarObjectName: string | null;
+  avatarKey: string | null;
   status: OnlinePlayerStatus;
 };
 
 /** One connected player as returned to clients. `key` is the opaque presence key, not the RPS User ID. */
-export type OnlinePlayerView = Omit<OnlinePlayerRecord, "avatarObjectName"> & {
+export type OnlinePlayerView = Omit<OnlinePlayerRecord, "avatarKey"> & {
   avatarUrl: string | null;
   avatarUrlExpiresAt: string | null;
 };
@@ -588,21 +592,23 @@ export function getMyPresenceKey(supabase: ServerSupabase) {
   return callRpc<string>(supabase, "rps_get_my_presence_key");
 }
 
-/** WS-09: whitelisted public fields of the given players, with batch-signed avatars (a failed one becomes null). */
+/**
+ * WS-09: whitelisted public fields of the given players, with batch-signed avatars (a failed one becomes null). The
+ * caller's session is validated by rps_get_online_players first; only then are the returned avatar keys resolved to
+ * Storage object names with server-only access.
+ */
 export async function getOnlinePlayers(
   supabase: ServerSupabase,
   keys: string[],
 ): Promise<OnlineResult<OnlinePlayerView[]>> {
   const result = await callRpc<OnlinePlayerRecord[]>(supabase, "rps_get_online_players", { p_keys: keys });
   if (!result.ok) return result;
-  const signed = await signAvatarUrls(
-    supabase,
-    result.data.map((player) => player.avatarObjectName),
-  );
+  const names = await lookupAvatarObjectNames(result.data.map((player) => player.avatarKey));
+  const signed = await signAvatarUrls(supabase, [...names.values()]);
   return {
     ok: true,
-    data: result.data.map(({ key, displayName, avatarObjectName, status }) => {
-      const avatar = avatarObjectName ? signed.get(avatarObjectName) : undefined;
+    data: result.data.map(({ key, displayName, avatarKey, status }) => {
+      const avatar = avatarKey ? signed.get(names.get(avatarKey) ?? "") : undefined;
       return { key, displayName, status, avatarUrl: avatar?.url ?? null, avatarUrlExpiresAt: avatar?.expiresAt ?? null };
     }),
   };

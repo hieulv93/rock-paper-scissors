@@ -27,7 +27,7 @@ const entry = {
   losses: 2,
   eligibleMatches: 26,
   winRate: 90.9,
-} satisfies Required<LeaderboardEntryRecord>;
+} satisfies Required<Omit<LeaderboardEntryRecord, "avatarKey">>; // WS-09 replaces avatarObjectName by avatarKey
 const currentPlayer = {
   rank: null,
   wins: 3,

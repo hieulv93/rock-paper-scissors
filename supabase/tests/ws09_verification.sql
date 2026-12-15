@@ -18,7 +18,7 @@ begin;
 do $verify$
 declare
   v_letters constant text[] := array['A', 'B', 'C', 'V', 'U'];
-  v_keys_re constant text[] := array['avatarObjectName', 'displayName', 'key', 'status'];
+  v_keys_re constant text[] := array['avatarKey', 'displayName', 'key', 'status'];
   n integer := 0;
   i integer;
   v_letter text;
@@ -29,6 +29,9 @@ declare
   v_room uuid; v_code text; v_match uuid; v_request uuid;
   v_count integer;
   v_fn text;
+  v_mid uuid;
+  v_avatar text;
+  v_avatar_key uuid;
 
 begin
   -- ----- WS09-0: functions and privileges -----
@@ -43,6 +46,24 @@ begin
   if has_function_privilege('authenticated', 'public.rps_presence_key(uuid)', 'execute')
      or has_function_privilege('anon', 'public.rps_presence_key(uuid)', 'execute') then
     raise exception 'FAIL WS09-0: rps_presence_key must not be callable by clients';
+  end if;
+  n := n + 1;
+
+  -- ----- WS09-0: object names are for the server only; no client role may execute a function that resolves them -----
+  foreach v_fn in array array['public.rps_get_avatar_object_names(uuid[])', 'public.rps_avatar_key(uuid)',
+                              'public.rps_profile_record(uuid)'] loop
+    if has_function_privilege('authenticated', v_fn, 'execute') or has_function_privilege('anon', v_fn, 'execute') then
+      raise exception 'FAIL WS09-0: % must not be callable by clients', v_fn;
+    end if;
+  end loop;
+  if not has_function_privilege('service_role', 'public.rps_get_avatar_object_names(uuid[])', 'execute') then
+    raise exception 'FAIL WS09-0: the server cannot resolve avatar keys';
+  end if;
+  if has_column_privilege('authenticated', 'public.rps_users', 'avatar_path', 'select')
+     or has_column_privilege('anon', 'public.rps_users', 'avatar_path', 'select')
+     or has_any_column_privilege('authenticated', 'public.rps_avatar_objects', 'select')
+     or has_any_column_privilege('anon', 'public.rps_avatar_objects', 'select') then
+    raise exception 'FAIL WS09-0: a client role can read avatar object names from a table';
   end if;
   n := n + 1;
 
@@ -196,6 +217,62 @@ begin
   execute 'reset role';
   if (select count(*) from jsonb_array_elements(v_res) e where e->>'status' = 'available') <> 2 then
     raise exception 'FAIL WS09-10: players are not available after leaving: %', v_res;
+  end if;
+  n := n + 1;
+
+  -- ----- WS09-11: A has a custom avatar and enough matches to be ranked. Another player gets A's avatar key, never -----
+  -- ----- the object name, from both list RPCs, and cannot resolve the key; the server (service_role) can. -----
+  perform set_config('request.jwt.claims', json_build_object('sub', v_auth->>'A', 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  v_avatar := public.rps_begin_avatar_upload()->>'objectName';
+  insert into storage.objects (bucket_id, name) values ('rps-avatars', v_avatar);
+  perform public.rps_commit_avatar_upload(v_avatar);
+  execute 'reset role';
+  for i in 1 .. 10 loop
+    v_mid := gen_random_uuid();
+    insert into public.rps_matches (id, source_type, status, started_at, completed_at, winner_seat)
+    values (v_mid, 'direct_challenge', 'completed', now(), now(), 1);
+    insert into public.rps_match_players (match_id, rps_user_id, seat)
+    values (v_mid, (v_rps->>'A')::uuid, 1), (v_mid, (v_rps->>'B')::uuid, 2);
+  end loop;
+
+  perform set_config('request.jwt.claims', json_build_object('sub', v_auth->>'V', 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  v_res := public.rps_get_online_players(array[(v_key->>'A')::uuid, (v_key->>'B')::uuid]);
+  select (e->>'avatarKey')::uuid into v_avatar_key from jsonb_array_elements(v_res) e where e->>'key' = v_key->>'A';
+  if v_avatar_key is null
+     or (select e->'avatarKey' from jsonb_array_elements(v_res) e where e->>'key' = v_key->>'B') <> 'null'::jsonb
+     or v_res::text like '%' || substr(v_avatar, 4) || '%' or v_res::text like '%' || (v_rps->>'A') || '%'
+     or substr(v_avatar, 4) = v_avatar_key::text then
+    raise exception 'FAIL WS09-11: rps_get_online_players reveals an object name or misses the avatar key';
+  end if;
+  i := 1;
+  v_count := 0;
+  loop
+    v_res := public.rps_get_online_leaderboard(i, 50);
+    exit when jsonb_array_length(v_res->'entries') = 0;
+    if v_res::text like '%avatarObjectName%' or v_res::text like '%"v1/%'
+       or v_res::text like '%' || substr(v_avatar, 4) || '%' then
+      raise exception 'FAIL WS09-11: rps_get_online_leaderboard reveals an object name';
+    end if;
+    v_count := v_count + (select count(*) from jsonb_array_elements(v_res->'entries') e
+                          where e->>'avatarKey' = v_avatar_key::text);
+    i := i + 1;
+  end loop;
+  if v_count <> 1 then raise exception 'FAIL WS09-11: A is not on the leaderboard once with the same avatar key'; end if;
+  begin
+    perform public.rps_get_avatar_object_names(array[v_avatar_key]);
+    raise exception 'FAIL WS09-11: a signed-in player can resolve an avatar key';
+  exception when insufficient_privilege then null;
+  end;
+  execute 'reset role';
+
+  perform set_config('request.jwt.claims', '{"role":"service_role"}', true);
+  perform set_config('role', 'service_role', true);
+  v_res := public.rps_get_avatar_object_names(array[v_avatar_key, gen_random_uuid()]);
+  execute 'reset role';
+  if v_res <> jsonb_build_array(jsonb_build_object('avatarKey', v_avatar_key, 'objectName', v_avatar)) then
+    raise exception 'FAIL WS09-11: the server did not get exactly A''s current object name';
   end if;
   n := n + 1;
 
