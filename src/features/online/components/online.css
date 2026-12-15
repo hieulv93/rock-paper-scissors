@@ -1385,6 +1385,13 @@
   }
 }
 
+/* PC result screen: the lower result plate of the phones; its larger type is unchanged. */
+@media (min-width: 1024px) {
+  .online-match[data-phase="completed"] .online-match__result {
+    padding-block: 0.375rem;
+  }
+}
+
 /* WS-06 Room lifecycle: the active match keeps "Back to Lobby" (resumable) beside an explicit "Leave room"
    (with a confirmation), and a forfeit result names the player who left. */
 .online-match__exits {
