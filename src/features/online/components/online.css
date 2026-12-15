@@ -2052,6 +2052,62 @@
   white-space: nowrap;
 }
 
+/* Desktop (>= 1024px): the Ranking uses most of the window (page width in LeaderboardWidePageStyle). Proportional columns
+   share the extra width, so the numbers never end up far from the player they belong to, and W / D / L / Played are
+   regular weight: the player and the Top 3 ranks lead. Phones and tablets keep the rules above and below. */
+@media (min-width: 1024px) {
+  .leaderboard__me {
+    gap: 0.5rem 2rem;
+    padding: 0.75rem 1.5rem;
+  }
+
+  .leaderboard__me-identity {
+    flex: 0 1 auto;
+    gap: 0.875rem;
+    max-width: 45%;
+  }
+
+  .leaderboard__stats {
+    flex: 1 1 auto;
+    justify-content: space-evenly;
+  }
+
+  .leaderboard__stat {
+    gap: 0.5rem;
+  }
+
+  .leaderboard__stat:not(.leaderboard__stat--secondary) dd {
+    font-weight: 400;
+  }
+
+  .leaderboard__table {
+    table-layout: fixed;
+  }
+
+  .leaderboard__table .leaderboard__col-rank { width: 7%; }
+  .leaderboard__table .leaderboard__col-player { width: 39%; }
+  .leaderboard__table .leaderboard__col-num { width: 9%; }
+  .leaderboard__table .leaderboard__col-num--played { width: 12%; }
+  .leaderboard__table .leaderboard__col-num--secondary { width: 15%; }
+
+  .leaderboard__table tr > :last-child {
+    padding-right: 2rem;
+  }
+
+  .leaderboard__name {
+    max-width: none;
+  }
+
+  .leaderboard__table td.leaderboard__num {
+    font-weight: 400;
+  }
+
+  .leaderboard__table td.leaderboard__num--secondary {
+    font-size: 1rem;
+    font-weight: 500;
+  }
+}
+
 /* Phones: the table is the main content. Title and player count on top, one slim line for the player's own rank, then a
    table that always fits the screen width (no sideways scrolling): the number columns grow with their longest number and
    the Player column takes the rest, with long names cut by an ellipsis (full name in the tooltip). */

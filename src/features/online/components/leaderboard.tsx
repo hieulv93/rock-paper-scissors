@@ -509,11 +509,12 @@ function ResultBadge({ outcome, className }: { outcome: Outcome; className: stri
 }
 
 /**
- * Desktop page width for the standings table (34rem → 52rem from 768px), and no "Back to Computer Mode" footer: the card
+ * Page width for the standings table (34rem → 52rem from 768px → most of the window, at most 1500px, from 1024px), and no "Back to Computer Mode" footer: the card
  * has its own BACK TO ONLINE LOBBY. See LeaderboardWidePageStyle.
  */
 export const LEADERBOARD_WIDE_PAGE_CSS =
   "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } } " +
+  "@media (min-width: 1024px) { .online-page:has(> .leaderboard) { width: min(94%, 93.75rem); } } " +
   ".online-page:has(> .leaderboard) > .online-footer { display: none; }";
 
 /**
