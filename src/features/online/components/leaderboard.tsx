@@ -13,11 +13,13 @@ import {
   isAvatarUrlUsable,
   leaderboardRefreshDelay,
   personalRankPlacement,
+  type LeaderboardPage,
   type LeaderboardPageSize,
 } from "../leaderboard-client";
-import type { LeaderboardPlayerRecord, LeaderboardView, ProfileView } from "../server-api";
+import type { LeaderboardPlayerRecord, ProfileView } from "../server-api";
 import { leaderboardErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
+import { RankBadge } from "./rank-badge";
 
 /** Phone layout breakpoint (same as online.css): phones have no page-size selector, so they use the largest size. */
 const PHONE_MEDIA = "(width < 560px)";
@@ -32,10 +34,11 @@ function initialPageSize(): LeaderboardPageSize {
 /** Why a request was made (Design V1.1 §11.4): navigation and scheduled refreshes start a new cycle; a retry does not. */
 type RequestKind = "navigate" | "scheduled" | "retry";
 
-type Loaded = { key: string; data: LeaderboardView } | { key: string; error: string };
+type Loaded = { key: string; data: LeaderboardPage } | { key: string; error: string };
 
 /**
  * WS-08 WP-05 Online Leaderboard (Technical Design V1.1 §11; the server page has already checked the session).
+ * `guest`: the ranking only. No personal statistics are rendered and no Profile is requested.
  *
  * - Reads `GET /api/online/leaderboard`; ranking, qualification and Win Rate come from the server unchanged.
  * - The caller's own statistics come from `currentPlayer`; their Display Name and avatar from the existing Profile
@@ -45,7 +48,7 @@ type Loaded = { key: string; data: LeaderboardView } | { key: string; error: str
  *   scheduled refresh (a new URL does not reset it); errors arriving together share one request. A failed navigation
  *   or scheduled refresh shows an error, never the previous ranking as current, and is not retried automatically.
  */
-export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
+export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof fetch; guest?: boolean } = {}) {
   const ids = useId();
   const headingId = `${ids}-heading`;
   const pageSizeId = `${ids}-page-size`;
@@ -117,6 +120,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
 
   // The caller's Display Name and avatar for the personal area (Profile API). Optional: statistics never depend on it.
   useEffect(() => {
+    if (guest) return;
     let cancelled = false;
     void fetchProfile(fetchImpl).then((result) => {
       if (!cancelled && result.ok) setProfile(result.profile);
@@ -124,7 +128,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
     return () => {
       cancelled = true;
     };
-  }, [fetchImpl]);
+  }, [fetchImpl, guest]);
 
   const onAvatarError = useCallback(
     (position: number, url: string) => {
@@ -170,13 +174,16 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
         RPS RANKING
       </h2>
 
-      <PersonalStats
-        player={data?.currentPlayer ?? null}
-        placement={data ? personalRankPlacement(data.currentPlayer.rank, data.entries) : "unranked"}
-        profile={profile}
-        profileAvatarBroken={profileAvatarBroken}
-        onProfileAvatarError={() => setProfileAvatarBroken(true)}
-      />
+      {/* Also hidden if the session ended meanwhile: the response is then the guest one, without `currentPlayer`. */}
+      {!guest && (!data || data.currentPlayer) && (
+        <PersonalStats
+          player={data?.currentPlayer ?? null}
+          placement={data?.currentPlayer ? personalRankPlacement(data.currentPlayer.rank, data.entries) : "unranked"}
+          profile={profile}
+          profileAvatarBroken={profileAvatarBroken}
+          onProfileAvatarError={() => setProfileAvatarBroken(true)}
+        />
+      )}
 
       <p className="leaderboard__status" role="status" aria-live="polite" data-testid="leaderboard-status">
         {loading ? (
@@ -274,11 +281,14 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
                       <td className="leaderboard__rank">#{entry.rank}</td>
                       <th scope="row" className="leaderboard__player">
                         <span className="leaderboard__player-inner">
-                          <ProfileAvatar
-                            avatarUrl={usable ? entry.avatarUrl : null}
-                            size="small"
-                            onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
-                          />
+                          <span className="leaderboard__avatar">
+                            <ProfileAvatar
+                              avatarUrl={usable ? entry.avatarUrl : null}
+                              size="small"
+                              onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
+                            />
+                            <RankBadge rank={entry.rank} />
+                          </span>
                           <span className="leaderboard__name" title={entry.displayName}>
                             {entry.displayName}
                           </span>

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-/** WS-08 WP-05 Online Leaderboard, reached from the Online Lobby. Signed-in Online players only. */
+/** WS-08 WP-05 Online Leaderboard, reached from the Landing, the Online Lobby or its URL. Guests and signed-in players. */
 export default function OnlineLeaderboardPage() {
   return (
     <Suspense fallback={<p className="online-note">Loading RPS RANKING…</p>}>

@@ -3,8 +3,8 @@ import Link from "next/link";
 /**
  * WS-08 WP-05 Landing entry to the Online Leaderboard: a secondary action next to PLAY ONLINE, in the same treatment
  * (never competing with PLAY NOW). A navigation link only: Computer Mode state is untouched, and prefetch is off so the
- * Landing never requests Online routes (or reaches Supabase) unless the player chooses it. Signed-out players see the
- * Leaderboard page's sign-in prompt; the server and API still decide access.
+ * Landing never requests Online routes (or reaches Supabase) unless the player chooses it. Guests see the same
+ * ranking without personal statistics; the server and API decide what each visitor may read.
  */
 export function LeaderboardLink() {
   return (

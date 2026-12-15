@@ -1,17 +1,16 @@
-import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
-import { LEADERBOARD_PATH } from "../leaderboard-client";
 import { authErrorMessages, identityUnavailableMessage } from "./messages";
 import { Leaderboard } from "./leaderboard";
 
 /**
- * WS-08 WP-05 Leaderboard page body. Signed-in Online players only (PO-WS08-01): the session is validated with the Auth
- * server (getUser) and the RPS identity resolved, exactly as for the Online Lobby and Profile Settings, before the
- * Leaderboard renders. Signed out → a sign-in link that returns here; no RPS identity → the Lobby's identity message.
- * The data itself is read by the client from `GET /api/online/leaderboard`, which checks the session again: hiding UI is
- * never the authorization. No RPS User ID, auth ID or Storage path is rendered.
+ * WS-08 WP-05 Leaderboard page body. Open to guests (PO decision 2026-12-15, replaces PO-WS08-01): signed out → the same
+ * ranking without personal statistics. Signed in → the session is validated with the Auth server (getUser) and the RPS
+ * identity resolved, as for the Online Lobby; no RPS identity → the Lobby's identity message. The data itself is read by
+ * the client from `GET /api/online/leaderboard`, which decides again what the caller may read: hiding UI is never the
+ * authorization. No RPS User ID, auth ID or Storage path is rendered. The keys remount the list when the player signs in
+ * or out, so no personal data carries over.
  */
 export async function LeaderboardScreen() {
   const supabase = await createServerSupabase();
@@ -22,13 +21,10 @@ export async function LeaderboardScreen() {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <p className="online-card online-card--light leaderboard-sign-in" data-testid="leaderboard-sign-in-required">
-        Please{" "}
-        <Link href={`/online?next=${encodeURIComponent(LEADERBOARD_PATH)}`} prefetch={false}>
-          sign in
-        </Link>{" "}
-        to see RPS RANKING. You will come back here afterwards.
-      </p>
+      <>
+        <LandingBackground />
+        <Leaderboard key="guest" guest />
+      </>
     );
   }
 
@@ -45,7 +41,7 @@ export async function LeaderboardScreen() {
     <>
       {/* Computer Mode's background artwork, as on the Lobby and Profile Settings. */}
       <LandingBackground />
-      <Leaderboard />
+      <Leaderboard key="player" />
     </>
   );
 }

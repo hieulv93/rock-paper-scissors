@@ -126,3 +126,29 @@ describe("WS-08 migration matches the TypeScript contract", () => {
     expect(MIGRATION).not.toMatch(/grant execute on function public\.rps_get_online_leaderboard[^;]*\banon\b/);
   });
 });
+
+describe("public (guest) leaderboard migration", () => {
+  const PUBLIC = readFileSync(resolve(process.cwd(), "supabase/migrations/20261218000000_public_leaderboard.sql"), "utf8");
+  const start = PUBLIC.indexOf("create function public.rps_get_public_leaderboard");
+  const PUBLIC_BODY = PUBLIC.slice(start, PUBLIC.indexOf("$$;", start));
+  const ranking = (sql: string) =>
+    sql.slice(sql.indexOf("with valid_matches as ("), sql.indexOf("(select count(*) from ranked)")).replace(/\r/g, "");
+
+  it("uses exactly the ranking of rps_get_online_leaderboard", () => {
+    expect(ranking(PUBLIC_BODY).length).toBeGreaterThan(500);
+    expect(ranking(PUBLIC_BODY)).toBe(ranking(BODY));
+  });
+
+  it("returns only public fields: no caller, avatar object name or identifier", () => {
+    const keys = [...PUBLIC_BODY.matchAll(/'([a-z][A-Za-z]*)',\s/g)].map((m) => m[1]).sort();
+    expect(keys).toEqual(
+      ["displayName", "draws", "eligibleMatches", "entries", "losses", "page", "pageSize", "rank", "totalPages", "totalRankedPlayers", "winRate", "wins"],
+    );
+    expect(PUBLIC_BODY).not.toMatch(/avatar|currentPlayer|rps_require_user/);
+  });
+
+  it("is granted to anon only and leaves the signed-in function's grants alone", () => {
+    const grants = [...PUBLIC.matchAll(/^grant [^;]+;/gm)].map((m) => m[0]);
+    expect(grants).toEqual(["grant execute on function public.rps_get_public_leaderboard(integer, integer) to anon;"]);
+  });
+});

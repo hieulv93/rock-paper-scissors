@@ -552,11 +552,26 @@ describe("WS-08 WP-05 Leaderboard – signed avatar URL lifecycle", () => {
 });
 
 describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
-  it("asks a signed-out visitor to sign in and return to the Leaderboard", async () => {
+  it("shows a guest the ranking without personal statistics, a sign-in prompt or a Profile request", async () => {
+    const { currentPlayer: _caller, ...publicBoard } = board();
+    void _caller;
+    leaderboardRoute = () => jsonResponse({ leaderboard: publicBoard });
+    vi.stubGlobal("fetch", fetchImpl);
     render(await LeaderboardScreen());
-    const notice = screen.getByTestId("leaderboard-sign-in-required");
-    expect(within(notice).getByRole("link", { name: "sign in" })).toHaveAttribute("href", "/online?next=%2Fonline%2Fleaderboard");
-    expect(screen.queryByTestId("leaderboard")).toBeNull();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(screen.queryByTestId("leaderboard-me")).toBeNull();
+    expect(screen.queryByTestId("leaderboard-error")).toBeNull();
+    expect(screen.queryByRole("link", { name: /sign in/i })).toBeNull();
+    expect(vi.mocked(fetchImpl).mock.calls.map(([input]) => String(input))).not.toContain("/api/online/profile");
+    vi.unstubAllGlobals();
+  });
+
+  it("gives the Top 3 icon by the server's rank, never by position", async () => {
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ entries: [entry(1, "A"), entry(1, "B"), entry(3, "C"), entry(4, "D")] }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(rows().map((row) => within(row).queryByTestId("rank-badge")?.getAttribute("data-rank") ?? null)).toEqual(["1", "1", "3", null]);
   });
 
   it("shows the identity message without a valid RPS identity", async () => {
