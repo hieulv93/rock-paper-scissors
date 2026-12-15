@@ -3,7 +3,7 @@
 
 - **Workstream:** WS-09 – Online Player Presence
 - **Target:** Web application only
-- **Status:** Approved for implementation
+- **Status:** Ready for Dev Migration Review
 - **Purpose:** Deliver a working realtime online-player list in the Online Lobby with trustworthy availability indicators.
 - **Review approach:** One consolidated review only, after implementation and validation. Do not create intermediate drafts or request repeated document reviews.
 
