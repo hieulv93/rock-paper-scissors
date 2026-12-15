@@ -95,7 +95,9 @@ Reuse existing profile/avatar infrastructure:
 - Public display name.
 - Current avatar through the existing secure signing mechanism.
 - Existing default-avatar fallback.
-- Never expose private Storage object paths.
+- Never return **another player's** Storage object path from an RPC that a client can call. `rps_get_online_players` and `rps_get_online_leaderboard` return an opaque `avatarKey` instead (null without a custom avatar).
+- The existing profile and upload RPCs may still return the caller's **own** object names; do not redesign that flow.
+- The browser receives a signed URL, valid for 15 minutes. It contains the Storage path, which is accepted; an image proxy is not required.
 - Do not make the avatar bucket public.
 - Do not create a duplicate profile API or avatar implementation.
 
@@ -154,6 +156,14 @@ If private Realtime channel authorization requires a migration:
 - Use least-privilege policies.
 - Do not weaken existing RLS or Storage policies.
 - Add a focused SQL verification script where applicable.
+
+Avatar key lookup (PO decision 2026-12-15; amends WS-08 Technical Design Sections 9.4–9.5):
+- Only the server resolves an `avatarKey` to an object name, through `rps_get_avatar_object_names`, which only `service_role` may execute.
+- The server uses `SUPABASE_SERVICE_ROLE_KEY` for this lookup only. The key never reaches the browser and never has a `NEXT_PUBLIC_` prefix.
+- The caller's session is validated by the player or leaderboard RPC first. Only keys returned by that RPC are looked up, never keys from request input; guests and unmapped accounts cause no lookup.
+- Signing uses the caller's own session and the existing Storage policies, not the service role.
+- If the key is missing, or the lookup or signing fails, the default avatar is shown and the list keeps working.
+- Rolling back Presence must keep this protection, including the patched leaderboard RPC.
 
 **Preparation is authorized; remote mutation is not.**
 - Do not execute SQL or migrations on Supabase Dev or Production.

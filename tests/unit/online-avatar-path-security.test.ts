@@ -84,6 +84,16 @@ describe("avatar object names in client-executable RPCs", () => {
     expect([...grants.get("rps_avatar_key")!]).toEqual([]);
   });
 
+  it("documents a Presence rollback that keeps the avatar protection", () => {
+    const sql = readFileSync(join(DIR, "20261219000000_ws09_online_presence.sql"), "utf8").replace(/\r/g, "");
+    const rollback = sql.slice(sql.indexOf("-- ROLLBACK (manual"));
+    const statements = rollback.split("\n").filter((line) => /^--\s+(create|alter|grant|revoke|drop) /i.test(line));
+    expect(statements).toHaveLength(7);
+    expect(statements.filter((line) => !/^--   drop (policy|function|index) /.test(line))).toEqual([]);
+    expect(statements.join("\n")).not.toMatch(/avatar|leaderboard/);
+    expect(rollback).toContain("Never restore rps_get_online_leaderboard");
+  });
+
   it("changes nothing else in the WS-08 leaderboard function", () => {
     const body = (file: string) => {
       const { sql } = MIGRATIONS.find((m) => m.file.startsWith(file))!;

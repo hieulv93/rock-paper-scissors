@@ -45,7 +45,8 @@
 --   it has just received from an RPC that validated the caller, then signs the URLs with the caller's own session.
 --   rps_get_online_leaderboard (WS-08) returned avatarObjectName to authenticated, the same exposure by another route:
 --   it now returns avatarKey. Ranking, paging, currentPlayer and all other fields are copied unchanged. This replaces
---   WS-08 Technical Design 9.4 / 9.5 (object names visible to clients, no service-role key) for signed-in players.
+--   WS-08 Technical Design 9.4 / 9.5 (object names visible to clients, no service-role key) for signed-in players; see
+--   the amendment of 2026-12-15 in that document.
 --   After this migration ws08_verification.sql no longer matches that field; ws09_verification.sql checks it instead.
 --   rps_get_my_profile and the avatar upload functions still return the caller's OWN object names only.
 --
@@ -376,7 +377,12 @@ $$;
 commit;
 
 -- =====================================================================================================================
--- ROLLBACK (manual, only if needed). This migration stores no data; the Lobby then shows "unavailable" for the list.
+-- ROLLBACK (manual, only if needed). Two separate things; only A is a safe rollback. This migration stores no data.
+--
+-- A. Presence only (safe). The Lobby then shows "unavailable" for the list. The patched rps_get_online_leaderboard,
+--    rps_avatar_key, rps_users_avatar_key_idx and rps_get_avatar_object_names STAY: the leaderboard and the server need
+--    them. To bring Presence back later, write a new migration with only the Presence parts (this file would stop,
+--    without changing anything, because the avatar functions already exist).
 --   begin;
 --   drop policy rps_online_players_track on realtime.messages;
 --   drop policy rps_online_players_receive on realtime.messages;
@@ -385,10 +391,12 @@ commit;
 --   drop function public.rps_presence_can_connect();
 --   drop index public.rps_users_presence_key_idx;
 --   drop function public.rps_presence_key(uuid);
---   -- Leaderboard: first run the "create function public.rps_get_online_leaderboard" statement of
---   -- 20261216010000_ws08_online_leaderboard.sql as "create or replace" (this exposes object names again), then:
---   drop function public.rps_get_avatar_object_names(uuid[]);
---   drop index public.rps_users_avatar_key_idx;
---   drop function public.rps_avatar_key(uuid);
 --   commit;
+--
+-- B. Avatar security: NOT a safe rollback, so no statements are given. Never restore rps_get_online_leaderboard from
+--    20261216010000_ws08_online_leaderboard.sql: that version returns avatarObjectName and lets every signed-in player
+--    read other players' Storage object names again. Do not drop the avatar functions either: the leaderboard would fail
+--    or lose its avatars. Change this part only with a new, reviewed, PO-approved forward migration that already contains
+--    a replacement keeping other players' object names away from clients. If avatars must be switched off quickly, unset
+--    SUPABASE_SERVICE_ROLE_KEY on the server: everybody else then shows the default avatar and nothing is exposed.
 -- =====================================================================================================================

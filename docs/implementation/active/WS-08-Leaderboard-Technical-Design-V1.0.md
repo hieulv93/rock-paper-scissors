@@ -6,7 +6,19 @@
 **Version:** 1.0  
 **Status:** PO APPROVED — Official Technical Design Baseline  
 **Date:** 2026-12-14  
-**Target:** Online players only
+**Target:** Online players only  
+**Amended:** 2026-12-15 — avatar object names (Sections 8.3–8.5, 9.1, 9.4, 9.5, 12, 13, 16 and 17)
+
+> **Amendment 2026-12-15 (PO decision, WS-09 security fix). This changes the design approved on 2026-12-14.**
+>
+> | | Approved 2026-12-14 | Now |
+> |---|---|---|
+> | Another player's avatar in `rps_get_online_leaderboard` | Storage object name, accepted as visible to clients | Opaque avatar key; the object name is never returned |
+> | Service-role key | Not allowed | Allowed on the server for one purpose: resolving avatar keys to object names |
+>
+> Unchanged: ranking, pagination, `currentPlayer` and all other fields; signing with the caller's session; the 15-minute TTL; the private bucket; owner-only upload, replacement and deletion; the caller's own object names in the profile and upload RPCs; default avatars for guests.
+>
+> The amendment takes precedence over the same rules in the WS-08 Implementation Plan V1.0 (WP-03 and execution rule 8) and in Technical Design V1.1, which is not on `main`. The database follows it once `20261219000000_ws09_online_presence.sql` is applied; until then the RPC still returns the object name.
 
 ---
 
@@ -299,7 +311,7 @@ Therefore:
 - Never return `rps_user_id`, Supabase Auth user IDs, provider identity IDs, or another internal identity key.
 - Never return the internal stable pagination key.
 - Do not return email, OAuth identity data, or private account fields.
-- The RPC may return the random avatar object name described in Section 9.4. This object name is opaque (`v1/<random uuid>`) and does not encode a player or account identifier. It is required for the authorized server-side avatar signing flow.
+- Never return another player's Storage object name. The RPC returns an opaque avatar key instead (Section 9.4).
 - Do not return match IDs or other internal database identifiers.
 
 The Next.js API may enrich the safe RPC rows with signed avatar URLs, but it must not be relied upon to redact sensitive RPC output.
@@ -317,7 +329,7 @@ The RPC response should contain only client-visible fields.
 **Ranked entries**
 - `rank`
 - `display_name`
-- `avatar_object_name` (nullable opaque object name; see Section 9)
+- `avatar_key` (JSON `avatarKey`; nullable opaque key, not a Storage object name; see Section 9.4)
 - `wins`
 - `draws`
 - `losses`
@@ -338,7 +350,7 @@ The RPC must not accept an arbitrary user ID for the personal-statistics section
 
 ### 8.5 Server-side avatar URL enrichment
 
-The Next.js server route may use the request-scoped Supabase client and the authenticated session to batch-sign the opaque avatar object names returned by the RPC.
+The Next.js server resolves the avatar keys returned by the RPC to object names (Section 9.4), then batch-signs those names with the request-scoped Supabase client and the caller's authenticated session.
 
 Use Supabase Storage `createSignedUrls` (batch signing), not one signing request per row.
 
@@ -352,7 +364,7 @@ The existing `rps-avatars` bucket is private.
 
 The WS-07A.2 Storage policy `rps_avatars_select_own` currently permits a player to read only their own eligible avatar objects. A signed-in player therefore cannot currently sign another player's avatar under the existing policy.
 
-The current design has no service-role key in the application. Do not introduce one to bypass this restriction.
+This restriction is solved by the shared read policy in Section 9.2. Do not use the service-role key to bypass it: signing always runs with the caller's session. The only approved use of that key is the avatar key lookup in Section 9.4.
 
 ### 9.2 Shared prerequisite
 
@@ -373,7 +385,7 @@ This is a shared prerequisite, not a silent modification to the existing WS-07A.
 
 Creating or editing the migration, applying it, or changing remote Storage policies requires explicit approval. This document does not authorize any of those actions.
 
-### 9.4 Opaque avatar object names
+### 9.4 Avatar keys and private object names
 
 The current WS-07A.2 design reserves random object names in the form:
 
@@ -383,27 +395,30 @@ The object name does not contain an RPS User ID, Supabase Auth user ID, or other
 
 For Leaderboard reads:
 
-- The RPC may return the current avatar object name as `avatar_object_name`, or null when no custom avatar exists.
-- This object name is client-visible because the RPC itself is directly callable by authenticated users.
-- This is an intentional, limited disclosure under the shared authenticated current-avatar read rule; it is not an identity identifier.
-- Do not return the owner ID, avatar ownership row ID, or internal storage metadata.
-- Keep the bucket private; object-name visibility does not make the object publicly readable.
-- Use a shared default application asset when the object name is null or signing/loading fails.
+- No RPC that a client role (`anon` or `authenticated`) can execute may return another player's object name. Authenticated users can call such RPCs directly, so hiding the name in the HTTP API is not enough.
+- `rps_get_online_leaderboard` and the WS-09 RPC `rps_get_online_players` return an avatar key, or null when no custom avatar exists. The key is derived one-way from the RPS User ID, not from the object name, and gives a client no access to anything.
+- `rps_get_avatar_object_names` resolves keys to current object names. Only `service_role` may execute it.
+- The application server calls it in one server-only module with `SUPABASE_SERVICE_ROLE_KEY`. The key must never have a `NEXT_PUBLIC_` prefix, reach the browser, or be used for anything else.
+- The caller is authenticated first: the server runs the RPC with the caller's session, and looks up only the keys that this RPC returned. Keys are never taken from request input. Guests and unmapped accounts never cause a lookup.
+- Do not return the avatar key, owner ID, avatar ownership row ID, or internal storage metadata from the HTTP API.
+- Keep the bucket private.
+- Use a shared default application asset when the key is null, `SUPABASE_SERVICE_ROLE_KEY` is missing, or the lookup, signing or loading fails.
 
-This is consistent with the existing `rps_get_my_profile` contract exposing the caller's own `avatarPath`, while the new shared policy authorizes authenticated Online viewers to read current avatar objects.
+The rule covers **other players'** object names. The profile and upload RPCs (`rps_get_my_profile`, `rps_update_my_profile`, `rps_begin_avatar_upload`, `rps_commit_avatar_upload`, `rps_remove_my_avatar`, `rps_cleanup_my_avatars`) may still return the caller's **own** object names.
 
 ### 9.5 Signed URL requirements
 
 - Use `createSignedUrls` to batch-sign the current page's avatar object names (and any separately needed personal avatar).
 - Keep the bucket private.
 - Use `AVATAR_URL_TTL_SECONDS = 900` (15 minutes), consistent with WS-07A.2.
-- Do not use a service-role key.
+- Sign with the caller's request-scoped session, never with the service-role key.
+- A signed URL contains the Storage path of its object. This is accepted: it grants read access to that one object for 15 minutes. An image proxy is not required.
 - Do not create anonymous Storage read access.
 - Do not sign retired, deleted, pending, or non-current objects.
 - Handle missing/invalid/expired objects gracefully with the default avatar.
 - Refresh signed URLs when they expire or when the displayed profile changes.
 
-The RPC returns only the opaque object name; the server route enriches it with a signed URL. Both RPC and HTTP responses must avoid internal user identifiers.
+The RPC returns only the avatar key; the server route replaces it with a signed URL. Both RPC and HTTP responses must avoid internal user identifiers.
 
 ## 10. Pagination and Query Behavior
 
@@ -491,10 +506,10 @@ Anonymous users must be directed to sign in. Backend authorization remains manda
 2. Enforce authorization in the RPC and server-side route; UI hiding is not security.
 3. Treat RPC output as client-visible.
 4. Never return RPS User IDs, Supabase Auth user IDs, provider identity IDs, or internal pagination keys.
-5. Return only the opaque current avatar object name when required for avatar signing.
+5. Never return another player's Storage object name from a client-callable RPC; return the avatar key (Section 9.4).
 6. Never return email or OAuth identity data.
 7. Do not accept arbitrary user IDs for personal-stat lookup.
-8. Do not expose service-role credentials to browser or server application configuration used by this feature.
+8. Use the service-role key only on the server and only for the avatar key lookup (Section 9.4), after the caller has been authenticated. Never expose it to the browser.
 9. Keep the avatar bucket private; no anonymous Storage policy.
 10. Permit only current avatar objects under the separately approved shared read policy.
 11. Preserve existing owner-only upload/replacement/deletion behavior.
@@ -509,7 +524,7 @@ Handle:
 - Invalid page and page-size values.
 - Empty Leaderboard.
 - Players below the qualification threshold.
-- Missing or invalid avatar object names.
+- Missing or invalid avatar object names, a missing service-role key, and failed avatar key lookups.
 - Expired signed URLs.
 - RPC failures.
 - Batch Storage signing failures.
@@ -610,9 +625,9 @@ WS-08 is ready for release validation when:
 11. Pagination defaults to 25, allows at most 50, and invalid values return HTTP 400.
 12. The current player's rank is available when outside the current page.
 13. The RPC output is safe for direct browser visibility and contains no internal identity or pagination keys.
-14. Only opaque current avatar object names are returned where needed.
+14. No client-callable RPC returns another player's avatar object name; ranked entries carry an avatar key.
 15. Other players' current avatars can be securely batch-signed after the shared Storage prerequisite is approved and implemented.
-16. No anonymous avatar access or service-role key is introduced.
+16. No anonymous avatar access is introduced, and the service-role key is used only for the server-side avatar key lookup.
 17. Computer Mode remains unaffected.
 18. Required local tests, remote SQL verification (after separate approval), and regression validation pass.
 
@@ -634,6 +649,7 @@ PO approval of this design does not automatically authorize:
 The shared avatar read capability, migration execution, and remote SQL verification each retain separate approval gates.
 
 **Approval record:** PO APPROVED — 2026-12-14. Version 1.0 is the official WS-08 technical design baseline.  
+**Amendment record:** PO decision — 2026-12-15. Avatar object names and service-role use, as stated at the top of this document.  
 **Authorization boundary:** This approval does not authorize feature implementation, migration creation or execution, Storage policy changes, remote SQL verification, merge, or deployment. Each retains its separate approval gate.
 
 ---
