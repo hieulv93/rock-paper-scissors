@@ -423,6 +423,7 @@
   --lobby-ice: #eaf4ff; /* card background */
   --lobby-blue: #1e6bff; /* outlines (comic blue of the background artwork) */
   --lobby-ink: var(--landing-navy); /* main text and labels */
+  --lobby-line: rgb(7 29 80 / 0.35); /* subtle navy component borders */
   gap: 1.25rem;
   background: var(--lobby-ice);
   color: var(--lobby-ink);
@@ -470,8 +471,7 @@
 }
 
 /* Lobby button labels (CREATE PRIVATE ROOM, JOIN PRIVATE ROOM, JOIN ROOM, Creating… / Joining…): bold, upright
-   sans-serif instead of the slanted Bangers display face. Colours, gradients, borders, sizes and states unchanged;
-   the ONLINE LOBBY heading keeps Bangers. */
+   sans-serif instead of the slanted Bangers display face; the ONLINE LOBBY heading keeps Bangers. */
 .online-lobby .online-button {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
@@ -481,8 +481,8 @@
 }
 
 /* WS-04 match format choice (Single Round / Best of 3 / Best of 5) before CREATE PRIVATE ROOM: three equal pills —
-   white with a blue outline and navy text, the chosen one in the gold gradient with navy text. Bold, upright
-   sans-serif labels like the Lobby buttons. */
+   white with a thin navy outline and navy text, the chosen one in flat gold, so CREATE PRIVATE ROOM stays the most
+   prominent gold control. Upright sans-serif labels like the Lobby buttons. */
 .online-format {
   display: flex;
   flex-direction: column;
@@ -526,13 +526,13 @@
   justify-content: center;
   min-height: 44px;
   padding: 0.375rem 0.25rem;
-  border: 2px solid var(--lobby-blue);
+  border: 1.5px solid var(--lobby-line);
   border-radius: 9999px;
   background: var(--landing-white);
   color: var(--lobby-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(0.75rem, 3.4vw, 0.9375rem);
-  font-weight: 700;
+  font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+  font-weight: 600;
   line-height: 1.15;
   text-align: center;
   cursor: pointer;
@@ -540,9 +540,10 @@
 }
 
 .online-format__option input:checked + span {
-  border-color: var(--landing-ink-soft);
-  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  border-color: var(--landing-navy);
+  background: var(--landing-gold);
   color: var(--landing-navy);
+  font-weight: 700;
 }
 
 .online-format__option input:focus-visible + span {
@@ -568,12 +569,68 @@
   font-size: 0.8125rem;
 }
 
-/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline (same 2px border as the shared utility
-   action, so its size is unchanged). The shared utility style elsewhere stays navy. */
+/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline. The shared utility style elsewhere stays
+   navy. */
 .online-lobby .online-button.online-button--utility {
   border-color: rgb(7 29 80 / 0.35);
   background: var(--landing-white);
   color: var(--lobby-ink);
+}
+
+/* Online Lobby only (Profile Settings shares the card but keeps its own controls): thin borders and soft depth instead
+   of heavy dark outlines. Emphasis: CREATE PRIVATE ROOM (gold, tallest), JOIN PRIVATE ROOM (navy), RPS RANKING (light),
+   then the match format, profile row and SIGN OUT. Shadows are left out while focused so the focus ring shows. */
+.online-card.online-lobby:not(.profile-settings) {
+  gap: 1rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button:not(.online-button--utility) {
+  border: 1px solid var(--landing-gold-dark);
+}
+
+.online-lobby:not(.profile-settings) .online-button:not(.online-button--utility):not(:focus-visible) {
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.3);
+}
+
+.online-lobby:not(.profile-settings) .online-actions {
+  gap: 0.75rem;
+}
+
+.online-lobby:not(.profile-settings) .online-actions .online-button:first-child {
+  min-height: 56px;
+  font-size: 1.1875rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--secondary:not(.online-button--utility) {
+  min-height: 48px;
+  border-color: var(--online-secondary);
+  font-size: 1rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--secondary:not(.online-button--utility):not(:focus-visible) {
+  box-shadow: 0 3px 0 rgb(7 29 80 / 0.3);
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--utility {
+  border-width: 1px;
+}
+
+.online-lobby:not(.profile-settings) .online-lobby__account {
+  padding-top: 0.75rem;
+}
+
+@media (max-width: 559.98px) {
+  .online-card.online-lobby:not(.profile-settings) {
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* Short desktop screens (e.g. 1280 x 720): slightly tighter spacing to limit scrolling. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .online-card.online-lobby:not(.profile-settings) {
+    gap: 0.75rem;
+    padding-block: 1.125rem;
+  }
 }
 
 /* WS-03D Online Single Round: navy card, gold border, Blue (you) vs Red (opponent) panels, Bangers display type and
@@ -1146,21 +1203,25 @@
   object-fit: cover;
 }
 
-/* Lobby: one compact row under the ONLINE LOBBY heading. Wraps on narrow phones (EDIT PROFILE drops below). */
+/* Lobby: compact account information in one flat row under the ONLINE LOBBY heading (no panel of its own). A long
+   Display Name wraps inside its column, so EDIT PROFILE always stays on the row. */
 .profile-summary {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
-  border: 2px solid var(--lobby-blue, #1e6bff);
-  border-radius: 1rem;
-  background: var(--landing-white);
+}
+
+.profile-summary .profile-avatar {
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--lobby-line, rgb(7 29 80 / 0.35));
+  box-shadow: none;
 }
 
 .profile-summary__name {
   display: flex;
-  flex: 1 1 8rem;
+  flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
   color: var(--landing-navy);
@@ -1175,8 +1236,9 @@
 
 .profile-summary__display-name {
   overflow-wrap: anywhere;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .online-page .profile-summary__edit,
@@ -1197,6 +1259,16 @@
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* EDIT PROFILE: light and thin, so it does not compete with the room actions. */
+.profile-summary .profile-summary__edit {
+  flex: none;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--lobby-line, rgb(7 29 80 / 0.35));
+  background: var(--landing-white);
+  color: var(--landing-navy);
+  font-size: 0.8125rem;
 }
 
 .online-page .profile-summary__edit:hover,
@@ -1437,6 +1509,17 @@
 .online-page .leaderboard-entry:focus-visible {
   outline: 3px solid var(--online-gold);
   outline-offset: 2px;
+}
+
+/* Online Lobby: a light button with a thin navy outline, below the gold and navy room actions. */
+.online-lobby .leaderboard-entry {
+  border: 1.5px solid var(--lobby-line);
+  background: var(--landing-white);
+  color: var(--landing-navy);
+}
+
+.online-lobby .leaderboard-entry:focus-visible {
+  outline-color: var(--landing-navy);
 }
 
 /* On the white Leaderboard panel the focus ring is navy (gold would be too faint on white). */
@@ -1863,6 +1946,13 @@
   gap: 0.5rem 0.75rem;
 }
 
+/* Chevrons replace the PREVIOUS / NEXT text on phones only (see the phone rules below). */
+.leaderboard__page-chevron {
+  display: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .leaderboard__page-info {
   font-weight: 700;
   white-space: nowrap;
@@ -1989,6 +2079,25 @@
 
   .leaderboard__table td.leaderboard__num--secondary {
     font-size: 0.8125rem;
+  }
+
+  /* Compact pager: ‹ Page 1 of 1 › on one line, with the page size on its own line so the pager stays centred. */
+  .leaderboard__page-button {
+    width: 44px;
+    padding: 0;
+  }
+
+  .leaderboard__page-chevron {
+    display: block;
+  }
+
+  .leaderboard__page-label {
+    display: none;
+  }
+
+  .leaderboard__page-size {
+    flex: 1 0 100%;
+    justify-content: center;
   }
 }
 

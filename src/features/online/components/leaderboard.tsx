@@ -288,10 +288,12 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
           <button
             type="button"
             className="leaderboard__page-button"
+            aria-label="Previous page"
             disabled={loading || page <= 1}
             onClick={() => setPage((value) => Math.max(1, Math.min(value - 1, totalPages)))}
           >
-            Previous
+            <PageChevron direction="previous" />
+            <span className="leaderboard__page-label">Previous</span>
           </button>
           <span className="leaderboard__page-info" data-testid="leaderboard-page-info">
             Page {page} of {totalPages}
@@ -299,10 +301,12 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
           <button
             type="button"
             className="leaderboard__page-button"
+            aria-label="Next page"
             disabled={loading || page >= totalPages}
             onClick={() => setPage((value) => value + 1)}
           >
-            Next
+            <PageChevron direction="next" />
+            <span className="leaderboard__page-label">Next</span>
           </button>
           <label className="leaderboard__page-size" htmlFor={pageSizeId}>
             Per page
@@ -378,6 +382,22 @@ function Stat({
       </dt>
       <dd>{value}</dd>
     </div>
+  );
+}
+
+/** Phones only (online.css): replaces the PREVIOUS / NEXT text. Decorative; the button carries the accessible name. */
+function PageChevron({ direction }: { direction: "previous" | "next" }) {
+  return (
+    <svg className="leaderboard__page-chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path
+        d={direction === "previous" ? "M15 5l-7 7 7 7" : "M9 5l7 7-7 7"}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

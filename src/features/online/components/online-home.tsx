@@ -57,16 +57,16 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
       {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
       <LandingBackground />
       <RoomLobby
-        header={
+        header={<ProfileSummary />}
+        footer={
           <>
-            <ProfileSummary />
-            {/* WS-08 WP-05: entry point to the Online Leaderboard. */}
+            {/* WS-08 WP-05: entry point to the Online Leaderboard, below the two room actions. */}
             <Link href={LEADERBOARD_PATH} prefetch={false} className="leaderboard-entry" data-testid="open-leaderboard">
               RPS RANKING
             </Link>
+            <SignOutForm className="online-lobby__account" />
           </>
         }
-        footer={<SignOutForm className="online-lobby__account" />}
       />
     </div>
   );

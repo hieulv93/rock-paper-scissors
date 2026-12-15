@@ -408,12 +408,12 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
 
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
 
     expect(leaderboardCalls).toEqual([
@@ -428,7 +428,7 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     leaderboardRoute = paged;
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
 
     fireEvent.change(screen.getByLabelText("Per page"), { target: { value: "50" } });
@@ -444,11 +444,11 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
 
     let release!: () => void;
     leaderboardRoute = (page, pageSize) => new Promise((resolve) => (release = () => resolve(paged(page, pageSize) as Response)));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
     await waitFor(() => expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading page 2…"));
     expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
     await act(async () => release());
     await waitFor(() => expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "false"));
   });
@@ -469,7 +469,7 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     leaderboardRoute = (page, pageSize) =>
       page === 2 ? jsonResponse({ leaderboard: board({ page, pageSize, totalRankedPlayers: 30, totalPages: 1, entries: [] }) }) : paged(page, pageSize);
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
     const pastEnd = await screen.findByTestId("leaderboard-past-end");
     fireEvent.click(within(pastEnd).getByRole("button", { name: "Go to the last page" }));
@@ -576,7 +576,7 @@ describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
     vi.unstubAllGlobals();
   });
 
-  it("adds a Leaderboard link to the Online Lobby next to the profile summary", async () => {
+  it("adds a Leaderboard link to the Online Lobby", async () => {
     fake.user = { id: "auth-user" };
     vi.stubGlobal("fetch", fetchImpl);
     render(await OnlineHome({ searchParams: Promise.resolve({}) }));

@@ -708,7 +708,7 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     const block = css.slice(css.indexOf("/* WS-07A.3 Player Profile"));
     expect(block).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: column;/);
     expect(block).toMatch(/@media \(min-width: 560px\) \{\s*\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
-    expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: wrap;/);
+    expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: nowrap;/);
     expect(block).toMatch(/\.profile-summary__edit,\s*\.online-page \.profile-settings__back \{[^}]*min-height: 44px;/);
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
