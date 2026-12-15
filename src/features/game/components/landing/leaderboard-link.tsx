@@ -10,7 +10,7 @@ export function LeaderboardLink() {
   return (
     <Link href="/online/leaderboard" prefetch={false} className="landing-control landing-leaderboard">
       <TrophyIcon />
-      <span>Leaderboard</span>
+      <span>RPS RANKING</span>
     </Link>
   );
 }

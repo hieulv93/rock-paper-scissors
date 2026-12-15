@@ -632,6 +632,30 @@ body {
   .landing-leaderboard__icon { width: max(1.5rem, calc(56 * var(--u))); }
 }
 
+/* Very narrow phones: smaller gaps leave GAME OPTIONS room for its gear and label inside the outline. */
+@media (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
+  .landing-secondary { gap: 6px; }
+}
+
+/* WS-08 WP-05: tablets in portrait keep three labelled buttons, with the desktop row's three-button proportions (330u
+   buttons, 42u labels, 46u icons), and the row is widened to fit them so no label is clipped. */
+@media (orientation: portrait) and (min-width: 768px) and (min-aspect-ratio: 47/100) {
+  .landing-secondary {
+    width: min(100% - 24px, max(calc(1060 * var(--u)), 18rem));
+  }
+
+  .landing-online,
+  .landing-leaderboard,
+  .landing-options {
+    flex: 0 1 calc(330 * var(--u));
+    padding-inline: max(6px, calc(18 * var(--u)));
+    font-size: max(1rem, calc(42 * var(--u)));
+  }
+
+  .landing-options__icon,
+  .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
+}
+
 /* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
 @media (min-width: 768px) and (orientation: landscape) {
   .landing {

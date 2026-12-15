@@ -27,7 +27,7 @@ export async function LeaderboardScreen() {
         <Link href={`/online?next=${encodeURIComponent(LEADERBOARD_PATH)}`} prefetch={false}>
           sign in
         </Link>{" "}
-        to see the Leaderboard. You will come back here afterwards.
+        to see RPS RANKING. You will come back here afterwards.
       </p>
     );
   }

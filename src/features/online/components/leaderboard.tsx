@@ -157,12 +157,8 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
     <section aria-labelledby={headingId} className="online-card leaderboard" data-testid="leaderboard">
       <LeaderboardWidePageStyle />
       <h2 id={headingId} className="online-subheading">
-        Leaderboard
+        RPS RANKING
       </h2>
-      <p className="leaderboard__intro">
-        All-time Online ranking: most wins, then most draws, then fewest losses. {LEADERBOARD_QUALIFYING_MATCHES}{" "}
-        completed matches to be ranked. Win rate is for information only.
-      </p>
 
       <PersonalStats
         player={data?.currentPlayer ?? null}
@@ -176,7 +172,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
         {loading
           ? data
             ? `Loading page ${page}…`
-            : "Loading Leaderboard…"
+            : "Loading RPS RANKING…"
           : data && data.totalRankedPlayers > 0 && data.entries.length > 0
             ? `Page ${data.page} of ${totalPages} · ${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"}`
             : ""}
@@ -289,7 +285,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
       ) : null}
 
       {data && data.totalRankedPlayers > 0 && (
-        <nav className="leaderboard__pagination" aria-label="Leaderboard pages">
+        <nav className="leaderboard__pagination" aria-label="RPS RANKING pages">
           <button
             type="button"
             className="leaderboard__page-button"
@@ -427,10 +423,10 @@ function PersonalStats({
           <Stats player={player} />
           {player.rank === null ? (
             <p className="leaderboard__me-note" data-testid="leaderboard-me-unranked">
-              Not ranked yet.{" "}
+              Not ranked yet
               {remaining > 0
-                ? `Play ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to get an official rank.`
-                : ""}
+                ? ` · ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to rank.`
+                : "."}
             </p>
           ) : placement === "outside" ? (
             <p className="leaderboard__me-note" data-testid="leaderboard-me-outside">
@@ -438,9 +434,7 @@ function PersonalStats({
             </p>
           ) : null}
         </>
-      ) : (
-        <p className="leaderboard__me-note">Your statistics appear when the Leaderboard has loaded.</p>
-      )}
+      ) : null}
     </section>
   );
 }

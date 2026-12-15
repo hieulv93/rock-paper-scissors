@@ -105,14 +105,14 @@ export function profileErrorMessage(code: string | undefined): string {
 
 /** WS-08 Leaderboard: fixed messages for the API's stable error codes (database or Storage text is never shown). */
 export const leaderboardErrorMessages: Record<string, string> = {
-  NOT_AUTHENTICATED: "Your session has ended. Please sign in again to see the Leaderboard.",
+  NOT_AUTHENTICATED: "Your session has ended. Please sign in again to see RPS RANKING.",
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
-  INVALID_LEADERBOARD_PAGE: "That Leaderboard page does not exist.",
+  INVALID_LEADERBOARD_PAGE: "That RPS RANKING page does not exist.",
   INVALID_LEADERBOARD_PAGE_SIZE: "That page size is not available.",
   NOT_CONFIGURED: "Online play is not configured in this environment.",
   NETWORK_ERROR: "Could not reach RPS ARENA. Check your connection and try again.",
 };
 
 export function leaderboardErrorMessage(code: string | undefined): string {
-  return (code && leaderboardErrorMessages[code]) || "The Leaderboard could not be loaded. Please try again.";
+  return (code && leaderboardErrorMessages[code]) || "RPS RANKING could not be loaded. Please try again.";
 }

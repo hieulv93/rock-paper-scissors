@@ -62,7 +62,7 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
             <ProfileSummary />
             {/* WS-08 WP-05: entry point to the Online Leaderboard. */}
             <Link href={LEADERBOARD_PATH} prefetch={false} className="leaderboard-entry" data-testid="open-leaderboard">
-              Leaderboard
+              RPS RANKING
             </Link>
           </>
         }

@@ -158,7 +158,7 @@ describe("WS-08 WP-05 leaderboard-client helpers", () => {
 describe("WS-08 WP-05 Leaderboard – content", () => {
   it("shows a loading state, then rank, avatar, name, W/D/L, matches and display-only Win Rate in server order", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
-    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading Leaderboard…");
+    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading RPS RANKING…");
 
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 25 });
@@ -203,6 +203,14 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
 
     expect(container.textContent).not.toMatch(/token=|avatarObjectName|v1\/|rpsUserId|[0-9a-f]{8}-[0-9a-f]{4}-/);
     expect(container.innerHTML).not.toContain("avatarObjectName");
+  });
+
+  it("is titled RPS RANKING and goes straight to the standings, without an explanatory intro", async () => {
+    const { container } = render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent("RPS RANKING");
+    expect(container.textContent).not.toMatch(/All-time Online ranking|for information only|Leaderboard/);
   });
 });
 
@@ -311,7 +319,7 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
 
     await waitFor(() => expect(within(me).getByTestId("leaderboard-me-unranked")).toBeInTheDocument());
     expect(within(me).getByTestId("leaderboard-me-unranked")).toHaveTextContent(
-      "Not ranked yet. Play 1 more completed Online match to get an official rank.",
+      "Not ranked yet · 1 more completed Online match to rank.",
     );
     expect(within(me).queryByTestId("leaderboard-me-rank")).toBeNull();
     expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("9");
@@ -422,7 +430,7 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     expect(await screen.findByTestId("leaderboard-empty")).toHaveTextContent(
       "No one is ranked yet. Players appear here after 10 completed Online matches.",
     );
-    expect(screen.queryByRole("navigation", { name: "Leaderboard pages" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "RPS RANKING pages" })).toBeNull();
   });
 
   it("handles a page past the last page and offers the last page", async () => {
@@ -443,7 +451,7 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
 
     const alert = await screen.findByTestId("leaderboard-error");
-    expect(alert).toHaveTextContent("The Leaderboard could not be loaded. Please try again.");
+    expect(alert).toHaveTextContent("RPS RANKING could not be loaded. Please try again.");
     expect(screen.queryByTestId("leaderboard-list")).toBeNull();
 
     leaderboardRoute = () => jsonResponse({ leaderboard: board() });
@@ -545,7 +553,7 @@ describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
     const lobby = screen.getByTestId("online-lobby");
     expect(within(lobby).getByTestId("profile-summary")).toBeInTheDocument();
     expect(within(lobby).getByTestId("open-leaderboard")).toHaveAttribute("href", "/online/leaderboard");
-    expect(within(lobby).getByRole("link", { name: "Leaderboard" })).toBeInTheDocument();
+    expect(within(lobby).getByRole("link", { name: "RPS RANKING" })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

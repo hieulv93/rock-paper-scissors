@@ -65,7 +65,7 @@ const landingHeading = () => screen.queryByRole("heading", { level: 1, name: "Ro
 const playNow = () => screen.getByRole("button", { name: /play now/i });
 const gameOptions = () => screen.getByRole("button", { name: /game options/i });
 const playOnline = () => screen.getByRole("link", { name: /play online/i });
-const leaderboard = () => screen.getByRole("link", { name: /leaderboard/i });
+const leaderboard = () => screen.getByRole("link", { name: /rps ranking/i });
 const helpButton = () => screen.getByRole("button", { name: "Help" });
 
 describe("RPS-010 Landing", () => {
@@ -124,7 +124,7 @@ describe("RPS-010 Landing", () => {
     const { container } = render(<GameScreen />);
     const link = leaderboard();
     expect(link).toHaveAttribute("href", "/online/leaderboard");
-    expect(link).toHaveAccessibleName("Leaderboard");
+    expect(link).toHaveAccessibleName("RPS RANKING");
     expect(container.querySelector(".landing-secondary")).toContainElement(link);
     expect(playOnline().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(link.compareDocumentPosition(gameOptions()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
