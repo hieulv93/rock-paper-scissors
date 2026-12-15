@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { MATCH_FORMAT_LABEL, SEAT_ROLE_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView } from "../server-api";
+import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
 import { NoFooterPageStyle } from "./no-footer-page-style";
+import { OnlineErrorScreen } from "./online-error-screen";
 import { OnlineMatch } from "./online-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 
@@ -147,11 +148,7 @@ export function RoomView({
   }, [closed, match, lost, roomId]);
 
   if (lost) {
-    return (
-      <p role="alert" className="online-error">
-        {lost}
-      </p>
-    );
+    return <OnlineErrorScreen message={lost} />;
   }
 
   // The page background (Computer Mode's artwork) is rendered by RoomScreen for the Private Room and the match.
@@ -169,9 +166,7 @@ export function RoomView({
             : `${room.closedBySeat ? SEAT_ROLE_LABEL[room.closedBySeat] : "A player"} left this room.`}{" "}
           It is closed and cannot be played again.
         </p>
-        <Link href="/online" prefetch={false} className="primary-button" data-testid="room-back-to-lobby">
-          Back to Online Lobby
-        </Link>
+        <BackToLobby testId="room-back-to-lobby" />
       </section>
     );
   }
@@ -205,14 +200,18 @@ export function RoomView({
       <p className="online-note" role="status" data-testid="room-match-status">
         {full ? "Starting match…" : "Share the room code with your opponent."}
       </p>
-      <LeaveRoom
-        roomId={roomId}
-        forfeit={false}
-        onLeft={(result) => {
-          setRoom(result.room);
-          if (result.match) setMatch(result.match);
-        }}
-      />
+      <div className="online-match__exits">
+        {/* Keeps the room: a member comes back with the room code (joining again returns the same room). */}
+        <BackToLobby testId="room-back-to-lobby" />
+        <LeaveRoom
+          roomId={roomId}
+          forfeit={false}
+          onLeft={(result) => {
+            setRoom(result.room);
+            if (result.match) setMatch(result.match);
+          }}
+        />
+      </div>
     </section>
   );
 }

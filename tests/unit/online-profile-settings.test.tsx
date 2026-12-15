@@ -159,7 +159,7 @@ describe("WS-07A.3 Profile Settings – rendering and loading", () => {
     expect(screen.getByRole("img", { name: /default avatar/i })).toBe(avatar);
     expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to Online Lobby" })).toHaveAttribute("href", "/online");
+    expect(screen.getByRole("link", { name: "Back to Lobby" })).toHaveAttribute("href", "/online");
   });
 
   it("shows the current photo with Replace and Remove when the profile has one", async () => {
@@ -709,7 +709,8 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(block).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: column;/);
     expect(block).toMatch(/@media \(min-width: 560px\) \{\s*\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
     expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: nowrap;/);
-    expect(block).toMatch(/\.profile-summary__edit,\s*\.online-page \.profile-settings__back \{[^}]*min-height: 44px;/);
+    expect(block).toMatch(/\.online-page \.profile-summary__edit \{[^}]*min-height: 44px;/);
+    expect(css).toMatch(/\.online-page \.online-action \{[^}]*min-height: 44px;/); // Back to Lobby
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
   });

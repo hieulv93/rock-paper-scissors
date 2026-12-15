@@ -9,7 +9,7 @@ type LeaveResponse = Partial<LeaveRoomView> & { error?: { code?: string } };
 /**
  * WS-06 voluntary departure from a waiting room or an active match: an explicit button plus a confirmation, never
  * on refresh, navigation, closing the tab or a lost connection (those keep the room and match recoverable). During an
- * active match the confirmation states that leaving forfeits the match. After a normal result, Back to Online Lobby
+ * active match the confirmation states that leaving forfeits the match. After a normal result, Back to Lobby
  * leaves the room instead (RematchPanel). The server decides and records the result
  * once; a retry after a network failure is safe and returns the same state.
  */
@@ -54,7 +54,7 @@ export function LeaveRoom({
     return (
       <button
         type="button"
-        className="online-leave__button"
+        className="online-action online-action--danger"
         onClick={() => setConfirming(true)}
         data-testid="leave-room"
       >
@@ -73,7 +73,7 @@ export function LeaveRoom({
       <div className="online-leave__actions">
         <button
           type="button"
-          className="online-leave__confirm"
+          className="online-action online-action--danger"
           disabled={busy}
           onClick={() => void leave()}
           data-testid="leave-room-confirm-button"
@@ -82,7 +82,7 @@ export function LeaveRoom({
         </button>
         <button
           type="button"
-          className="online-leave__cancel"
+          className="online-action online-action--secondary"
           disabled={busy}
           onClick={() => {
             setConfirming(false);

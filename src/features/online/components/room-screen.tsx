@@ -4,6 +4,7 @@ import { createServerSupabase } from "../supabase/server";
 import { getRoomMatch, getRoomState, isRoomId } from "../server-api";
 import { authErrorMessages, roomErrorMessage } from "./messages";
 import { NoFooterPageStyle } from "./no-footer-page-style";
+import { OnlineErrorScreen } from "./online-error-screen";
 import { RoomView } from "./room-view";
 
 /** WS-02 room page body. Membership is checked by the database for this session before anything is rendered. */
@@ -35,9 +36,7 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
   const result = isRoomId(roomId) ? await getRoomState(supabase, roomId) : null;
   if (!result || !result.ok) {
     return (
-      <p role="alert" className="online-error" data-testid="room-unavailable">
-        {roomErrorMessage(result ? result.code : "ROOM_NOT_FOUND")}
-      </p>
+      <OnlineErrorScreen message={roomErrorMessage(result ? result.code : "ROOM_NOT_FOUND")} testId="room-unavailable" />
     );
   }
 

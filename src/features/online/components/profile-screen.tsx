@@ -4,6 +4,7 @@ import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { authErrorMessages, identityUnavailableMessage } from "./messages";
 import { NoFooterPageStyle } from "./no-footer-page-style";
+import { OnlineErrorScreen } from "./online-error-screen";
 import { ProfileSettings } from "./profile-settings";
 
 export const PROFILE_PATH = "/online/profile";
@@ -37,11 +38,7 @@ export async function ProfileScreen() {
 
   const rpsUser = await getCurrentRpsUserId(supabase);
   if (!rpsUser.ok || !rpsUser.data) {
-    return (
-      <p role="alert" className="online-error" data-testid="online-identity-problem">
-        {identityUnavailableMessage}
-      </p>
-    );
+    return <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />;
   }
 
   return (

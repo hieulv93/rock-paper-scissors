@@ -188,7 +188,7 @@ describe("WS-03D Online match", () => {
     expect(screen.getByTestId("match-result")).toHaveTextContent(text);
     // Outcome colour (green / bright red / orange) comes from this class.
     expect(screen.getByTestId("match-result")).toHaveClass("online-match__result-label", `online-match__result-label--${outcome}`);
-    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("online-action--nav");
     expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
   });
 
@@ -267,7 +267,15 @@ describe("Back to Computer Mode outside the Lobby", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ match: null })));
     render(<RoomView initialRoom={roomIn("waiting")} />);
     expect(hidesFooter()).toBe(true);
-    expect(screen.getByTestId("leave-room")).toBeVisible();
+    // Two different ways out: plain navigation keeps the room, only Leave room ends it.
+    const back = screen.getByRole("link", { name: "Back to Lobby" });
+    expect(back).toHaveAttribute("href", "/online");
+    expect(back).toHaveClass("online-action--nav");
+    expect(screen.getByRole("button", { name: "Leave room" })).toHaveClass("online-action--danger");
+    fireEvent.click(back);
+    await tick(0);
+    expect(nav.push.mock.calls).toEqual([["/online", "link"]]);
+    expect(vi.mocked(fetch)).not.toHaveBeenCalled();
     cleanup();
     render(<RoomView initialRoom={roomIn("closed")} />);
     expect(hidesFooter()).toBe(true);
@@ -275,13 +283,13 @@ describe("Back to Computer Mode outside the Lobby", () => {
     await tick(0);
   });
 
-  it("stays on an error without any other link", async () => {
+  it("is hidden on an error too, which leads back to the Lobby", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: { code: "ROOM_NOT_FOUND" } }, 404)));
     render(<RoomView initialRoom={roomIn("waiting")} />);
     await tick(3000);
     expect(screen.getByRole("alert")).toBeVisible();
-    expect(screen.queryByRole("link")).toBeNull();
-    expect(hidesFooter()).toBe(false);
+    expect(screen.getByRole("link", { name: "Back to Lobby" })).toHaveAttribute("href", "/online");
+    expect(hidesFooter()).toBe(true);
   });
 });
 
@@ -432,7 +440,7 @@ describe("WS-04 Best of 3 / Best of 5 match UI", () => {
     expect(history.map((item) => item.getAttribute("data-outcome"))).toEqual(["win", "draw", "win"]);
     expect(history[1]).toHaveTextContent("Round 2Paper vs PaperDraw");
     expect(screen.queryByRole("group", { name: "Choose your move" })).toBeNull();
-    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("online-action--nav");
   });
 
   describe("Tie-break", () => {
@@ -553,7 +561,7 @@ describe("WS-04 Best of 3 / Best of 5 match UI", () => {
       ]);
       expect(history[4]).toHaveTextContent("Tie-break 2Rock vs ScissorsYou win");
       expect(screen.queryByText("DRAW!")).toBeNull();
-      expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+      expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("online-action--nav");
     });
 
     it("a match won in the Main Rounds shows no Tie-break badge", () => {
@@ -618,7 +626,7 @@ describe("WS-05 Rematch", () => {
     return { current, fetchMock, posts };
   }
 
-  it("is only offered on the completed result screen, next to Back to Online Lobby", async () => {
+  it("is only offered on the completed result screen, next to Back to Lobby", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ match: waiting })));
     const { unmount } = render(<OnlineMatch initialMatch={waiting} />);
     expect(screen.queryByTestId("rematch")).toBeNull();
@@ -832,7 +840,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<OnlineMatch initialMatch={state()} />);
 
-    // Back to Online Lobby (resumable) stays next to the explicit Leave room.
+    // Back to Lobby (resumable) stays next to the explicit Leave room.
     expect(screen.getByTestId("match-back-to-lobby")).toHaveAttribute("href", "/online");
     fireEvent.click(screen.getByTestId("leave-room"));
     expect(screen.getByTestId("leave-room-confirm")).toHaveTextContent("The match ends now and you lose by forfeit.");
@@ -867,7 +875,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     // No rematch after a forfeit (the room is closed); only the way back to the lobby.
     expect(screen.queryByTestId("rematch")).toBeNull();
     expect(screen.queryByTestId("leave-room")).toBeNull();
-    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("primary-button");
+    expect(screen.getByTestId("match-back-to-lobby")).toHaveClass("online-action--nav");
   });
 
   it.each([
@@ -990,7 +998,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  describe("Back to Online Lobby leaves the room after a normal result", () => {
+  describe("Back to Lobby leaves the room after a normal result", () => {
     const renderResult = (viewerSeat: 1 | 2 = 1, onOpenMatch?: (match: MatchStateView) => void) =>
       render(<OnlineMatch initialMatch={completed(1, viewerSeat)} onOpenMatch={onOpenMatch} />);
     const toLobby = async () => {
@@ -1020,7 +1028,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     const posts = (fetchMock: { mock: { calls: unknown[][] } }) =>
       fetchMock.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST").map((call) => call[0]);
 
-    it("REMATCH and Back to Online Lobby are the only actions; the page footer is hidden", async () => {
+    it("REMATCH and Back to Lobby are the only actions; the page footer is hidden", async () => {
       const { fetchMock } = resultServer(rematchState());
       renderResult();
       await tick(0);
@@ -1129,7 +1137,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
         expect(screen.queryByTestId(id)).toBeNull();
       }
       expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "lose");
-      // Already closed: Back to Online Lobby only navigates.
+      // Already closed: Back to Lobby only navigates.
       await toLobby();
       expect(nav.push).toHaveBeenCalledWith("/online", "link");
       expect(posts(fetchMock)).toEqual([]);

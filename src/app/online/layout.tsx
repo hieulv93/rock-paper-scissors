@@ -25,7 +25,7 @@ export default function OnlineLayout({ children }: LayoutProps<"/online">) {
         {/* WS-09: one presence connection for the Lobby, rooms and matches. */}
         <OnlinePresenceProvider>{children}</OnlinePresenceProvider>
         <footer className="online-footer">
-          <Link href="/" prefetch={false}>
+          <Link href="/" prefetch={false} className="online-action online-action--nav">
             Back to Computer Mode
           </Link>
         </footer>
