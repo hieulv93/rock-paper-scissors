@@ -6,9 +6,10 @@ import { expect, type Page } from "@playwright/test";
  */
 export const PRESENTATION = { reveal: 3000, battleEffect: 2500, result: 5500, resultHold: 0, actions: 5500 } as const;
 
-// Fixed fake start time; pauseAt moves a little past it once the page has loaded.
+// Fixed fake start time; pauseAt jumps past it once the page is ready. The clock runs in real time until then and pauseAt
+// cannot go back, so the gap must exceed the 30 s test timeout: a slow machine then never reaches it first.
 const CLOCK_START = new Date("2026-01-01T00:00:00Z");
-const CLOCK_PAUSE = new Date("2026-01-01T00:00:05Z");
+const CLOCK_PAUSE = new Date("2026-01-01T00:01:00Z");
 
 /**
  * RPS-011 §18 A-3: presentation time is controlled with Playwright `page.clock` (no config change).

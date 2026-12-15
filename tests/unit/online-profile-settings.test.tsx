@@ -715,10 +715,15 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
   });
 
   it("compacts Profile Settings on phones only, with real dimensions (mobile compact stylesheet contract)", () => {
-    const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8");
-    const start = css.indexOf("@media (max-width: 559.98px)");
+    const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8").replace(/\r\n/g, "\n");
+    // Found by its heading: the Lobby has its own block with the same media query earlier in the file.
+    const section = css.indexOf("/* Mobile Compact Layout");
+    expect(section).toBeGreaterThan(-1);
+    const start = css.indexOf("@media (max-width: 559.98px)", section);
     expect(start).toBeGreaterThan(-1);
-    const mobile = css.slice(start, css.indexOf("\n}\n", start));
+    const end = css.indexOf("\n}\n", start);
+    expect(end).toBeGreaterThan(start);
+    const mobile = css.slice(start, end);
     // Avatar beside its actions at 92px (target 88–96px); the new-photo preview is the same size.
     expect(mobile).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
     expect(mobile).toMatch(/\.profile-settings \.profile-avatar--large,\s*\.profile-settings \.profile-crop__frame \{[^}]*width: 5\.75rem;[^}]*height: 5\.75rem;/);
