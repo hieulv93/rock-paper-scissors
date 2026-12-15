@@ -159,7 +159,7 @@ export function RoomView({
 
   if (closed) {
     return (
-      <section aria-label="Room closed" className="online-card" data-testid="room-closed">
+      <section aria-label="Room closed" className="online-card online-card--room" data-testid="room-closed">
         <h2 className="online-subheading">Room closed</h2>
         <p className="online-note" role="status" data-testid="room-closed-reason">
           {room.closedBySeat === room.viewerSeat
@@ -175,7 +175,7 @@ export function RoomView({
   }
 
   return (
-    <section aria-label="Room state" className="online-card" data-testid="room-state">
+    <section aria-label="Room state" className="online-card online-card--room" data-testid="room-state">
       <h2 className="online-subheading">Private room</h2>
       <dl className="online-facts">
         <dt>Room code</dt>

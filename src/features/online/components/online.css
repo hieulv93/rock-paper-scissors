@@ -417,22 +417,45 @@
 /* Online Lobby and Join Private Room — Light Comic / Ice Blue: a pale ice-blue card that keeps the shared gold border
    and white outer ring, dark navy text and labels, Bangers heading in navy with a gold drop shadow. CREATE PRIVATE
    ROOM and JOIN ROOM keep the gold primary action, JOIN PRIVATE ROOM the blue secondary action; SIGN OUT is a light
-   utility action with navy text. The code field is white with a blue outline and navy text. Lobby-only colour tokens
-   are defined here so the shared Online tokens (and the other Online screens) are unchanged. */
-.online-card.online-lobby {
+   utility action with navy text. The code field is white with a blue outline and navy text. The Private Room card
+   shares these colours. The tokens are defined here so the shared Online tokens (and the other Online screens) are
+   unchanged. */
+.online-card.online-lobby,
+.online-card.online-card--room {
   --lobby-ice: #eaf4ff; /* card background */
   --lobby-blue: #1e6bff; /* outlines (comic blue of the background artwork) */
   --lobby-ink: var(--landing-navy); /* main text and labels */
   --lobby-line: rgb(7 29 80 / 0.35); /* subtle navy component borders */
-  gap: 1.25rem;
   background: var(--lobby-ice);
   color: var(--lobby-ink);
 }
 
-.online-lobby__heading {
+.online-card.online-lobby {
+  gap: 1.25rem;
+}
+
+.online-lobby__heading,
+.online-card--room .online-subheading {
   color: var(--lobby-ink);
   text-shadow: 0 2px 0 var(--online-gold);
+}
+
+.online-lobby__heading {
   text-transform: uppercase;
+}
+
+/* Private Room on the light card: the texts that are light on the navy cards. The room code keeps its navy chip. */
+.online-card--room .online-facts dt,
+.online-card--room [data-testid="room-members"] {
+  color: #475569;
+}
+
+.online-card--room .online-leave__button {
+  color: #b91c1c;
+}
+
+.online-card--room .online-leave__question {
+  color: var(--lobby-ink);
 }
 
 .online-lobby .online-join {
@@ -459,9 +482,10 @@
   letter-spacing: 0.15em;
 }
 
+/* A thin, lighter blue ring; still 3:1 against the card, so keyboard focus stays easy to see. */
 .online-lobby .online-input:focus-visible {
   border-color: var(--lobby-blue);
-  outline: 3px solid var(--lobby-ink);
+  outline: 2px solid #4388ff;
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -471,7 +495,7 @@
 }
 
 /* Lobby button labels (CREATE PRIVATE ROOM, JOIN PRIVATE ROOM, JOIN ROOM, Creating… / Joining…): bold, upright
-   sans-serif instead of the slanted Bangers display face; the ONLINE LOBBY heading keeps Bangers. */
+   sans-serif instead of the slanted Bangers display face; the LOBBY heading keeps Bangers. */
 .online-lobby .online-button {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;

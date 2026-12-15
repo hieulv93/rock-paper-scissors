@@ -145,7 +145,7 @@ describe("Online entry navigation", () => {
     await renderOnlineHome();
 
     expect(screen.queryByTestId("online-login")).toBeNull();
-    expect(screen.getByRole("heading", { level: 2, name: "Online Lobby" })).toBeVisible();
+    expect(screen.getByRole("heading", { level: 2, name: "Lobby" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Create private room" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Join private room" })).toBeEnabled();
     expect(within(screen.getByTestId("online-lobby")).getByRole("button", { name: "Sign out" })).toBeVisible();

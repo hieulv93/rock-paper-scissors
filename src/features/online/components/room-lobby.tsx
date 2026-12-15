@@ -84,7 +84,7 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
   return (
     <section aria-labelledby="lobby-heading" className="online-card online-lobby" data-testid="online-lobby">
       <h2 id="lobby-heading" className="online-subheading online-lobby__heading">
-        Online Lobby
+        Lobby
       </h2>
       {header}
       <fieldset className="online-format" disabled={pending !== null} data-testid="match-format">
