@@ -19,6 +19,16 @@ import type { LeaderboardPlayerRecord, LeaderboardView, ProfileView } from "../s
 import { leaderboardErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
 
+/** Phone layout breakpoint (same as online.css): phones have no page-size selector, so they use the largest size. */
+const PHONE_MEDIA = "(width < 560px)";
+const PHONE_PAGE_SIZE: LeaderboardPageSize = 50;
+
+/** Runs in the browser before the first request; on the server (no list rendered) it is the default size. */
+function initialPageSize(): LeaderboardPageSize {
+  const phone = typeof window !== "undefined" && window.matchMedia?.(PHONE_MEDIA)?.matches;
+  return phone ? PHONE_PAGE_SIZE : LEADERBOARD_DEFAULT_PAGE_SIZE;
+}
+
 /** Why a request was made (Design V1.1 §11.4): navigation and scheduled refreshes start a new cycle; a retry does not. */
 type RequestKind = "navigate" | "scheduled" | "retry";
 
@@ -41,7 +51,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
   const pageSizeId = `${ids}-page-size`;
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<LeaderboardPageSize>(LEADERBOARD_DEFAULT_PAGE_SIZE);
+  const [pageSize, setPageSize] = useState<LeaderboardPageSize>(initialPageSize);
   // Bumped by "Try again": the same page is requested again as a new navigation.
   const [attempt, setAttempt] = useState(0);
   const requestKey = `${page}:${pageSize}:${attempt}`;
@@ -169,13 +179,19 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
       />
 
       <p className="leaderboard__status" role="status" aria-live="polite" data-testid="leaderboard-status">
-        {loading
-          ? data
-            ? `Loading page ${page}…`
-            : "Loading RPS RANKING…"
-          : data && data.totalRankedPlayers > 0 && data.entries.length > 0
-            ? `Page ${data.page} of ${totalPages} · ${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"}`
-            : ""}
+        {loading ? (
+          data ? (
+            `Loading page ${page}…`
+          ) : (
+            "Loading RPS RANKING…"
+          )
+        ) : data && data.totalRankedPlayers > 0 && data.entries.length > 0 ? (
+          <>
+            {/* Hidden on phones, where the pager below already shows the page. */}
+            <span className="leaderboard__status-page">{`Page ${data.page} of ${totalPages} · `}</span>
+            {`${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"}`}
+          </>
+        ) : null}
       </p>
 
       {errorCode ? (
@@ -242,7 +258,7 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
                   <NumberHeader short="W" label="Wins" outcome="win" />
                   <NumberHeader short="D" label="Draws" outcome="draw" />
                   <NumberHeader short="L" label="Losses" outcome="lose" />
-                  <NumberHeader short="Played" label="Matches played" />
+                  <NumberHeader short="Played" phoneShort="MP" label="Matches played" />
                   <NumberHeader short="Win %" label="Win rate" secondary />
                 </tr>
               </thead>
@@ -295,8 +311,11 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
             <PageChevron direction="previous" />
             <span className="leaderboard__page-label">Previous</span>
           </button>
-          <span className="leaderboard__page-info" data-testid="leaderboard-page-info">
-            Page {page} of {totalPages}
+          {/* Phones show the short form (data-short) through CSS; the full text stays for screen readers. */}
+          <span className="leaderboard__page-info" data-short={`${page} / ${totalPages}`} data-testid="leaderboard-page-info">
+            <span className="leaderboard__page-info-text">
+              Page {page} of {totalPages}
+            </span>
           </span>
           <button
             type="button"
@@ -415,8 +434,10 @@ function PersonalStats({
   onProfileAvatarError: () => void;
 }) {
   const remaining = player ? Math.max(0, LEADERBOARD_QUALIFYING_MATCHES - player.eligibleMatches) : 0;
+  // Phones leave the statistics out of this panel when the player's row is in the table below (online.css).
+  const inTable = player !== null && player.rank !== null && placement === "within";
   return (
-    <section className="leaderboard__me" aria-label="Your statistics" data-testid="leaderboard-me">
+    <section className={`leaderboard__me${inTable ? " leaderboard__me--in-table" : ""}`} aria-label="Your statistics" data-testid="leaderboard-me">
       <div className="leaderboard__me-identity">
         {profile && (
           <ProfileAvatar
@@ -463,15 +484,17 @@ function PersonalStats({
  * A numeric column header: a short visible label (W, D, L…), the full name for screen readers and as a tooltip.
  * W / D / L also carry Computer Mode's Win / Draw / Lose result badge (the Quick Play recent-results circles, reused by
  * their global classes), shown instead of the letter on phones; CSS picks one of the two. Both are decorative: the
- * column's accessible name stays the full name ("Wins", "Draws", "Losses").
+ * column's accessible name stays the full name ("Wins", "Draws", "Losses"). `phoneShort` replaces `short` on phones.
  */
 function NumberHeader({
   short,
+  phoneShort,
   label,
   secondary,
   outcome,
 }: {
   short: string;
+  phoneShort?: string;
   label: string;
   secondary?: boolean;
   outcome?: Outcome;
@@ -479,10 +502,10 @@ function NumberHeader({
   return (
     <th
       scope="col"
-      className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}`}
+      className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}${phoneShort ? " leaderboard__col-num--played" : ""}`}
       title={label}
     >
-      <span aria-hidden="true" className={outcome ? "leaderboard__col-short" : undefined}>
+      <span aria-hidden="true" className={outcome ? "leaderboard__col-short" : undefined} data-phone-short={phoneShort}>
         {short}
       </span>
       {outcome && <ResultBadge outcome={outcome} className="leaderboard__col-icon" />}
@@ -510,9 +533,13 @@ function ResultBadge({ outcome, className }: { outcome: Outcome; className: stri
   );
 }
 
-/** Desktop page width for the standings table (34rem → 52rem from 768px). See LeaderboardWidePageStyle. */
+/**
+ * Desktop page width for the standings table (34rem → 52rem from 768px), and no "Back to Computer Mode" footer: the card
+ * has its own BACK TO ONLINE LOBBY. See LeaderboardWidePageStyle.
+ */
 export const LEADERBOARD_WIDE_PAGE_CSS =
-  "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } }";
+  "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } } " +
+  ".online-page:has(> .leaderboard) > .online-footer { display: none; }";
 
 /**
  * Page-level width rule owned by the Leaderboard, as for Profile Settings: with Cache Components, BACK TO LOBBY keeps

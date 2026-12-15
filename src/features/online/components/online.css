@@ -1215,6 +1215,11 @@
 .profile-summary .profile-avatar {
   width: 3rem;
   height: 3rem;
+}
+
+/* Lobby and RPS RANKING avatars share one thin outline. */
+.profile-summary .profile-avatar,
+.leaderboard .profile-avatar {
   border: 1px solid var(--lobby-line, rgb(7 29 80 / 0.35));
   box-shadow: none;
 }
@@ -1513,9 +1518,41 @@
 
 /* Online Lobby: a light button with a thin navy outline, below the gold and navy room actions. */
 .online-lobby .leaderboard-entry {
+  gap: 0.75rem;
+  justify-content: flex-start;
+  padding: 0.375rem 1rem;
   border: 1.5px solid var(--lobby-line);
   background: var(--landing-white);
   color: var(--landing-navy);
+}
+
+.leaderboard-entry__icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.leaderboard-entry__text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.leaderboard-entry__description {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #475569;
+  text-transform: none;
+  white-space: normal;
+}
+
+.leaderboard-entry__chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
 }
 
 .online-lobby .leaderboard-entry:focus-visible {
@@ -1976,22 +2013,56 @@
   font: inherit;
 }
 
-/* Phones: tighter card, rows and type so more players fit on one screen, and a narrow pinned Rank + Player part so the
-   statistics have room to scroll in. Names stay on one line with an ellipsis (full name in the tooltip). The pinned
-   part is kept narrow enough that, scrolled to the end, the last two columns (Played, Win %) are fully visible. */
+/* Phones: the table is the main content. Title and player count on top, one slim line for the player's own rank, then a
+   fixed-layout table that always fits the screen width (no sideways scrolling): the number columns have set widths and
+   the Player column takes the rest, with long names cut by an ellipsis (full name in the tooltip). */
 @media (width < 560px) {
   .online-card.leaderboard {
-    gap: 0.625rem;
-    padding: 1rem 0.75rem;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+  }
+
+  .online-card.leaderboard > .online-subheading {
+    order: -2;
+    font-size: 1.5rem;
+  }
+
+  .leaderboard__status {
+    order: -1;
+    margin-top: -0.375rem;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+
+  .leaderboard__status-page {
+    display: none;
   }
 
   .leaderboard__me {
-    gap: 0.375rem 0.75rem;
-    padding: 0.5rem 0.625rem;
+    gap: 0.125rem 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border-width: 1px;
+    border-radius: 0.625rem;
+  }
+
+  .leaderboard__me-name {
+    font-size: 0.9375rem;
   }
 
   .leaderboard__me-rank {
-    font-size: 1.375rem;
+    padding: 0.0625rem 0.5rem;
+    border-width: 1px;
+    border-radius: 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .leaderboard__me-note {
+    font-size: 0.8125rem;
+  }
+
+  /* The player's row, with the same numbers, is in the table below. */
+  .leaderboard__me--in-table .leaderboard__stats {
+    display: none;
   }
 
   /* Tighter gaps between the statistics (the coloured W / D / L badges already separate them), so the row with its
@@ -2002,17 +2073,27 @@
 
   .leaderboard__table {
     min-width: 0;
+    table-layout: fixed;
   }
 
   .leaderboard__table th,
   .leaderboard__table td {
-    padding: 0.375rem 0.3125rem;
+    padding: 0.25rem 0.125rem;
   }
 
   .leaderboard__table thead th {
-    padding-block: 0.375rem;
+    padding-block: 0.25rem;
     font-size: 0.625rem;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
+  }
+
+  .leaderboard__table thead [data-phone-short] {
+    font-size: 0;
+  }
+
+  .leaderboard__table thead [data-phone-short]::before {
+    content: attr(data-phone-short);
+    font-size: 0.625rem;
   }
 
   /* Result badges in place of W / D / L: Computer Mode's circles, a little smaller to fit the narrow columns. The same
@@ -2035,8 +2116,8 @@
 
   .leaderboard__col-rank,
   .leaderboard__rank {
-    width: 2.5rem;
-    min-width: 2.5rem;
+    width: 2.25rem;
+    min-width: 0;
   }
 
   .leaderboard__rank {
@@ -2045,7 +2126,7 @@
 
   .leaderboard__col-player,
   .leaderboard__player {
-    left: 2.5rem;
+    left: 2.25rem;
     min-width: 0;
   }
 
@@ -2054,7 +2135,7 @@
   }
 
   .leaderboard__player-inner {
-    gap: 0.375rem;
+    gap: 0.25rem;
   }
 
   .leaderboard__player .profile-avatar {
@@ -2063,14 +2144,22 @@
   }
 
   .leaderboard__name {
-    max-width: 6.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
   }
 
-  .leaderboard__col-num,
-  .leaderboard__table .leaderboard__num,
-  .leaderboard__col-num--secondary,
-  .leaderboard__table td.leaderboard__num--secondary {
-    width: auto;
+  /* The header row sets the widths of the fixed-layout columns. */
+  .leaderboard__col-num {
+    width: 1.875rem;
+  }
+
+  .leaderboard__col-num--played {
+    width: 2.125rem;
+  }
+
+  .leaderboard__col-num--secondary {
+    width: 3.125rem;
   }
 
   .leaderboard__table td.leaderboard__num {
@@ -2081,7 +2170,31 @@
     font-size: 0.8125rem;
   }
 
-  /* Compact pager: ‹ Page 1 of 1 › on one line, with the page size on its own line so the pager stays centred. */
+  /* Compact pager: ‹ 1 / 3 › on one line. No page-size selector: phones load the largest size (leaderboard.tsx). */
+  .leaderboard__pagination {
+    flex-wrap: nowrap;
+    gap: 1rem;
+  }
+
+  .leaderboard__page-info {
+    position: relative;
+    min-width: 3rem;
+    text-align: center;
+  }
+
+  .leaderboard__page-info::before {
+    content: attr(data-short);
+    content: attr(data-short) / "";
+  }
+
+  .leaderboard__page-info-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
   .leaderboard__page-button {
     width: 44px;
     padding: 0;
@@ -2096,14 +2209,50 @@
   }
 
   .leaderboard__page-size {
-    flex: 1 0 100%;
-    justify-content: center;
+    display: none;
+  }
+
+  .leaderboard .online-lobby__account {
+    padding-top: 0.5rem;
   }
 }
 
 @media (width < 360px) {
-  .leaderboard__name {
-    max-width: 4.5rem;
+  .leaderboard__table th,
+  .leaderboard__table td {
+    padding-inline: 1px;
+  }
+
+  .leaderboard__col-rank,
+  .leaderboard__rank {
+    width: 1.9375rem;
+  }
+
+  .leaderboard__col-player,
+  .leaderboard__player {
+    left: 1.9375rem;
+    padding-left: 0.1875rem;
+  }
+
+  .leaderboard__table tbody th.leaderboard__player,
+  .leaderboard__table td.leaderboard__num {
+    font-size: 0.8125rem;
+  }
+
+  .leaderboard__table td.leaderboard__num--secondary {
+    font-size: 0.75rem;
+  }
+
+  .leaderboard__col-num {
+    width: 1.5625rem;
+  }
+
+  .leaderboard__col-num--played {
+    width: 1.75rem;
+  }
+
+  .leaderboard__col-num--secondary {
+    width: 2.75rem;
   }
 }
 
