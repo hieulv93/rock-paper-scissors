@@ -23,7 +23,7 @@ const STATUS_ORDER: LobbyStatus[] = ["online", "in_room", "in_match"];
  * WS-09 Online Players in the Lobby: who is connected and what their tabs show (Realtime Presence), with the name, avatar
  * and match state the server reads from the database (see lobbyStatus). Leaving a match, a room or Online is shown at
  * once; joining and a new match after the next read. Every failure stays inside this section, the rest of
- * the Lobby keeps working.
+ * the Lobby keeps working. A panel of its own next to the Lobby card: beside it on desktop, below it otherwise.
  */
 export function OnlinePlayers() {
   const { status, selfKey, keys, places, revision } = useOnlinePresence();
@@ -87,15 +87,21 @@ export function OnlinePlayers() {
   else if (keys.every((key) => key === selfKey)) note = "No other players online right now.";
 
   return (
-    <section aria-labelledby="online-players-heading" className="online-players" data-testid="online-players" data-status={status}>
-      <h3 id="online-players-heading" className="online-players__heading">
+    <section
+      aria-labelledby="online-players-heading"
+      className="online-card online-players"
+      data-testid="online-players"
+      data-status={status}
+    >
+      <LobbyWidePageStyle />
+      <h2 id="online-players-heading" className="online-subheading online-lobby__heading online-players__heading">
         Online Players
         {!unavailable && shown.length > 0 ? (
           <span className="online-players__count" data-testid="online-players-count">
             {keys.length}
           </span>
         ) : null}
-      </h3>
+      </h2>
       {!unavailable && shown.length > 0 ? (
         // Focusable, so a long list can be scrolled with the keyboard.
         <ul className="online-players__list" aria-labelledby="online-players-heading" tabIndex={0}>
@@ -122,5 +128,31 @@ export function OnlinePlayers() {
         {note}
       </p>
     </section>
+  );
+}
+
+/** Desktop page width for the Lobby (at most 42.5rem) and the Online Players sidebar. See LobbyWidePageStyle. */
+export const LOBBY_WIDE_PAGE_CSS =
+  "@media (min-width: 1024px) { .online-page:has(> .online-lobby-layout) { width: min(100%, 63rem); } }";
+
+/**
+ * Page-level width rule owned by the Lobby, as for Profile Settings: with Cache Components, opening a room keeps this
+ * route in the DOM hidden by Activity, and the hidden Lobby would still match `:has()` and widen the room. The callback
+ * ref disables the stylesheet while hidden and re-enables it when shown.
+ */
+function LobbyWidePageStyle() {
+  return (
+    <style
+      data-testid="lobby-wide-page-style"
+      ref={(style) => {
+        if (!style) return;
+        style.media = "";
+        return () => {
+          style.media = "not all";
+        };
+      }}
+    >
+      {LOBBY_WIDE_PAGE_CSS}
+    </style>
   );
 }

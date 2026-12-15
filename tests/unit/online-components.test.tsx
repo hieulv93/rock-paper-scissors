@@ -153,6 +153,19 @@ describe("Online entry navigation", () => {
     expect(document.querySelector('[data-decorative="background"]')).not.toBeNull();
   });
 
+  it("signed in: Online Players is one panel of its own, after the Lobby card and not inside it", async () => {
+    fake.user = { id: "auth-user-1" };
+    await renderOnlineHome();
+
+    const lobby = screen.getByTestId("online-lobby");
+    const players = screen.getByTestId("online-players"); // throws if there were two
+    expect(lobby).not.toContainElement(players);
+    expect(players.parentElement).toBe(lobby.parentElement);
+    expect(lobby.compareDocumentPosition(players) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(lobby).getByTestId("open-leaderboard")).toBeVisible();
+    expect(within(lobby).getByRole("button", { name: "Sign out" })).toBeVisible();
+  });
+
   it("signed in: never displays the internal RPS User ID in the Lobby", async () => {
     fake.user = { id: "auth-user-1" };
     await renderOnlineHome();

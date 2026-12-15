@@ -616,6 +616,21 @@ describe("WS-09 Online Players section", () => {
     expect(note()).toBe("Online players are unavailable right now.");
   });
 
+  it("switches its wide-page style off while Next.js keeps the Lobby hidden, so it never widens a room", async () => {
+    const page = (mode: "visible" | "hidden") => lobby(<Activity mode={mode}><OnlinePlayers /></Activity>);
+    const view = render(page("visible"));
+    await tick(500);
+    const style = () => screen.getByTestId("lobby-wide-page-style") as HTMLStyleElement;
+    expect(style().textContent).toContain(".online-page:has(> .online-lobby-layout)");
+    expect(style().media).toBe("");
+    view.rerender(page("hidden"));
+    await tick();
+    expect(style().media).toBe("not all");
+    view.rerender(page("visible"));
+    await tick();
+    expect(style().media).toBe("");
+  });
+
   it("stops reading when the Lobby is closed", async () => {
     const view = await openLobby();
     view.rerender(lobby(<p>room</p>));
