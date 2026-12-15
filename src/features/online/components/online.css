@@ -2052,7 +2052,7 @@
   white-space: nowrap;
 }
 
-/* Desktop (>= 1024px): the Ranking uses most of the window (page width in LeaderboardWidePageStyle). Proportional columns
+/* Desktop (>= 1024px): the Ranking uses 75% of the window (page width in LeaderboardWidePageStyle). Proportional columns
    share the extra width, so the numbers never end up far from the player they belong to, and W / D / L / Played are
    regular weight: the player and the Top 3 ranks lead. Phones and tablets keep the rules above and below. */
 @media (min-width: 1024px) {
