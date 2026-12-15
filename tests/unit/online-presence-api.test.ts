@@ -20,6 +20,7 @@ const db = vi.hoisted(() => ({
   adminCalls: [] as { fn: string; args: unknown }[],
   adminError: null as null | { message: string; code?: string },
   objectNames: [] as { avatarKey: string; objectName: string }[],
+  signError: null as null | { message: string; status: number; statusCode: string },
 }));
 vi.mock("@supabase/supabase-js", () => ({
   createClient: (_url: string, key: string) => {
@@ -43,10 +44,13 @@ vi.mock("@/features/online/supabase/server", () => ({
           },
           storage: {
             from: () => ({
-              createSignedUrls: async (names: string[]) => ({
-                data: names.map((path) => ({ error: null, path, signedUrl: `https://storage.example/${path}?token=t` })),
-                error: null,
-              }),
+              createSignedUrls: async (names: string[]) =>
+                db.signError
+                  ? { data: null, error: db.signError }
+                  : {
+                      data: names.map((path) => ({ error: null, path, signedUrl: `https://storage.example/${path}?token=t` })),
+                      error: null,
+                    },
             }),
           },
         }
@@ -58,7 +62,7 @@ import { GET, POST } from "@/app/api/online/presence/route";
 
 beforeEach(() => {
   Object.assign(db, { configured: true, error: null, players: [], calls: [] });
-  Object.assign(db, { adminKeys: [], adminCalls: [], adminError: null, objectNames: [] });
+  Object.assign(db, { adminKeys: [], adminCalls: [], adminError: null, objectNames: [], signError: null });
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "publishable");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "server-secret");
@@ -139,6 +143,19 @@ describe("WS-09 /api/online/presence", () => {
     expect(await (await post({ keys: [KEY_B] })).json()).toEqual(expected);
     expect(db.adminKeys).toEqual([]); // never falls back to another key
     expect(JSON.stringify(log.mock.calls)).not.toContain("server-secret");
+  });
+
+  it("logs an unresolved key and a failed signing with counts and codes only", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    db.players = [bo];
+    expect((await (await post({ keys: [KEY_B] })).json()).players[0].avatarUrl).toBeNull();
+    expect(warn.mock.calls).toEqual([["[online-avatar] lookup resolved 0 of 1 avatar keys"]]);
+
+    db.objectNames = [{ avatarKey: AVATAR_KEY, objectName: NAME }];
+    db.signError = { message: `denied ${NAME}`, status: 400, statusCode: "403" };
+    expect((await (await post({ keys: [KEY_B] })).json()).players[0].avatarUrl).toBeNull();
+    expect(error.mock.calls).toEqual([["[online-avatar] signing 1 avatars failed: status=400 code=403"]]);
   });
 
   it("refuses guests, unmapped accounts, other origins and malformed keys", async () => {
