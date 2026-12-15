@@ -2135,8 +2135,9 @@
     padding-inline: 0.25rem;
   }
 
+  /* Same size as the W / D / L / MP numbers, so the rank does not outweigh them. */
   .leaderboard__rank {
-    font-size: 1rem;
+    font-size: 0.875rem;
   }
 
   .leaderboard__col-player,
@@ -2223,6 +2224,7 @@
 
   .leaderboard__table td.leaderboard__rank {
     padding-inline: 0.1875rem;
+    font-size: 0.75rem;
   }
 
   .leaderboard__col-player,
