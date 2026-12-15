@@ -7,9 +7,8 @@ import type { LeaderboardEntryView, LeaderboardPlayerRecord, PublicLeaderboardVi
  */
 
 export const LEADERBOARD_PATH = "/online/leaderboard";
-export const LEADERBOARD_PAGE_SIZES = [25, 50] as const;
-export type LeaderboardPageSize = (typeof LEADERBOARD_PAGE_SIZES)[number];
-export const LEADERBOARD_DEFAULT_PAGE_SIZE: LeaderboardPageSize = 25;
+/** Players per page on every screen (PO 2026-12-15): the API's maximum. There is no page-size choice. */
+export const LEADERBOARD_PAGE_SIZE = 50;
 /** Approved qualification threshold (PO-WS08-03): eligible completed Online matches for an official rank. */
 export const LEADERBOARD_QUALIFYING_MATCHES = 10;
 /** Scheduled refresh margin before the earliest avatar URL expiry (PO-WS08-15). */

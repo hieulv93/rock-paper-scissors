@@ -1562,7 +1562,6 @@
 /* On the white Leaderboard panel the focus ring is navy (gold would be too faint on white). */
 .leaderboard__retry:focus-visible,
 .leaderboard__page-button:focus-visible,
-.leaderboard__page-size select:focus-visible,
 .leaderboard__table-wrap:focus-visible {
   outline: 3px solid var(--landing-navy);
   outline-offset: 2px;
@@ -1984,42 +1983,31 @@
 .leaderboard__row--rank-2 .leaderboard__rank { color: #475569; box-shadow: inset 4px 0 0 #94a3b8; }
 .leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; box-shadow: inset 4px 0 0 #e08a4a; }
 
+/* Compact pager on every screen: ‹ 1 / 3 › centred on one line, with 44px round buttons. */
 .leaderboard__pagination {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem 0.75rem;
+  gap: 1rem;
 }
 
-/* Chevrons replace the PREVIOUS / NEXT text on phones only (see the phone rules below). */
+.leaderboard__page-button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
 .leaderboard__page-chevron {
-  display: none;
   width: 1.25rem;
   height: 1.25rem;
 }
 
 .leaderboard__page-info {
+  position: relative;
+  min-width: 3rem;
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
-}
-
-.leaderboard__page-size {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.leaderboard__page-size select {
-  min-height: 44px;
-  padding: 0 0.5rem;
-  border: 2px solid var(--landing-ink-soft);
-  border-radius: 0.75rem;
-  background: var(--landing-white);
-  color: var(--landing-navy);
-  font: inherit;
 }
 
 /* Phones: the table is the main content. Title and player count on top, one slim line for the player's own rank, then a
@@ -2192,48 +2180,6 @@
 
   .leaderboard__table td.leaderboard__num--secondary {
     font-size: 0.8125rem;
-  }
-
-  /* Compact pager: ‹ 1 / 3 › on one line. No page-size selector: phones load the largest size (leaderboard.tsx). */
-  .leaderboard__pagination {
-    flex-wrap: nowrap;
-    gap: 1rem;
-  }
-
-  .leaderboard__page-info {
-    position: relative;
-    min-width: 3rem;
-    text-align: center;
-  }
-
-  .leaderboard__page-info::before {
-    content: attr(data-short);
-    content: attr(data-short) / "";
-  }
-
-  .leaderboard__page-info-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-
-  .leaderboard__page-button {
-    width: 44px;
-    padding: 0;
-  }
-
-  .leaderboard__page-chevron {
-    display: block;
-  }
-
-  .leaderboard__page-label {
-    display: none;
-  }
-
-  .leaderboard__page-size {
-    display: none;
   }
 
   .leaderboard .online-lobby__account {

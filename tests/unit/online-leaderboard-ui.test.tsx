@@ -161,7 +161,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading RPS RANKING…");
 
     await waitFor(() => expect(rows()).toHaveLength(3));
-    expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 25 });
+    expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 50 });
     expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["#1", "#2", "#3"]);
     expect(rows().map((row) => row.querySelector(".leaderboard__name")?.textContent)).toEqual(["Ann", "Bo", "Cy"]);
 
@@ -397,9 +397,9 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
       leaderboard: board({
         page,
         pageSize,
-        totalRankedPlayers: 60,
-        totalPages: Math.ceil(60 / pageSize),
-        entries: page <= Math.ceil(60 / pageSize) ? [entry((page - 1) * pageSize + 1, `P${page}`)] : [],
+        totalRankedPlayers: 120,
+        totalPages: Math.ceil(120 / pageSize),
+        entries: page <= Math.ceil(120 / pageSize) ? [entry((page - 1) * pageSize + 1, `P${page}`)] : [],
       }),
     });
 
@@ -417,24 +417,19 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
 
     expect(leaderboardCalls).toEqual([
-      { page: 1, pageSize: 25 },
-      { page: 2, pageSize: 25 },
-      { page: 3, pageSize: 25 },
-      { page: 2, pageSize: 25 },
+      { page: 1, pageSize: 50 },
+      { page: 2, pageSize: 50 },
+      { page: 3, pageSize: 50 },
+      { page: 2, pageSize: 50 },
     ]);
   });
 
-  it("changes the page size (25 or 50) and returns to page 1", async () => {
-    leaderboardRoute = paged;
+  it("has no page-size choice and hides the pager when there is only one page", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
-    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
-
-    fireEvent.change(screen.getByLabelText("Per page"), { target: { value: "50" } });
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 2"));
-    expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 50 });
-    expect([...(screen.getByLabelText("Per page") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["25", "50"]);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(leaderboardCalls).toEqual([{ page: 1, pageSize: 50 }]);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "RPS RANKING pages" })).toBeNull();
   });
 
   it("marks the list busy and disables navigation while the next page loads", async () => {
@@ -473,7 +468,7 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
 
     const pastEnd = await screen.findByTestId("leaderboard-past-end");
     fireEvent.click(within(pastEnd).getByRole("button", { name: "Go to the last page" }));
-    await waitFor(() => expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 25 }));
+    await waitFor(() => expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 50 }));
   });
 
   it("shows an error without stale ranking, and Try again requests the page again", async () => {
