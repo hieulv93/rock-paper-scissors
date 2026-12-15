@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { LeaderboardEntryView, LeaderboardView, ProfileView } from "@/features/online/server-api";
@@ -160,15 +162,15 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
 
     await waitFor(() => expect(rows()).toHaveLength(3));
     expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 25 });
-    expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["Rank #1", "Rank #2", "Rank #3"]);
+    expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["#1", "#2", "#3"]);
     expect(rows().map((row) => row.querySelector(".leaderboard__name")?.textContent)).toEqual(["Ann", "Bo", "Cy"]);
 
-    const ann = within(rows()[0]);
-    expect(ann.getByText("Wins").closest("div")).toHaveTextContent("20");
-    expect(ann.getByText("Draws").closest("div")).toHaveTextContent("5");
-    expect(ann.getByText("Losses").closest("div")).toHaveTextContent("3");
-    expect(ann.getByText("Matches played").closest("div")).toHaveTextContent("28");
-    expect(ann.getByText("Win rate", { selector: ".leaderboard__sr-only" }).closest("div")).toHaveTextContent("87.0%");
+    // Standings columns: Rank | Player | W | D | L | Played | Win Rate, with full names for screen readers.
+    const headers = screen.getAllByRole("columnheader");
+    expect(headers.map((h) => h.textContent)).toEqual(["Rank", "Player", "WWins", "DDraws", "LLosses", "PlayedMatches played", "Win %Win rate"]);
+    const cells = (row: HTMLElement) => [...row.querySelectorAll("td.leaderboard__num")].map((c) => c.textContent);
+    expect(cells(rows()[0])).toEqual(["20", "5", "3", "28", "87.0%"]);
+    expect(within(rows()[0]).getByRole("rowheader")).toHaveTextContent("Ann");
     // Rank 1 is above rank 2 although its Win Rate is lower: Win Rate never orders the list.
     expect(within(rows()[1]).getByText("90.9%")).toBeInTheDocument();
     expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Page 1 of 1 · 3 ranked players");
@@ -201,6 +203,32 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
 
     expect(container.textContent).not.toMatch(/token=|avatarObjectName|v1\/|rpsUserId|[0-9a-f]{8}-[0-9a-f]{4}-/);
     expect(container.innerHTML).not.toContain("avatarObjectName");
+  });
+});
+
+describe("WS-08 WP-05 Leaderboard – standings table layout", () => {
+  it("renders a table inside a focusable, horizontally scrollable region with a page-width style owned by the page", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const region = screen.getByRole("region", { name: "Player standings" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    expect(within(region).getByRole("table")).toBe(screen.getByTestId("leaderboard-list"));
+    expect(screen.getByTestId("leaderboard-wide-page-style").textContent).toContain(".online-page:has(> .leaderboard)");
+    // Display Names stay on one line (ellipsis), with the full name available as a tooltip.
+    expect(within(rows()[0]).getByText("Ann")).toHaveAttribute("title", "Ann");
+  });
+
+  it("keeps the table frame scrollable and Rank/Player pinned in the stylesheet", () => {
+    const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8");
+    const start = css.indexOf("/* WS-08 WP-05 Online Leaderboard");
+    const block = css.slice(start, css.indexOf("/* Mobile Compact Layout", start));
+    expect(block).toMatch(/\.leaderboard__table-wrap \{[^}]*overflow-x: auto;/);
+    expect(block).toMatch(/\.leaderboard__table \{[^}]*min-width: 30rem;/);
+    expect(block).toMatch(/\.leaderboard__rank \{[^}]*position: sticky;[^}]*left: 0;/);
+    expect(block).toMatch(/\.leaderboard__player \{[^}]*position: sticky;[^}]*left: 3\.5rem;/);
+    expect(block).toMatch(/\.leaderboard__name \{[^}]*white-space: nowrap;/);
+    expect(block).not.toMatch(/min-height: (?:[0-3]?\d|4[0-3])px/);
   });
 });
 

@@ -131,12 +131,13 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
 
   return (
     <section aria-labelledby={headingId} className="online-card leaderboard" data-testid="leaderboard">
+      <LeaderboardWidePageStyle />
       <h2 id={headingId} className="online-subheading">
         Leaderboard
       </h2>
       <p className="leaderboard__intro">
-        All-time ranking of Online matches: most wins first, then most draws, then fewest losses. Players need{" "}
-        {LEADERBOARD_QUALIFYING_MATCHES} completed Online matches to be ranked. Win rate is shown for information only.
+        All-time Online ranking: most wins, then most draws, then fewest losses. {LEADERBOARD_QUALIFYING_MATCHES} completed
+        matches to be ranked. Win rate is for information only.
       </p>
 
       <PersonalStats
@@ -184,30 +185,66 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
           )}
         </div>
       ) : data ? (
-        <ol className="leaderboard__list" aria-label="Ranked players" aria-busy={loading} data-testid="leaderboard-list">
-          {data.entries.map((entry, position) => {
-            const usable = isAvatarUrlUsable(entry) && !brokenUrls.has(entry.avatarUrl!);
-            return (
-              <li
-                key={`${data.page}-${position}`}
-                className={`leaderboard__row${entry.rank <= 3 ? ` leaderboard__row--top leaderboard__row--rank-${entry.rank}` : ""}`}
-                data-testid="leaderboard-row"
-              >
-                <span className="leaderboard__rank">
-                  <span className="leaderboard__sr-only">Rank </span>#{entry.rank}
-                </span>
-                <ProfileAvatar
-                  displayName={entry.displayName}
-                  avatarUrl={usable ? entry.avatarUrl : null}
-                  size="small"
-                  onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
-                />
-                <span className="leaderboard__name">{entry.displayName}</span>
-                <Stats player={entry} />
-              </li>
-            );
-          })}
-        </ol>
+        <div
+          className="leaderboard__table-wrap"
+          role="region"
+          aria-label="Player standings"
+          tabIndex={0}
+          data-testid="leaderboard-table-wrap"
+        >
+          <table className="leaderboard__table" aria-busy={loading} data-testid="leaderboard-list">
+            <caption className="leaderboard__sr-only">
+              Ranked players, page {data.page} of {totalPages}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col" className="leaderboard__col-rank">
+                  Rank
+                </th>
+                <th scope="col" className="leaderboard__col-player">
+                  Player
+                </th>
+                <NumberHeader short="W" label="Wins" />
+                <NumberHeader short="D" label="Draws" />
+                <NumberHeader short="L" label="Losses" />
+                <NumberHeader short="Played" label="Matches played" />
+                <NumberHeader short="Win %" label="Win rate" secondary />
+              </tr>
+            </thead>
+            <tbody>
+              {data.entries.map((entry, position) => {
+                const usable = isAvatarUrlUsable(entry) && !brokenUrls.has(entry.avatarUrl!);
+                return (
+                  <tr
+                    key={`${data.page}-${position}`}
+                    className={`leaderboard__row${entry.rank <= 3 ? ` leaderboard__row--rank-${entry.rank}` : ""}`}
+                    data-testid="leaderboard-row"
+                  >
+                    <td className="leaderboard__rank">#{entry.rank}</td>
+                    <th scope="row" className="leaderboard__player">
+                      <span className="leaderboard__player-inner">
+                        <ProfileAvatar
+                          displayName={entry.displayName}
+                          avatarUrl={usable ? entry.avatarUrl : null}
+                          size="small"
+                          onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
+                        />
+                        <span className="leaderboard__name" title={entry.displayName}>
+                          {entry.displayName}
+                        </span>
+                      </span>
+                    </th>
+                    <td className="leaderboard__num">{entry.wins}</td>
+                    <td className="leaderboard__num">{entry.draws}</td>
+                    <td className="leaderboard__num">{entry.losses}</td>
+                    <td className="leaderboard__num">{entry.eligibleMatches}</td>
+                    <td className="leaderboard__num leaderboard__num--secondary">{formatWinRate(entry.winRate)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : null}
 
       {data && data.totalRankedPlayers > 0 && (
@@ -302,7 +339,7 @@ function PersonalStats({
   const remaining = player ? Math.max(0, LEADERBOARD_QUALIFYING_MATCHES - player.eligibleMatches) : 0;
   return (
     <section className="leaderboard__me" aria-label="Your statistics" data-testid="leaderboard-me">
-      <div className="leaderboard__me-header">
+      <div className="leaderboard__me-identity">
         {profile && (
           <ProfileAvatar
             displayName={profile.displayName}
@@ -313,7 +350,11 @@ function PersonalStats({
         )}
         <p className="leaderboard__me-title">
           <span className="leaderboard__me-label">Your statistics</span>
-          {profile && <span className="leaderboard__me-name">{profile.displayName}</span>}
+          {profile && (
+            <span className="leaderboard__me-name" title={profile.displayName}>
+              {profile.displayName}
+            </span>
+          )}
         </p>
         {player && player.rank !== null && (
           <span className="leaderboard__me-rank" data-testid="leaderboard-me-rank">
@@ -323,6 +364,7 @@ function PersonalStats({
       </div>
       {player ? (
         <>
+          <Stats player={player} />
           {player.rank === null ? (
             <p className="leaderboard__me-note" data-testid="leaderboard-me-unranked">
               Not ranked yet. {remaining > 0 ? `Play ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to get an official rank.` : ""}
@@ -332,11 +374,46 @@ function PersonalStats({
               Your rank is not on this page.
             </p>
           ) : null}
-          <Stats player={player} />
         </>
       ) : (
         <p className="leaderboard__me-note">Your statistics appear when the Leaderboard has loaded.</p>
       )}
     </section>
+  );
+}
+
+/** A numeric column header: a short visible label (W, D, L…) and the full name for screen readers. */
+function NumberHeader({ short, label, secondary }: { short: string; label: string; secondary?: boolean }) {
+  return (
+    <th scope="col" className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}`} title={label}>
+      <span aria-hidden="true">{short}</span>
+      <span className="leaderboard__sr-only">{label}</span>
+    </th>
+  );
+}
+
+/** Desktop page width for the standings table (34rem → 52rem from 768px). See LeaderboardWidePageStyle. */
+export const LEADERBOARD_WIDE_PAGE_CSS =
+  "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } }";
+
+/**
+ * Page-level width rule owned by the Leaderboard, as for Profile Settings: with Cache Components, BACK TO LOBBY keeps
+ * this route in the DOM hidden by Activity, and the hidden card would still match `:has()` and widen the Lobby. The
+ * callback ref disables the stylesheet while hidden and re-enables it when shown.
+ */
+function LeaderboardWidePageStyle() {
+  return (
+    <style
+      data-testid="leaderboard-wide-page-style"
+      ref={(style) => {
+        if (!style) return;
+        style.media = "";
+        return () => {
+          style.media = "not all";
+        };
+      }}
+    >
+      {LEADERBOARD_WIDE_PAGE_CSS}
+    </style>
   );
 }
