@@ -1358,9 +1358,17 @@
     padding: 0.875rem 1rem;
   }
 
-  .online-match[data-phase="completed"] .online-match__progress,
-  .online-match[data-phase="completed"] .online-match__badges {
+  .online-match[data-phase="completed"] .online-match__progress {
     margin-block: -0.25rem;
+  }
+
+  /* A lower result plate; the height it gives up (0.5rem) becomes space above the W / D / L arrow. */
+  .online-match[data-phase="completed"] .online-match__result {
+    padding-block: 0.375rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__badges {
+    margin-block: 0.25rem -0.25rem;
   }
 
   /* Room for the winner outline and its 1.03 scale. */
