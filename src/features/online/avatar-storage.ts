@@ -58,7 +58,14 @@ export async function signAvatarUrls(
   const issuedAt = Date.now();
   try {
     const { data, error } = await supabase.storage.from(AVATAR_BUCKET).createSignedUrls(names, AVATAR_URL_TTL_SECONDS);
-    if (error || !Array.isArray(data)) return signed;
+    if (error || !Array.isArray(data)) {
+      // Counts and status codes only: Storage messages may contain object names.
+      const { status, statusCode } = (error ?? {}) as { status?: unknown; statusCode?: unknown };
+      console.error(
+        `[online-avatar] signing ${names.length} avatars failed: status=${Number(status) || "none"} code=${Number(statusCode) || "none"}`,
+      );
+      return signed;
+    }
     const expiresAt = new Date(issuedAt + AVATAR_URL_TTL_SECONDS * 1000).toISOString();
     for (const item of data) {
       // Only well-formed items for a requested path: a malformed item (non-string URL or path) is skipped.
@@ -66,8 +73,10 @@ export async function signAvatarUrls(
       if (typeof item.path !== "string" || !names.includes(item.path)) continue;
       signed.set(item.path, { url: item.signedUrl, expiresAt });
     }
+    if (signed.size < names.length) console.warn(`[online-avatar] signed ${signed.size} of ${names.length} avatars`);
   } catch {
     // Whole batch failed: every avatar falls back to the default.
+    console.error(`[online-avatar] signing ${names.length} avatars failed: request error`);
   }
   return signed;
 }

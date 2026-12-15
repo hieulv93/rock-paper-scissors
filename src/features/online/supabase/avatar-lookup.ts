@@ -49,6 +49,8 @@ export async function lookupAvatarObjectNames(
         names.set(item.avatarKey, item.objectName);
       }
     }
+    // Counts only: never log keys or object names.
+    if (names.size < keys.length) console.warn(`[online-avatar] lookup resolved ${names.size} of ${keys.length} avatar keys`);
   } catch {
     console.error("[online-avatar] avatar lookup failed");
   }

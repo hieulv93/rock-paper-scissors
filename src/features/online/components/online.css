@@ -678,11 +678,11 @@
   width: 0.625rem;
   height: 0.625rem;
   border-radius: 50%;
-  background: #64748b; /* Online: connected, but not available */
+  background: #16a34a; /* Online */
 }
 
-.online-players__status--available::before { background: #16a34a; }
-.online-players__status--in_match::before { background: var(--lobby-blue); }
+.online-players__status--in_room::before { background: #f97316; }
+.online-players__status--in_match::before { background: #dc2626; }
 
 .online-players__note {
   margin: 0;

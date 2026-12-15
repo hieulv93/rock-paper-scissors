@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { IDLE_PRESENCE, OnlinePresence } from "../presence-client";
+import { IDLE_PRESENCE, OnlinePresence, type PresencePlace } from "../presence-client";
 
 const PresenceContext = createContext<OnlinePresence | null>(null);
 
@@ -31,6 +31,19 @@ const idle = () => IDLE_PRESENCE;
 export function useOnlinePresence() {
   const presence = useContext(PresenceContext);
   return useSyncExternalStore(presence?.subscribe ?? noSubscription, presence?.getSnapshot ?? idle, idle);
+}
+
+/**
+ * Reports what this tab shows while the calling component is shown; null leaves that to a component inside it. Leaving
+ * the page (also when Next.js only hides it to keep its state: effects are cleaned up then) reports the Lobby again.
+ */
+export function usePresencePlace(place: PresencePlace | null) {
+  const setPlace = useContext(PresenceContext)?.setPlace;
+  useEffect(() => {
+    if (!place) return;
+    setPlace?.(place);
+    return () => setPlace?.("lobby");
+  }, [place, setPlace]);
 }
 
 /**

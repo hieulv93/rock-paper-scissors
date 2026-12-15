@@ -15,7 +15,7 @@ import {
 import type { MatchStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
 import { matchErrorMessage } from "./messages";
-import { usePresenceActivity } from "./presence-provider";
+import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
 
 const POLL_MS = 2500;
@@ -231,6 +231,7 @@ export function OnlineMatch({
   }
   const matchId = initialMatch.matchId;
   const completed = match.status === "completed";
+  usePresencePlace(completed || lost ? "room" : "match");
   usePresenceActivity(`${matchId}:${match.status}`);
 
   const refresh = useCallback(async () => {
