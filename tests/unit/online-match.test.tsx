@@ -97,6 +97,10 @@ async function tick(ms: number) {
   });
 }
 
+/** "Back to Computer Mode" (the /online layout's footer) belongs to the Lobby only. */
+const hidesFooter = () =>
+  screen.queryByTestId("no-footer-page-style")?.textContent === ".online-page > .online-footer { display: none; }";
+
 const handSources = (testId: string) =>
   Array.from(screen.getByTestId(testId).querySelectorAll("img")).map((img) => img.getAttribute("src"));
 
@@ -241,6 +245,43 @@ describe("WS-03D Online match", () => {
     await tick(0);
     expect(fetchMock.mock.calls[1]).toEqual([`/api/online/matches/${MATCH_ID}`, { cache: "no-store" }]);
     expect(screen.getByTestId("match-you-status")).toHaveTextContent("Paper locked");
+  });
+});
+
+describe("Back to Computer Mode outside the Lobby", () => {
+  const roomIn = (status: RoomStateView["status"]): RoomStateView => ({
+    roomId: ROOM_ID,
+    joinCode: "ABCD2345",
+    status,
+    stateVersion: 1,
+    matchFormat: "single",
+    createdAt: "2026-12-10T00:00:00Z",
+    updatedAt: "2026-12-10T00:00:00Z",
+    closedAt: status === "closed" ? "2026-12-10T00:01:00Z" : null,
+    closedBySeat: status === "closed" ? 2 : null,
+    viewerSeat: 1,
+    members: [{ seat: 1, isViewer: true, joinedAt: "2026-12-10T00:00:00Z" }],
+  });
+
+  it("is hidden in a waiting and in a closed room, which keep their own way out", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ match: null })));
+    render(<RoomView initialRoom={roomIn("waiting")} />);
+    expect(hidesFooter()).toBe(true);
+    expect(screen.getByTestId("leave-room")).toBeVisible();
+    cleanup();
+    render(<RoomView initialRoom={roomIn("closed")} />);
+    expect(hidesFooter()).toBe(true);
+    expect(screen.getByTestId("room-back-to-lobby")).toHaveAttribute("href", "/online");
+    await tick(0);
+  });
+
+  it("stays on an error without any other link", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json({ error: { code: "ROOM_NOT_FOUND" } }, 404)));
+    render(<RoomView initialRoom={roomIn("waiting")} />);
+    await tick(3000);
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(hidesFooter()).toBe(false);
   });
 });
 
@@ -979,18 +1020,18 @@ describe("WS-06 Room lifecycle and player departure", () => {
     const posts = (fetchMock: { mock: { calls: unknown[][] } }) =>
       fetchMock.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST").map((call) => call[0]);
 
-    it("REMATCH and Back to Online Lobby are the only actions; the page footer is hidden on the result only", async () => {
+    it("REMATCH and Back to Online Lobby are the only actions; the page footer is hidden", async () => {
       const { fetchMock } = resultServer(rematchState());
       renderResult();
       await tick(0);
       const actions = [...screen.getByTestId("online-match").querySelectorAll("a, button")].map((el) => el.getAttribute("data-testid"));
       expect(actions).toEqual(["rematch-request", "match-back-to-lobby"]);
-      expect(screen.getByTestId("match-result-page-style")).toHaveTextContent(".online-footer { display: none; }");
+      expect(hidesFooter()).toBe(true);
       await tick(5000);
       expect(posts(fetchMock)).toEqual([]);
       cleanup();
       render(<OnlineMatch initialMatch={state()} />);
-      expect(screen.queryByTestId("match-result-page-style")).toBeNull();
+      expect(hidesFooter()).toBe(true); // also while playing
     });
 
     it("closes the room once, then opens the Lobby; the completed result stays and polling stops", async () => {

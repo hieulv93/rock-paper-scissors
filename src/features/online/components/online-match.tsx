@@ -15,6 +15,7 @@ import {
 import type { MatchStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
 import { matchErrorMessage } from "./messages";
+import { NoFooterPageStyle } from "./no-footer-page-style";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
 
@@ -86,28 +87,6 @@ function RoundBadges({ rounds }: { rounds: RoundViewModel[] }) {
         </ol>
       </div>
     </div>
-  );
-}
-
-/**
- * Result screen only: no "Back to Computer Mode" footer, so REMATCH and BACK TO ONLINE LOBBY are its only actions. As for
- * the Leaderboard, Cache Components keeps this route in the DOM hidden by Activity after leaving, so the callback ref
- * disables the stylesheet while hidden; the Lobby keeps its footer.
- */
-function ResultPageStyle() {
-  return (
-    <style
-      data-testid="match-result-page-style"
-      ref={(style) => {
-        if (!style) return;
-        style.media = "";
-        return () => {
-          style.media = "not all";
-        };
-      }}
-    >
-      {".online-page > .online-footer { display: none; }"}
-    </style>
   );
 }
 
@@ -347,7 +326,7 @@ export function OnlineMatch({
       data-stage={view.stage}
       data-state-version={match.stateVersion}
     >
-      {completed ? <ResultPageStyle /> : null}
+      <NoFooterPageStyle />
       <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
 
       {view.multiRound ? (

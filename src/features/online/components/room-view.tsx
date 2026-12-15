@@ -6,6 +6,7 @@ import { MATCH_FORMAT_LABEL, SEAT_ROLE_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
+import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineMatch } from "./online-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 
@@ -161,6 +162,7 @@ export function RoomView({
     return (
       <section aria-label="Room closed" className="online-card online-card--room" data-testid="room-closed">
         <h2 className="online-subheading">Room closed</h2>
+        <NoFooterPageStyle />
         <p className="online-note" role="status" data-testid="room-closed-reason">
           {room.closedBySeat === room.viewerSeat
             ? "You left this room."
@@ -177,6 +179,7 @@ export function RoomView({
   return (
     <section aria-label="Room state" className="online-card online-card--room" data-testid="room-state">
       <h2 className="online-subheading">Private room</h2>
+      <NoFooterPageStyle />
       <dl className="online-facts">
         <dt>Room code</dt>
         <dd>
