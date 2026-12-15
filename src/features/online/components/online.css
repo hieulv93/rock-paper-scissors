@@ -1607,6 +1607,84 @@
   color: var(--online-muted);
 }
 
+/* Scroll hint (narrow screens): a short "Swipe to view more" line and a soft fade on the right edge, shown only while
+   more columns are hidden to the right. Both are decorative (aria-hidden) and never take pointer events; the region's
+   description tells screen readers that it scrolls. On wide screens, where nothing scrolls, neither takes space. */
+.leaderboard__table-frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.leaderboard__scroll-hint {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: end;
+  margin: 0 0 0.375rem;
+  color: var(--online-gold);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.leaderboard__scroll-hint[data-visible="false"] {
+  opacity: 0;
+}
+
+.leaderboard__scroll-hint--none {
+  display: none;
+}
+
+.leaderboard__scroll-arrow {
+  display: inline-block;
+}
+
+.leaderboard__table-frame > .leaderboard__table-wrap {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.leaderboard__scroll-fade {
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: end;
+  z-index: 2;
+  width: 1.5rem;
+  margin: 3px 3px 3px 0;
+  border-radius: 0 0.625rem 0.625rem 0;
+  background: linear-gradient(90deg, rgb(8 22 56 / 0), rgb(8 22 56 / 0.85));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.leaderboard__table-frame--more > .leaderboard__scroll-fade {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leaderboard__table-frame--more .leaderboard__scroll-arrow {
+    animation: leaderboard-nudge 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes leaderboard-nudge {
+  0%,
+  100% { translate: 0 0; }
+  50% { translate: 4px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard__scroll-hint,
+  .leaderboard__scroll-fade {
+    transition: none;
+  }
+}
+
 /* Standings table. The frame scrolls horizontally (never the page); Rank and Player stay pinned on the left. */
 .leaderboard__table-wrap {
   /* Contains the absolutely positioned screen-reader labels, so they cannot widen the page. */

@@ -27,6 +27,7 @@ export const landing = {
   playNow: (page: Page) => page.getByRole("button", { name: /play now/i }),
   gameOptions: (page: Page) => page.getByRole("button", { name: /game options/i }),
   playOnline: (page: Page) => page.getByRole("link", { name: /play online/i }),
+  leaderboard: (page: Page) => page.getByRole("link", { name: /leaderboard/i }),
   brand: (page: Page) => page.getByRole("img", { name: "RPS ARENA" }),
   logo: (page: Page) => page.locator(".landing-logo"),
   playerHand: (page: Page) => page.getByTestId("player-hand"),
@@ -54,7 +55,13 @@ export async function scrollMetrics(page: Page) {
 /** UX-07, AC-18, D-08 / AC-17: controls fully in the viewport, >= 44 × 44, clear of decoration and not obscured. */
 export async function expectLandingControlsClear(page: Page) {
   const viewport = page.viewportSize()!;
-  const controls = [landing.help(page), landing.playNow(page), landing.playOnline(page), landing.gameOptions(page)];
+  const controls = [
+    landing.help(page),
+    landing.playNow(page),
+    landing.playOnline(page),
+    landing.leaderboard(page),
+    landing.gameOptions(page),
+  ];
   const decorations = await landing.decorative(page).all();
   expect(decorations.length).toBeGreaterThanOrEqual(2);
 

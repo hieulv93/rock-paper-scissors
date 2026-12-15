@@ -51,6 +51,11 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
   const [brokenUrls, setBrokenUrls] = useState<ReadonlySet<string>>(() => new Set());
   const [profile, setProfile] = useState<ProfileView | null>(null);
   const [profileAvatarBroken, setProfileAvatarBroken] = useState(false);
+  // Horizontal scroll hint for narrow screens: shown only while more columns are hidden to the right.
+  const [scrollable, setScrollable] = useState(false);
+  const [moreToRight, setMoreToRight] = useState(false);
+  const tableWrap = useRef<HTMLDivElement>(null);
+  const hintId = `${ids}-scroll-hint`;
 
   // Only the latest request may update the screen.
   const sequence = useRef(0);
@@ -129,6 +134,25 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
 
   const totalPages = data?.totalPages ?? 0;
 
+  const measureScroll = useCallback(() => {
+    const wrap = tableWrap.current;
+    if (!wrap) return;
+    const hidden = wrap.scrollWidth - wrap.clientWidth;
+    setScrollable(hidden > 1);
+    setMoreToRight(hidden > 1 && wrap.scrollLeft < hidden - 1);
+  }, []);
+
+  // Re-measure when the frame or the table changes size (rotation, page change, fonts loaded).
+  const hasTable = Boolean(data && data.entries.length > 0 && !errorCode);
+  useEffect(() => {
+    const wrap = tableWrap.current;
+    if (!hasTable || !wrap || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => measureScroll());
+    observer.observe(wrap);
+    if (wrap.firstElementChild) observer.observe(wrap.firstElementChild);
+    return () => observer.disconnect();
+  }, [hasTable, measureScroll]);
+
   return (
     <section aria-labelledby={headingId} className="online-card leaderboard" data-testid="leaderboard">
       <LeaderboardWidePageStyle />
@@ -136,8 +160,8 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
         Leaderboard
       </h2>
       <p className="leaderboard__intro">
-        All-time Online ranking: most wins, then most draws, then fewest losses. {LEADERBOARD_QUALIFYING_MATCHES} completed
-        matches to be ranked. Win rate is for information only.
+        All-time Online ranking: most wins, then most draws, then fewest losses. {LEADERBOARD_QUALIFYING_MATCHES}{" "}
+        completed matches to be ranked. Win rate is for information only.
       </p>
 
       <PersonalStats
@@ -185,65 +209,82 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
           )}
         </div>
       ) : data ? (
-        <div
-          className="leaderboard__table-wrap"
-          role="region"
-          aria-label="Player standings"
-          tabIndex={0}
-          data-testid="leaderboard-table-wrap"
-        >
-          <table className="leaderboard__table" aria-busy={loading} data-testid="leaderboard-list">
-            <caption className="leaderboard__sr-only">
-              Ranked players, page {data.page} of {totalPages}
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col" className="leaderboard__col-rank">
-                  Rank
-                </th>
-                <th scope="col" className="leaderboard__col-player">
-                  Player
-                </th>
-                <NumberHeader short="W" label="Wins" />
-                <NumberHeader short="D" label="Draws" />
-                <NumberHeader short="L" label="Losses" />
-                <NumberHeader short="Played" label="Matches played" />
-                <NumberHeader short="Win %" label="Win rate" secondary />
-              </tr>
-            </thead>
-            <tbody>
-              {data.entries.map((entry, position) => {
-                const usable = isAvatarUrlUsable(entry) && !brokenUrls.has(entry.avatarUrl!);
-                return (
-                  <tr
-                    key={`${data.page}-${position}`}
-                    className={`leaderboard__row${entry.rank <= 3 ? ` leaderboard__row--rank-${entry.rank}` : ""}`}
-                    data-testid="leaderboard-row"
-                  >
-                    <td className="leaderboard__rank">#{entry.rank}</td>
-                    <th scope="row" className="leaderboard__player">
-                      <span className="leaderboard__player-inner">
-                        <ProfileAvatar
-                          displayName={entry.displayName}
-                          avatarUrl={usable ? entry.avatarUrl : null}
-                          size="small"
-                          onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
-                        />
-                        <span className="leaderboard__name" title={entry.displayName}>
-                          {entry.displayName}
+        <div className={`leaderboard__table-frame${moreToRight ? " leaderboard__table-frame--more" : ""}`}>
+          <p
+            className={`leaderboard__scroll-hint${scrollable ? "" : " leaderboard__scroll-hint--none"}`}
+            aria-hidden="true"
+            data-testid="leaderboard-scroll-hint"
+            data-visible={moreToRight ? "true" : "false"}
+          >
+            Swipe to view more <span className="leaderboard__scroll-arrow">→</span>
+          </p>
+          <span id={hintId} className="leaderboard__sr-only">
+            {scrollable ? "Scroll sideways to see all columns." : ""}
+          </span>
+          <div
+            ref={tableWrap}
+            className="leaderboard__table-wrap"
+            role="region"
+            aria-label="Player standings"
+            aria-describedby={hintId}
+            tabIndex={0}
+            onScroll={measureScroll}
+            data-testid="leaderboard-table-wrap"
+          >
+            <table className="leaderboard__table" aria-busy={loading} data-testid="leaderboard-list">
+              <caption className="leaderboard__sr-only">
+                Ranked players, page {data.page} of {totalPages}
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="leaderboard__col-rank">
+                    Rank
+                  </th>
+                  <th scope="col" className="leaderboard__col-player">
+                    Player
+                  </th>
+                  <NumberHeader short="W" label="Wins" />
+                  <NumberHeader short="D" label="Draws" />
+                  <NumberHeader short="L" label="Losses" />
+                  <NumberHeader short="Played" label="Matches played" />
+                  <NumberHeader short="Win %" label="Win rate" secondary />
+                </tr>
+              </thead>
+              <tbody>
+                {data.entries.map((entry, position) => {
+                  const usable = isAvatarUrlUsable(entry) && !brokenUrls.has(entry.avatarUrl!);
+                  return (
+                    <tr
+                      key={`${data.page}-${position}`}
+                      className={`leaderboard__row${entry.rank <= 3 ? ` leaderboard__row--rank-${entry.rank}` : ""}`}
+                      data-testid="leaderboard-row"
+                    >
+                      <td className="leaderboard__rank">#{entry.rank}</td>
+                      <th scope="row" className="leaderboard__player">
+                        <span className="leaderboard__player-inner">
+                          <ProfileAvatar
+                            displayName={entry.displayName}
+                            avatarUrl={usable ? entry.avatarUrl : null}
+                            size="small"
+                            onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
+                          />
+                          <span className="leaderboard__name" title={entry.displayName}>
+                            {entry.displayName}
+                          </span>
                         </span>
-                      </span>
-                    </th>
-                    <td className="leaderboard__num">{entry.wins}</td>
-                    <td className="leaderboard__num">{entry.draws}</td>
-                    <td className="leaderboard__num">{entry.losses}</td>
-                    <td className="leaderboard__num">{entry.eligibleMatches}</td>
-                    <td className="leaderboard__num leaderboard__num--secondary">{formatWinRate(entry.winRate)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+                      </th>
+                      <td className="leaderboard__num">{entry.wins}</td>
+                      <td className="leaderboard__num">{entry.draws}</td>
+                      <td className="leaderboard__num">{entry.losses}</td>
+                      <td className="leaderboard__num">{entry.eligibleMatches}</td>
+                      <td className="leaderboard__num leaderboard__num--secondary">{formatWinRate(entry.winRate)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <span className="leaderboard__scroll-fade" aria-hidden="true" />
         </div>
       ) : null}
 
@@ -290,7 +331,12 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
       )}
 
       <div className="online-lobby__account">
-        <Link href="/online" prefetch={false} className="profile-settings__back" data-testid="leaderboard-back-to-lobby">
+        <Link
+          href="/online"
+          prefetch={false}
+          className="profile-settings__back"
+          data-testid="leaderboard-back-to-lobby"
+        >
           Back to Online Lobby
         </Link>
       </div>
@@ -299,7 +345,11 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
 }
 
 /** Wins, Draws, Losses, eligible matches and the display-only Win Rate, labelled for screen readers. */
-function Stats({ player }: { player: Pick<LeaderboardPlayerRecord, "wins" | "draws" | "losses" | "eligibleMatches" | "winRate"> }) {
+function Stats({
+  player,
+}: {
+  player: Pick<LeaderboardPlayerRecord, "wins" | "draws" | "losses" | "eligibleMatches" | "winRate">;
+}) {
   return (
     <dl className="leaderboard__stats">
       <Stat short="W" label="Wins" value={String(player.wins)} />
@@ -311,7 +361,17 @@ function Stats({ player }: { player: Pick<LeaderboardPlayerRecord, "wins" | "dra
   );
 }
 
-function Stat({ short, label, value, secondary }: { short: string; label: string; value: string; secondary?: boolean }) {
+function Stat({
+  short,
+  label,
+  value,
+  secondary,
+}: {
+  short: string;
+  label: string;
+  value: string;
+  secondary?: boolean;
+}) {
   return (
     <div className={`leaderboard__stat${secondary ? " leaderboard__stat--secondary" : ""}`}>
       <dt>
@@ -367,7 +427,10 @@ function PersonalStats({
           <Stats player={player} />
           {player.rank === null ? (
             <p className="leaderboard__me-note" data-testid="leaderboard-me-unranked">
-              Not ranked yet. {remaining > 0 ? `Play ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to get an official rank.` : ""}
+              Not ranked yet.{" "}
+              {remaining > 0
+                ? `Play ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to get an official rank.`
+                : ""}
             </p>
           ) : placement === "outside" ? (
             <p className="leaderboard__me-note" data-testid="leaderboard-me-outside">
@@ -385,7 +448,11 @@ function PersonalStats({
 /** A numeric column header: a short visible label (W, D, L…) and the full name for screen readers. */
 function NumberHeader({ short, label, secondary }: { short: string; label: string; secondary?: boolean }) {
   return (
-    <th scope="col" className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}`} title={label}>
+    <th
+      scope="col"
+      className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}`}
+      title={label}
+    >
       <span aria-hidden="true">{short}</span>
       <span className="leaderboard__sr-only">{label}</span>
     </th>

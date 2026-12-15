@@ -232,6 +232,78 @@ describe("WS-08 WP-05 Leaderboard – standings table layout", () => {
   });
 });
 
+describe("WS-08 WP-05 Leaderboard – horizontal scroll hint", () => {
+  /** jsdom has no layout: give the table frame scroll metrics and a ResizeObserver that measures once on observe. */
+  function stubFrame(metrics: { scrollWidth: number; clientWidth: number }) {
+    const observers: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly callback: () => void) {
+          observers.push(() => this.callback());
+        }
+        observe() {
+          queueMicrotask(() => this.callback());
+        }
+        disconnect() {}
+      },
+    );
+    const proto = HTMLElement.prototype;
+    vi.spyOn(proto, "scrollWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("leaderboard__table-wrap") ? metrics.scrollWidth : 0;
+    });
+    vi.spyOn(proto, "clientWidth", "get").mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains("leaderboard__table-wrap") ? metrics.clientWidth : 0;
+    });
+    return observers;
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("shows the hint and fade while columns are hidden to the right, and hides them at the end of the table", async () => {
+    stubFrame({ scrollWidth: 440, clientWidth: 260 });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const hint = screen.getByTestId("leaderboard-scroll-hint");
+    const frame = hint.parentElement!;
+    const wrap = screen.getByTestId("leaderboard-table-wrap");
+    await waitFor(() => expect(hint).toHaveAttribute("data-visible", "true"));
+    expect(hint).toHaveTextContent("Swipe to view more");
+    expect(hint).toHaveAttribute("aria-hidden", "true");
+    expect(frame).toHaveClass("leaderboard__table-frame--more");
+    // Screen readers get the description on the focusable region instead of the decorative hint.
+    expect(document.getElementById(wrap.getAttribute("aria-describedby")!)).toHaveTextContent(
+      "Scroll sideways to see all columns.",
+    );
+
+    wrap.scrollLeft = 180;
+    fireEvent.scroll(wrap);
+    expect(hint).toHaveAttribute("data-visible", "false");
+    expect(frame).not.toHaveClass("leaderboard__table-frame--more");
+
+    wrap.scrollLeft = 0;
+    fireEvent.scroll(wrap);
+    expect(hint).toHaveAttribute("data-visible", "true");
+    expect(frame).toHaveClass("leaderboard__table-frame--more");
+  });
+
+  it("takes no space and says nothing when the whole table fits", async () => {
+    stubFrame({ scrollWidth: 770, clientWidth: 770 });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+
+    const hint = screen.getByTestId("leaderboard-scroll-hint");
+    await waitFor(() => expect(hint).toHaveClass("leaderboard__scroll-hint--none"));
+    expect(hint).toHaveAttribute("data-visible", "false");
+    const wrap = screen.getByTestId("leaderboard-table-wrap");
+    expect(document.getElementById(wrap.getAttribute("aria-describedby")!)).toBeEmptyDOMElement();
+  });
+});
+
 describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
   it("shows the not-yet-ranked state below 10 matches, with name from the Profile", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);

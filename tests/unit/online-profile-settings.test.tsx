@@ -136,7 +136,8 @@ async function renderSettings(routes: Record<string, Handler[]>, canvas = fakeCa
 }
 
 const nameInput = () => screen.getByLabelText<HTMLInputElement>("Display Name");
-const saveButton = () => screen.getByRole("button", { name: /save display name|saving/i });
+// The Display Name button ("Saving…" while busy); the avatar button is "Save" / "Saving...".
+const saveButton = () => screen.getByRole("button", { name: /^(save display name|saving…)$/i });
 const fileInput = () => screen.getByTestId<HTMLInputElement>("avatar-file-input");
 
 describe("WS-07A.3 Profile Settings – rendering and loading", () => {
@@ -392,7 +393,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(image.style.left).toBe(`${(-256 / 1536) * 100}%`);
     expect(screen.queryByTestId("avatar-notice-error")).toBeNull();
 
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     // The upload is cropped from the working copy, never from the original file.
     expect(canvas.decode.mock.calls.map(([blob]) => blob)).not.toContain(undefined);
@@ -422,7 +423,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
 
     await preview();
     expect(canvas.convertHeif).toHaveBeenCalledWith(heic);
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
@@ -456,7 +457,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     const second = await canvas.resize.mock.results[1].value;
     expect(second.type).toBe("image/png"); // PNG keeps transparency in its working copy
 
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     const decoded = canvas.decode.mock.calls.map(([blob]) => blob);
     expect(decoded[decoded.length - 1]).toBe(second);
@@ -480,7 +481,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     canvas.render.mockImplementation(async () => new Blob([new Uint8Array(2 * 1024 * 1024 + 1)], { type: "image/webp" }));
     const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] }, canvas);
     await user().upload(fileInput(), photoFile());
-    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+    await user().click(await screen.findByRole("button", { name: "Save" }));
 
     expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("still larger than 2 MB after resizing");
     expect(canvas.render).toHaveBeenCalledTimes(12); // every quality and size step was tried first
@@ -497,13 +498,13 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
       canvas,
     );
     await user().upload(fileInput(), photoFile());
-    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+    await user().click(await screen.findByRole("button", { name: "Save" }));
 
     expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("could not be prepared for upload");
     expect(posts(calls)).toHaveLength(0);
     expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
 
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
@@ -518,7 +519,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     fireEvent.change(nameInput(), { target: { value: "Unsaved Name" } });
     await user().upload(fileInput(), photoFile());
     await screen.findByRole("img", { name: "Preview of your new avatar" });
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     // Exactly the previewed centred square (800 × 600 → 600 px square at x = 100).
@@ -550,7 +551,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     });
     await user().click(screen.getByRole("button", { name: "Replace photo" })); // opens the file picker (input click)
     await user().upload(fileInput(), photoFile("image/png", 4096, "new.png"));
-    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+    await user().click(await screen.findByRole("button", { name: "Save" }));
 
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2);
@@ -563,13 +564,13 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     });
     fireEvent.change(nameInput(), { target: { value: "Keep Me" } });
     await user().upload(fileInput(), photoFile());
-    await user().click(await screen.findByRole("button", { name: "Upload photo" }));
+    await user().click(await screen.findByRole("button", { name: "Save" }));
 
     expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("Your current avatar is unchanged");
     expect(nameInput()).toHaveValue("Keep Me");
     expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
 
-    await user().click(screen.getByRole("button", { name: "Upload photo" }));
+    await user().click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
     expect(count("POST /api/online/profile/avatar")).toBe(2);
     expect(nameInput()).toHaveValue("Keep Me");
@@ -582,15 +583,15 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
       "POST /api/online/profile/avatar": [() => gate.promise],
     });
     await user().upload(fileInput(), photoFile());
-    const button = await screen.findByRole("button", { name: "Upload photo" });
+    const button = await screen.findByRole("button", { name: "Save" });
     fireEvent.click(button);
     fireEvent.click(button);
 
-    const progress = await screen.findByRole("progressbar", { name: "Uploading photo" });
+    const progress = await screen.findByRole("progressbar", { name: "Saving photo" });
     expect(progress).not.toHaveAttribute("value");
-    expect(screen.getByRole("button", { name: "Uploading…" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
     expect(saveButton()).toBeDisabled();
-    expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Uploading photo…");
+    expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Saving photo…");
 
     await act(async () => gate.resolve(ok(withPhoto())));
     expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
