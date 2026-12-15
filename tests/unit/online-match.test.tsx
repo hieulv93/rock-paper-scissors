@@ -272,6 +272,9 @@ describe("Back to Computer Mode outside the Lobby", () => {
     expect(back).toHaveAttribute("href", "/online");
     expect(back).toHaveClass("online-action--nav");
     expect(screen.getByRole("button", { name: "Leave room" })).toHaveClass("online-action--danger");
+    expect(screen.getByTestId("room-rejoin-hint")).toHaveTextContent(
+      "You can return to the Lobby and rejoin this room using its Room Code.",
+    );
     fireEvent.click(back);
     await tick(0);
     expect(nav.push.mock.calls).toEqual([["/online", "link"]]);
@@ -998,7 +1001,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  describe("Back to Lobby leaves the room after a normal result", () => {
+  describe("Close Room & Back to Lobby leaves the room after a normal result", () => {
     const renderResult = (viewerSeat: 1 | 2 = 1, onOpenMatch?: (match: MatchStateView) => void) =>
       render(<OnlineMatch initialMatch={completed(1, viewerSeat)} onOpenMatch={onOpenMatch} />);
     const toLobby = async () => {
@@ -1028,7 +1031,22 @@ describe("WS-06 Room lifecycle and player departure", () => {
     const posts = (fetchMock: { mock: { calls: unknown[][] } }) =>
       fetchMock.mock.calls.filter((call) => (call[1] as RequestInit | undefined)?.method === "POST").map((call) => call[0]);
 
-    it("REMATCH and Back to Lobby are the only actions; the page footer is hidden", async () => {
+    it("says that it closes the room, and only while it does", async () => {
+      resultServer(rematchState());
+      renderResult();
+      await tick(0);
+      const back = screen.getByTestId("match-back-to-lobby");
+      expect(back).toHaveTextContent(/^Close Room & Back to Lobby$/);
+      expect(back).toHaveClass("online-action--nav");
+      cleanup();
+      // The room is closed already: nothing is left to close.
+      resultServer(rematchState({ roomClosed: true, closedByViewer: false }));
+      renderResult();
+      await tick(0);
+      expect(screen.getByTestId("match-back-to-lobby")).toHaveTextContent(/^Back to Lobby$/);
+    });
+
+    it("REMATCH and Close Room & Back to Lobby are the only actions; the page footer is hidden", async () => {
       const { fetchMock } = resultServer(rematchState());
       renderResult();
       await tick(0);

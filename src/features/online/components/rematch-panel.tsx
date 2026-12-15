@@ -216,6 +216,8 @@ export function RematchPanel({
   );
 
   const closed = rematch?.roomClosed === true && status !== "accepted";
+  // Only then does going back close the room. A closed room needs no departure, and a starting rematch stays resumable.
+  const closesRoom = Boolean(roomId) && !closed && !starting;
   if (closed) {
     // WS-06: a player left the room after the result; no rematch is possible.
     message = rematch?.closedByViewer
@@ -277,17 +279,16 @@ export function RematchPanel({
         <Link
           href="/online"
           prefetch={false}
-          className="online-action online-action--nav"
+          className="online-action online-action--nav online-match__close-room"
           aria-busy={leaving}
           onNavigate={(event) => {
-            // A closed room needs no departure, and a starting rematch stays resumable: plain navigation.
-            if (!roomId || closed || starting) return;
+            if (!roomId || !closesRoom) return; // plain navigation
             event.preventDefault();
             void backToLobby(roomId);
           }}
           data-testid="match-back-to-lobby"
         >
-          {leaving ? "Leaving…" : "Back to Lobby"}
+          {leaving ? "Leaving…" : closesRoom ? "Close Room & Back to Lobby" : "Back to Lobby"}
         </Link>
       </div>
       {error ? (

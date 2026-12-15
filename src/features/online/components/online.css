@@ -495,14 +495,73 @@
   text-transform: uppercase;
 }
 
-/* Private Room on the light card: the texts that are light on the navy cards. The room code keeps its navy chip. */
+/* Private Room on the light card: one upright typeface and two text levels (navy values, slate labels and hints); the
+   room code keeps its navy chip. Groups (facts, players, guidance, actions) are further apart than the lines in them. */
+.online-card.online-card--room {
+  gap: 1.25rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Label and first line of the value share a baseline; a longer value wraps inside its own column. */
+.online-card--room .online-facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  row-gap: 0.5rem;
+}
+
+.online-card--room .online-facts dd {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.online-card--room .online-facts code {
+  white-space: nowrap;
+}
+
 .online-card--room .online-facts dt,
-.online-card--room [data-testid="room-members"] {
+.online-card--room [data-testid="room-members"],
+.online-room__hint {
   color: #475569;
+}
+
+.online-card--room [data-testid="room-members"],
+.online-room__guide {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.online-room__guide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.online-card--room .online-match__exits {
+  gap: 0.75rem;
+}
+
+/* The question is a block of its own under Back to Lobby, so the two ways out stay apart. */
+.online-card--room .online-leave {
+  flex-basis: 100%;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(7 29 80 / 0.15);
+}
+
+@media (max-width: 559.98px) {
+  .online-card.online-card--room {
+    padding: 1.25rem 1rem;
+  }
+
+  .online-card--room .online-facts {
+    column-gap: 0.75rem;
+  }
 }
 
 .online-card--room .online-leave__question {
   color: var(--lobby-ink);
+  font-size: 0.9375rem;
 }
 
 .online-lobby .online-join {
@@ -1270,6 +1329,16 @@
     min-width: 7rem;
     padding-inline: 1rem;
   }
+}
+
+/* CLOSE ROOM & BACK TO LOBBY: fits beside ACCEPT and DECLINE on PC; takes two balanced lines on a narrow phone. */
+.online-page .online-match__close-room {
+  flex: 0 1 auto;
+  padding-inline: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
 }
 
 .online-match__rematch-message {

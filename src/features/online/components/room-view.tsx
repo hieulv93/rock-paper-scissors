@@ -183,7 +183,7 @@ export function RoomView({
         <dt>Format</dt>
         <dd data-testid="room-format">{MATCH_FORMAT_LABEL[room.matchFormat ?? "single"]}</dd>
         <dt>Status</dt>
-        <dd data-testid="room-status">{full ? "Ready: 2 of 2 players" : "Waiting for opponent (1 of 2)"}</dd>
+        <dd data-testid="room-status">{full ? "Ready: 2 of 2 players" : "Waiting for opponent (1\u00a0of\u00a02)"}</dd>
         <dt>Your seat</dt>
         <dd data-testid="room-seat">Player {room.viewerSeat}</dd>
         <dt>State version</dt>
@@ -197,9 +197,16 @@ export function RoomView({
           </li>
         ))}
       </ul>
-      <p className="online-note" role="status" data-testid="room-match-status">
-        {full ? "Starting match…" : "Share the room code with your opponent."}
-      </p>
+      <div className="online-room__guide">
+        <p role="status" data-testid="room-match-status">
+          {full ? "Starting match…" : "Share the room code with your opponent."}
+        </p>
+        {full ? null : (
+          <p className="online-room__hint" data-testid="room-rejoin-hint">
+            You can return to the Lobby and rejoin this room using its Room Code.
+          </p>
+        )}
+      </div>
       <div className="online-match__exits">
         {/* Keeps the room: a member comes back with the room code (joining again returns the same room). */}
         <BackToLobby testId="room-back-to-lobby" />
