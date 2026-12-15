@@ -2060,15 +2060,23 @@
     font-size: 0.8125rem;
   }
 
-  /* The player's row, with the same numbers, is in the table below. */
-  .leaderboard__me--in-table .leaderboard__stats {
-    display: none;
+  .leaderboard__stat dd {
+    font-size: 0.875rem;
+  }
+
+  .leaderboard__stat dt [data-phone-short] {
+    font-size: 0;
+  }
+
+  .leaderboard__stat dt [data-phone-short]::before {
+    content: attr(data-phone-short);
+    font-size: 0.6875rem;
   }
 
   /* Tighter gaps between the statistics (the coloured W / D / L badges already separate them), so the row with its
      badges still fits one line on common phones (390px). */
   .leaderboard__stats {
-    column-gap: 0.5rem;
+    gap: 0.125rem 0.5rem;
   }
 
   .leaderboard__table {

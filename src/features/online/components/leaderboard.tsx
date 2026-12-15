@@ -373,20 +373,23 @@ function Stats({
       <Stat short="W" label="Wins" value={String(player.wins)} outcome="win" />
       <Stat short="D" label="Draws" value={String(player.draws)} outcome="draw" />
       <Stat short="L" label="Losses" value={String(player.losses)} outcome="lose" />
-      <Stat short="Played" label="Matches played" value={String(player.eligibleMatches)} />
-      <Stat short="Win rate" label="Win rate" value={formatWinRate(player.winRate)} secondary />
+      <Stat short="Played" phoneShort="MP" label="Matches played" value={String(player.eligibleMatches)} />
+      <Stat short="Win rate" phoneShort="Win %" label="Win rate" value={formatWinRate(player.winRate)} secondary />
     </dl>
   );
 }
 
 function Stat({
   short,
+  phoneShort,
   label,
   value,
   secondary,
   outcome,
 }: {
   short: string;
+  /** Replaces `short` on phones (online.css), so the statistics fit one row. */
+  phoneShort?: string;
   label: string;
   value: string;
   secondary?: boolean;
@@ -396,7 +399,7 @@ function Stat({
   return (
     <div className={`leaderboard__stat${secondary ? " leaderboard__stat--secondary" : ""}`}>
       <dt>
-        {outcome ? <ResultBadge outcome={outcome} className="leaderboard__stat-badge" /> : <span aria-hidden="true">{short}</span>}
+        {outcome ? <ResultBadge outcome={outcome} className="leaderboard__stat-badge" /> : <span aria-hidden="true" data-phone-short={phoneShort}>{short}</span>}
         <span className="leaderboard__sr-only">{label}</span>
       </dt>
       <dd>{value}</dd>
@@ -434,10 +437,8 @@ function PersonalStats({
   onProfileAvatarError: () => void;
 }) {
   const remaining = player ? Math.max(0, LEADERBOARD_QUALIFYING_MATCHES - player.eligibleMatches) : 0;
-  // Phones leave the statistics out of this panel when the player's row is in the table below (online.css).
-  const inTable = player !== null && player.rank !== null && placement === "within";
   return (
-    <section className={`leaderboard__me${inTable ? " leaderboard__me--in-table" : ""}`} aria-label="Your statistics" data-testid="leaderboard-me">
+    <section className="leaderboard__me" aria-label="Your statistics" data-testid="leaderboard-me">
       <div className="leaderboard__me-identity">
         {profile && (
           <ProfileAvatar
