@@ -84,7 +84,7 @@ test.describe("RPS-010 Landing", () => {
     await expect(strip.locator("[tabindex]")).toHaveCount(0);
   });
 
-  test("AX-05 / AC-10: keyboard order Help → PLAY NOW → PLAY ONLINE → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
+  test("AX-05 / AC-10: keyboard order Help → PLAY NOW → PLAY ONLINE → LEADERBOARD → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
     // RPS-011 V2.0: the Quick Play result follows a 5.5 s presentation, stepped with page.clock (A-3).
     await installPresentationClock(page);
     await openLanding(page);
@@ -97,8 +97,11 @@ test.describe("RPS-010 Landing", () => {
     await page.keyboard.press("Tab");
     await expect(page.getByRole("link", { name: /play online/i })).toBeFocused();
     await page.keyboard.press("Tab");
+    await expect(landing.leaderboard(page)).toBeFocused();
+    await page.keyboard.press("Tab");
     await expect(landing.gameOptions(page)).toBeFocused();
 
+    await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Shift+Tab");
     await expect(landing.playNow(page)).toBeFocused();

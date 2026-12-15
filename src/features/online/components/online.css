@@ -1402,6 +1402,611 @@
   }
 }
 
+/* WS-08 WP-05 Online Leaderboard: a compact standings table in the RPS ARENA style. White panel like the Computer Mode
+   gameplay frame and the Login card, with the gold border, navy text, a navy Bangers heading with a gold shadow (as in
+   the Lobby), an ice-blue table header with navy labels over a gold rule, and Bangers ranks. The table scrolls
+   horizontally inside its own frame when the screen is too narrow, with the Rank and Player columns kept in view; the
+   page itself never overflows. */
+.leaderboard-entry,
+.leaderboard__retry,
+.leaderboard__page-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.375rem 1rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.online-page .leaderboard-entry {
+  width: 100%;
+  color: var(--landing-white);
+  text-decoration: none;
+}
+
+.leaderboard-entry:hover,
+.leaderboard__retry:hover:not(:disabled),
+.leaderboard__page-button:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.online-page .leaderboard-entry:focus-visible {
+  outline: 3px solid var(--online-gold);
+  outline-offset: 2px;
+}
+
+/* On the white Leaderboard panel the focus ring is navy (gold would be too faint on white). */
+.leaderboard__retry:focus-visible,
+.leaderboard__page-button:focus-visible,
+.leaderboard__page-size select:focus-visible,
+.leaderboard__table-wrap:focus-visible {
+  outline: 3px solid var(--landing-navy);
+  outline-offset: 2px;
+}
+
+.leaderboard__retry:disabled,
+.leaderboard__page-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.leaderboard__sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Signed-out RPS RANKING prompt: the Login card's white panel (.online-card--light), fully opaque, with the sentence
+   and its "sign in" link kept on one flowing line (a block, not the card's flex column). */
+.online-card.leaderboard-sign-in {
+  display: block;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.online-page .leaderboard-sign-in a {
+  color: var(--landing-navy);
+  font-weight: 700;
+}
+
+.online-card.leaderboard {
+  /* White-panel colours, local to the Leaderboard (the shared Online tokens are unchanged). */
+  --lb-ink: var(--landing-navy); /* main text */
+  --lb-muted: #475569; /* supporting text on white */
+  --lb-line: rgb(7 29 80 / 0.12); /* row dividers */
+  --lb-row-alt: #eaf4ff; /* alternate rows (the Lobby's ice blue) */
+  --lb-gold-text: #8a5a00; /* gold-family text readable on white */
+  gap: 0.75rem;
+  background: var(--landing-white);
+  color: var(--lb-ink);
+}
+
+.online-card.leaderboard > .online-subheading {
+  color: var(--lb-ink);
+  text-shadow: 0 2px 0 var(--online-gold);
+}
+
+.leaderboard__status {
+  margin: 0;
+  color: var(--lb-muted);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.leaderboard__status:empty {
+  display: none;
+}
+
+.leaderboard__error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.leaderboard__error p {
+  margin: 0;
+  flex: 1 1 12rem;
+}
+
+.leaderboard__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 1rem;
+  border: 2px solid #cbd5e1;
+  border-radius: 0.875rem;
+  color: var(--lb-ink);
+}
+
+.leaderboard__empty p {
+  margin: 0;
+}
+
+/* Your statistics: one compact summary panel above the table (no table row is marked; PO-WS08-18). */
+.leaderboard__me {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.625rem 0.875rem;
+  border: 3px solid var(--online-gold);
+  border-radius: 0.875rem;
+  background: #fff8e1; /* pale gold: sets Your statistics apart from the white panel */
+  color: var(--lb-ink);
+}
+
+.leaderboard__me-identity {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.leaderboard__me-title {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.leaderboard__me-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--lb-gold-text);
+}
+
+.leaderboard__me-name {
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard__me-rank {
+  flex: none;
+  padding: 0.125rem 0.625rem;
+  border: 2px solid var(--online-gold);
+  border-radius: 0.625rem;
+  background: var(--online-navy);
+  color: var(--online-gold);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.75rem;
+  line-height: 1.1;
+}
+
+.leaderboard__me-note {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lb-muted);
+}
+
+.leaderboard__stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.875rem;
+  margin: 0;
+}
+
+.leaderboard__stat {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.leaderboard__stat dt {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--lb-muted);
+}
+
+.leaderboard__stat dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Win Rate is secondary information, never a ranking key: smaller and muted. */
+.leaderboard__stat--secondary dd {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--lb-muted);
+}
+
+/* Scroll hint (narrow screens): a short "Swipe to view more" line and a soft fade on the right edge, shown only while
+   more columns are hidden to the right. Both are decorative (aria-hidden) and never take pointer events; the region's
+   description tells screen readers that it scrolls. On wide screens, where nothing scrolls, neither takes space. */
+.leaderboard__table-frame {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.leaderboard__scroll-hint {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: end;
+  margin: 0 0 0.375rem;
+  color: var(--lb-gold-text);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.leaderboard__scroll-hint[data-visible="false"] {
+  opacity: 0;
+}
+
+.leaderboard__scroll-hint--none {
+  display: none;
+}
+
+.leaderboard__scroll-arrow {
+  display: inline-block;
+}
+
+.leaderboard__table-frame > .leaderboard__table-wrap {
+  grid-row: 2;
+  grid-column: 1;
+}
+
+.leaderboard__scroll-fade {
+  grid-row: 2;
+  grid-column: 1;
+  justify-self: end;
+  z-index: 2;
+  width: 1.5rem;
+  margin: 3px 3px 3px 0;
+  border-radius: 0 0.625rem 0.625rem 0;
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.92));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+.leaderboard__table-frame--more > .leaderboard__scroll-fade {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .leaderboard__table-frame--more .leaderboard__scroll-arrow {
+    animation: leaderboard-nudge 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes leaderboard-nudge {
+  0%,
+  100% { translate: 0 0; }
+  50% { translate: 4px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leaderboard__scroll-hint,
+  .leaderboard__scroll-fade {
+    transition: none;
+  }
+}
+
+/* Standings table. The frame scrolls horizontally (never the page); Rank and Player stay pinned on the left. */
+.leaderboard__table-wrap {
+  /* Contains the absolutely positioned screen-reader labels, so they cannot widen the page. */
+  position: relative;
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border: 3px solid var(--online-gold);
+  border-radius: 0.875rem;
+  background: var(--landing-white);
+}
+
+.leaderboard__table {
+  --row-bg: var(--landing-white);
+  width: 100%;
+  min-width: 30rem;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--lb-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.leaderboard__table[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.leaderboard__table th,
+.leaderboard__table td {
+  padding: 0.5rem 0.625rem;
+  border-bottom: 1px solid var(--lb-line);
+  background: var(--row-bg);
+  text-align: left;
+  vertical-align: middle;
+}
+
+/* Header band: a deeper shade of the rows' ice blue with navy labels, set off from the rows by the gold rule below. */
+.leaderboard__table thead th {
+  padding-block: 0.5rem;
+  border-bottom: 3px solid var(--online-gold);
+  background: #d6e8ff;
+  color: var(--lb-ink);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* W / D / L headers: the letter on wider screens; Computer Mode's Win / Draw / Lose result badge on phones (below). */
+.leaderboard__table .leaderboard__col-icon {
+  display: none;
+}
+
+.leaderboard__table tbody tr:nth-child(even) {
+  --row-bg: var(--lb-row-alt);
+}
+
+.leaderboard__table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+
+.leaderboard__col-rank,
+.leaderboard__rank {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 3.5rem;
+  min-width: 3.5rem;
+}
+
+.leaderboard__col-player,
+.leaderboard__player {
+  position: sticky;
+  left: 3.5rem;
+  z-index: 1;
+  min-width: 10rem;
+  box-shadow: 6px 0 6px -6px rgb(7 29 80 / 0.35);
+}
+
+.leaderboard__rank {
+  color: var(--lb-ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.leaderboard__table th.leaderboard__col-rank {
+  text-align: center;
+}
+
+.leaderboard__table th.leaderboard__col-num {
+  text-align: right;
+}
+
+.leaderboard__table tbody th.leaderboard__player {
+  font-weight: 700;
+}
+
+.leaderboard__player-inner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.leaderboard__player .profile-avatar {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  font-size: 1rem;
+}
+
+.leaderboard__name {
+  overflow: hidden;
+  max-width: 16rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.leaderboard__col-num,
+.leaderboard__table .leaderboard__num {
+  width: 3.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.leaderboard__table td.leaderboard__num {
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.leaderboard__col-num--secondary,
+.leaderboard__table td.leaderboard__num--secondary {
+  width: 4.5rem;
+  color: var(--lb-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+/* Top three: a gold, silver or bronze rank number and edge; the rest of the row is unchanged. The numbers use darker
+   shades of each metal so they stay readable on white; the edges keep the brighter metal colours. */
+.leaderboard__row--rank-1 .leaderboard__rank { color: var(--lb-gold-text); box-shadow: inset 4px 0 0 var(--landing-gold); }
+.leaderboard__row--rank-2 .leaderboard__rank { color: #475569; box-shadow: inset 4px 0 0 #94a3b8; }
+.leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; box-shadow: inset 4px 0 0 #e08a4a; }
+
+.leaderboard__pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.leaderboard__page-info {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.leaderboard__page-size {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.leaderboard__page-size select {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 0.75rem;
+  background: var(--landing-white);
+  color: var(--landing-navy);
+  font: inherit;
+}
+
+/* Phones: tighter card, rows and type so more players fit on one screen, and a narrow pinned Rank + Player part so the
+   statistics have room to scroll in. Names stay on one line with an ellipsis (full name in the tooltip). The pinned
+   part is kept narrow enough that, scrolled to the end, the last two columns (Played, Win %) are fully visible. */
+@media (width < 560px) {
+  .online-card.leaderboard {
+    gap: 0.625rem;
+    padding: 1rem 0.75rem;
+  }
+
+  .leaderboard__me {
+    gap: 0.375rem 0.75rem;
+    padding: 0.5rem 0.625rem;
+  }
+
+  .leaderboard__me-rank {
+    font-size: 1.375rem;
+  }
+
+  /* Tighter gaps between the statistics (the coloured W / D / L badges already separate them), so the row with its
+     badges still fits one line on common phones (390px). */
+  .leaderboard__stats {
+    column-gap: 0.5rem;
+  }
+
+  .leaderboard__table {
+    min-width: 0;
+  }
+
+  .leaderboard__table th,
+  .leaderboard__table td {
+    padding: 0.375rem 0.3125rem;
+  }
+
+  .leaderboard__table thead th {
+    padding-block: 0.375rem;
+    font-size: 0.625rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* Result badges in place of W / D / L: Computer Mode's circles, a little smaller to fit the narrow columns. The same
+     size applies to the badges in Your statistics, so both match and that row keeps its phone layout. */
+  .leaderboard__table .leaderboard__col-short {
+    display: none;
+  }
+
+  .leaderboard__table .leaderboard__col-icon {
+    display: inline-flex;
+    vertical-align: middle;
+  }
+
+  .leaderboard__table .leaderboard__col-icon,
+  .leaderboard__stats .leaderboard__stat-badge {
+    width: 1.25rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
+  }
+
+  .leaderboard__col-rank,
+  .leaderboard__rank {
+    width: 2.5rem;
+    min-width: 2.5rem;
+  }
+
+  .leaderboard__rank {
+    font-size: 1rem;
+  }
+
+  .leaderboard__col-player,
+  .leaderboard__player {
+    left: 2.5rem;
+    min-width: 0;
+  }
+
+  .leaderboard__table tbody th.leaderboard__player {
+    font-size: 0.875rem;
+  }
+
+  .leaderboard__player-inner {
+    gap: 0.375rem;
+  }
+
+  .leaderboard__player .profile-avatar {
+    width: 1.5rem;
+    height: 1.5rem;
+    font-size: 0.75rem;
+  }
+
+  .leaderboard__name {
+    max-width: 6.5rem;
+  }
+
+  .leaderboard__col-num,
+  .leaderboard__table .leaderboard__num,
+  .leaderboard__col-num--secondary,
+  .leaderboard__table td.leaderboard__num--secondary {
+    width: auto;
+  }
+
+  .leaderboard__table td.leaderboard__num {
+    font-size: 0.875rem;
+  }
+
+  .leaderboard__table td.leaderboard__num--secondary {
+    font-size: 0.8125rem;
+  }
+}
+
+@media (width < 360px) {
+  .leaderboard__name {
+    max-width: 4.5rem;
+  }
+}
+
 /* Mobile Compact Layout (phones, < 560px): Profile Settings fits one screen on common phones with the keyboard closed.
    Real layout dimensions only (no scaling): the avatar (92px) sits beside its actions, card and section padding and
    gaps are tighter, and the Online shell uses less top/bottom space while respecting safe-area insets. Supporting text

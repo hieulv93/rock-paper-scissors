@@ -65,6 +65,7 @@ const landingHeading = () => screen.queryByRole("heading", { level: 1, name: "Ro
 const playNow = () => screen.getByRole("button", { name: /play now/i });
 const gameOptions = () => screen.getByRole("button", { name: /game options/i });
 const playOnline = () => screen.getByRole("link", { name: /play online/i });
+const leaderboard = () => screen.getByRole("link", { name: /rps ranking/i });
 const helpButton = () => screen.getByRole("button", { name: "Help" });
 
 describe("RPS-010 Landing", () => {
@@ -82,7 +83,7 @@ describe("RPS-010 Landing", () => {
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("AX-03 / AX-05: decorative layers are hidden; focus order is Help, PLAY NOW, PLAY ONLINE, GAME OPTIONS with no auto-focus", async () => {
+  it("AX-03 / AX-05: decorative layers are hidden; focus order is Help, PLAY NOW, PLAY ONLINE, LEADERBOARD, GAME OPTIONS with no auto-focus", async () => {
     const user = userEvent.setup();
     const { container } = render(<GameScreen />);
 
@@ -98,6 +99,8 @@ describe("RPS-010 Landing", () => {
     expect(playNow()).toHaveFocus();
     await user.tab();
     expect(playOnline()).toHaveFocus();
+    await user.tab();
+    expect(leaderboard()).toHaveFocus();
     await user.tab();
     expect(gameOptions()).toHaveFocus();
     await user.tab();
@@ -115,6 +118,19 @@ describe("RPS-010 Landing", () => {
     expect(container.querySelector(".landing-secondary")).toContainElement(gameOptions());
     expect(container.querySelector(".landing-secondary")).not.toContainElement(playNow());
     expect(container.querySelector(".landing-strip a, .landing-strip button")).toBeNull();
+  });
+
+  it("WS-08 WP-05: LEADERBOARD is a secondary link right after PLAY ONLINE, with a decorative trophy", () => {
+    const { container } = render(<GameScreen />);
+    const link = leaderboard();
+    expect(link).toHaveAttribute("href", "/online/leaderboard");
+    expect(link).toHaveAccessibleName("RPS RANKING");
+    expect(container.querySelector(".landing-secondary")).toContainElement(link);
+    expect(playOnline().compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(link.compareDocumentPosition(gameOptions()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const icon = link.querySelector("svg");
+    expect(icon).toHaveAttribute("aria-hidden", "true");
+    expect(link).not.toHaveClass("landing-play");
   });
 
   it("FR-03: supplies the approved defaults through the existing hook parameter", () => {
@@ -556,6 +572,8 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     await user.tab();
     await user.tab();
     await user.tab();
+    await user.tab();
+    // WS-08 WP-05: LEADERBOARD sits between PLAY ONLINE and GAME OPTIONS.
     await user.tab();
     expect(gameOptions()).toHaveFocus();
     await user.keyboard("{Enter}");

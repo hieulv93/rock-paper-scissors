@@ -1,6 +1,8 @@
+import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
+import { LEADERBOARD_PATH } from "../leaderboard-client";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
 import { identityUnavailableMessage } from "./messages";
 import { LoginScreen } from "./login-screen";
@@ -54,7 +56,18 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
     <div data-testid="online-signed-in">
       {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
       <LandingBackground />
-      <RoomLobby header={<ProfileSummary />} footer={<SignOutForm className="online-lobby__account" />} />
+      <RoomLobby
+        header={
+          <>
+            <ProfileSummary />
+            {/* WS-08 WP-05: entry point to the Online Leaderboard. */}
+            <Link href={LEADERBOARD_PATH} prefetch={false} className="leaderboard-entry" data-testid="open-leaderboard">
+              RPS RANKING
+            </Link>
+          </>
+        }
+        footer={<SignOutForm className="online-lobby__account" />}
+      />
     </div>
   );
 }

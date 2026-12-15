@@ -320,6 +320,7 @@ body {
 
 .landing-play,
 .landing-online,
+.landing-leaderboard,
 .landing-options {
   display: flex;
   align-items: center;
@@ -339,6 +340,7 @@ body {
 
 .landing-play:hover,
 .landing-online:hover,
+.landing-leaderboard:hover,
 .landing-options:hover { filter: brightness(1.08); }
 
 .landing-play {
@@ -397,7 +399,8 @@ body {
   width: 100%;
 }
 
-.landing-online {
+.landing-online,
+.landing-leaderboard {
   margin-top: calc(35 * var(--u));
   width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
   min-height: max(44px, calc(100 * var(--u)));
@@ -410,6 +413,15 @@ body {
   box-shadow:
     0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
     0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
+}
+
+/* WS-08 WP-05: LEADERBOARD takes the PLAY ONLINE treatment, with a trophy like GAME OPTIONS' gear. */
+.landing-leaderboard { gap: calc(20 * var(--u)); }
+
+.landing-leaderboard__icon {
+  flex: none;
+  width: max(1.25rem, calc(60 * var(--u)));
+  height: auto;
 }
 
 .landing-strip {
@@ -504,6 +516,51 @@ body {
   }
 
   .landing-strip { order: 6; }
+
+  /* WS-08 WP-05: LEADERBOARD joins the PLAY ONLINE line as a compact trophy button just right of it, so the stack keeps
+     its two secondary rows (no extra height) and the approved RPS-010 geometry: PLAY ONLINE and GAME OPTIONS keep their
+     width and stay centred. Its label stays in the accessible name (visually hidden here, as on short phones). */
+  .landing-secondary {
+    display: grid;
+    grid-template-columns: 1fr min(100% - 24px, max(calc(565 * var(--u)), 11rem)) 1fr;
+    column-gap: 10px;
+    row-gap: var(--landing-control-gap);
+    order: 2;
+    margin-top: calc(35 * var(--u));
+  }
+
+  .landing-secondary::before { content: none; }
+
+  .landing-online,
+  .landing-options {
+    grid-column: 2;
+    order: 0;
+    width: 100%;
+    margin-top: 0;
+  }
+
+  .landing-online { grid-row: 1; }
+
+  .landing-options { grid-row: 2; }
+
+  .landing-leaderboard {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    order: 0;
+    width: max(48px, calc(100 * var(--u)));
+    margin-top: 0;
+    padding-inline: 0;
+  }
+
+  .landing-leaderboard > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
 /* Multiplayer Entry UX: portrait screens too short to stack a fourth control (measured: stacking fits only up to a
@@ -527,6 +584,7 @@ body {
 
   /* Desktop row proportions (400u buttons, 46u text, 50u icon) so both labels stay on one line. */
   .landing-online,
+  .landing-leaderboard,
   .landing-options {
     flex: 0 1 calc(400 * var(--u));
     min-width: 0;
@@ -539,6 +597,63 @@ body {
   }
 
   .landing-options__icon { width: max(1rem, calc(50 * var(--u))); }
+
+  .landing-leaderboard__icon { width: max(1rem, calc(50 * var(--u))); }
+}
+
+/* WS-08 WP-05: short phones (the single-row layout above, below tablet width) have no room for another row or a third
+   label, so LEADERBOARD joins the row as a compact trophy button between PLAY ONLINE and GAME OPTIONS. Its label stays
+   in the accessible name (visually hidden here). Tablets in portrait keep three labelled buttons. */
+@media (orientation: portrait) and (max-width: 767px) and (min-aspect-ratio: 47/100),
+  (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
+  .landing-secondary {
+    flex-wrap: nowrap;
+    gap: max(10px, calc(24 * var(--u)));
+  }
+
+  .landing-online,
+  .landing-options { flex: 1 1 0; }
+
+  .landing-leaderboard {
+    flex: none;
+    width: max(48px, calc(90 * var(--u)));
+    padding-inline: 0;
+  }
+
+  .landing-leaderboard > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .landing-leaderboard__icon { width: max(1.5rem, calc(56 * var(--u))); }
+}
+
+/* Very narrow phones: smaller gaps leave GAME OPTIONS room for its gear and label inside the outline. */
+@media (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
+  .landing-secondary { gap: 6px; }
+}
+
+/* WS-08 WP-05: tablets in portrait keep three labelled buttons, with the desktop row's three-button proportions (330u
+   buttons, 42u labels, 46u icons), and the row is widened to fit them so no label is clipped. */
+@media (orientation: portrait) and (min-width: 768px) and (min-aspect-ratio: 47/100) {
+  .landing-secondary {
+    width: min(100% - 24px, max(calc(1060 * var(--u)), 18rem));
+  }
+
+  .landing-online,
+  .landing-leaderboard,
+  .landing-options {
+    flex: 0 1 calc(330 * var(--u));
+    padding-inline: max(6px, calc(18 * var(--u)));
+    font-size: max(1rem, calc(42 * var(--u)));
+  }
+
+  .landing-options__icon,
+  .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
 }
 
 /* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
@@ -562,6 +677,10 @@ body {
   .landing-header > * { pointer-events: auto; }
 
   .landing-brand { width: max(120px, calc(360 * var(--u))); }
+
+  /* PO review: the RPS ARENA logo sits a little higher and further left, clear of the player hand's burst lines.
+     Same size, artwork and effects; desktop composition only. */
+  .landing-brand { translate: calc(-36 * var(--u)) calc(-18 * var(--u)); }
 
   .landing-help {
     width: max(44px, calc(84 * var(--u)));
@@ -635,15 +754,21 @@ body {
     margin-top: calc(var(--landing-control-gap) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u))));
   }
 
+  /* WS-08 WP-05: three secondary actions (PLAY ONLINE, LEADERBOARD, GAME OPTIONS) share the row, as wide together as
+     the mode strip below; slightly smaller labels keep each on one line. */
   .landing-online,
+  .landing-leaderboard,
   .landing-options {
     margin-top: 0;
-    width: max(calc(400 * var(--u)), 11rem);
+    width: max(calc(330 * var(--u)), 9.5rem);
     min-height: max(44px, calc(75 * var(--u)));
-    font-size: max(1.125rem, calc(46 * var(--u)));
+    padding-inline: calc(18 * var(--u));
+    font-size: max(1rem, calc(42 * var(--u)));
+    white-space: nowrap;
   }
 
-  .landing-options__icon { width: max(1.25rem, calc(50 * var(--u))); }
+  .landing-options__icon,
+  .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
 
   .landing-strip {
     /* gap + GAME OPTIONS drop shadow (offset + spread) + mode strip outline ring */
@@ -694,6 +819,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .landing-play,
   .landing-online,
+  .landing-leaderboard,
   .landing-options { transition: none; }
 }
 

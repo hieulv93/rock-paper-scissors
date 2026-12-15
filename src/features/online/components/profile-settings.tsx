@@ -241,16 +241,16 @@ export function ProfileSettings({
 
     const { blob, width, height } = source;
     setSelected({ source: blob, url: URL.createObjectURL(blob), width, height });
-    // Not saved yet: the current avatar stays until Upload photo succeeds.
+    // Not saved yet: the current avatar stays until Save succeeds.
     setAvatarNotice({
       kind: "pending",
-      text: "Photo ready. Choose Upload photo to save it as your avatar.",
+      text: "Photo ready. Choose Save to make it your avatar.",
     });
   }
 
   async function upload() {
     if (!selected || !begin("upload")) return;
-    setAvatarNotice({ kind: "progress", text: "Uploading photo… Your current avatar stays until it is saved." });
+    setAvatarNotice({ kind: "progress", text: "Saving photo… Your current avatar stays until it is saved." });
     // The square is always the centred 1:1 crop, exactly as previewed.
     const prepared = await prepareAvatarUpload(selected.source, avatarCanvas);
     if (!prepared.ok) {
@@ -262,7 +262,7 @@ export function ProfileSettings({
     // profile (rps_commit_avatar_upload) before responding, and the response is the committed profile: success is
     // reported only then, and the avatar shown is the saved one from that profile.
     const result = await uploadAvatar(avatarUploadFile(prepared.blob), fetchImpl);
-    // On failure the selection is kept, so Upload photo can simply be tried again; the saved avatar is not touched.
+    // On failure the selection is kept, so Save can simply be tried again; the saved avatar is not touched.
     if (finishAvatar(result, "Profile photo updated successfully!")) clearSelection();
     end();
   }
@@ -345,7 +345,7 @@ export function ProfileSettings({
         <div className="profile-settings__avatar-row">
           {selected && crop ? (
             // The caption marks the preview as unsaved, so after a failed upload it is never mistaken for the saved
-            // avatar (which is unchanged until Upload photo succeeds).
+            // avatar (which is unchanged until Save succeeds).
             <figure className="profile-crop">
               <div
                 className="profile-crop__frame"
@@ -407,7 +407,7 @@ export function ProfileSettings({
                   disabled={working}
                   data-testid="avatar-upload"
                 >
-                  {busy === "upload" ? "Uploading…" : "Upload photo"}
+                  {busy === "upload" ? "Saving..." : "Save"}
                 </button>
                 <button
                   type="button"
@@ -464,7 +464,7 @@ export function ProfileSettings({
         </p>
 
         {busy === "upload" ? (
-          <progress className="profile-settings__progress" aria-label="Uploading photo" data-testid="avatar-progress" />
+          <progress className="profile-settings__progress" aria-label="Saving photo" data-testid="avatar-progress" />
         ) : null}
         <NoticeLine notice={avatarNotice} testId="avatar-notice" />
       </section>
