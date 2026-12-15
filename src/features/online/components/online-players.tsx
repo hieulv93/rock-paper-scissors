@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { fetchOnlinePlayers, keepAvatarUrls } from "../presence-client";
+import { fetchOnlinePlayers, keepAvatarUrls, lobbyStatus, type LobbyStatus } from "../presence-client";
 import { PRESENCE_MAX_PLAYERS } from "../room-code";
 import type { OnlinePlayerView } from "../server-api";
 import { useOnlinePresence } from "./presence-provider";
@@ -12,20 +12,21 @@ export const STATUS_REFRESH_MS = 15_000;
 /** Several presence changes at once (a page opening, a match starting) lead to one request. */
 const DEBOUNCE_MS = 300;
 
-const STATUS_LABEL: Record<OnlinePlayerView["status"], string> = {
-  available: "Available",
+const STATUS_LABEL: Record<LobbyStatus, string> = {
   online: "Online",
+  in_room: "In Room",
   in_match: "In Match",
 };
-const STATUS_ORDER: OnlinePlayerView["status"][] = ["available", "online", "in_match"];
+const STATUS_ORDER: LobbyStatus[] = ["online", "in_room", "in_match"];
 
 /**
- * WS-09 Online Players in the Lobby: who is connected (Realtime Presence), with the name, avatar and status the server
- * reads from the database. Leaving is shown at once; joining and status changes after the next read. Every failure stays
- * inside this section, the rest of the Lobby keeps working.
+ * WS-09 Online Players in the Lobby: who is connected and what their tabs show (Realtime Presence), with the name, avatar
+ * and match state the server reads from the database (see lobbyStatus). Leaving a match, a room or Online is shown at
+ * once; joining and a new match after the next read. Every failure stays inside this section, the rest of
+ * the Lobby keeps working.
  */
 export function OnlinePlayers() {
-  const { status, selfKey, keys, revision } = useOnlinePresence();
+  const { status, selfKey, keys, places, revision } = useOnlinePresence();
   const [players, setPlayers] = useState<OnlinePlayerView[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [brokenAvatars, setBrokenAvatars] = useState<ReadonlySet<string>>(new Set());
@@ -67,6 +68,7 @@ export function OnlinePlayers() {
   const online = new Set(keys);
   const shown = (players ?? [])
     .filter((player) => online.has(player.key))
+    .map((player) => ({ ...player, status: lobbyStatus(player.status, places.get(player.key) ?? "lobby") }))
     .sort(
       (a, b) =>
         Number(b.key === selfKey) - Number(a.key === selfKey) ||

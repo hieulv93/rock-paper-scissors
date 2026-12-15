@@ -41,20 +41,22 @@ Out of scope:
 
 ## 3. Status semantics
 
+> **PO decision 2026-12-15 (status correction).** Replaces the former Available / Online / In Match states. Rationale: rooms and matches have no timeout (PD-03 and PD-04 are open), so the database alone cannot tell a match being played from an abandoned one. A single abandoned match showed both players as In Match for good, even in the Lobby. The place of each tab supplies the missing signal (Section 4.2). It has three values: with `lobby` and `room` alone, a player with several open rooms could not be shown correctly, because nothing guarantees that the room joined last is the one on screen.
+
 Use these meanings:
 
-| Display state | Meaning | Source of truth |
+| Display state | Icon | Condition |
 |---|---|---|
-| **Available** | Connected to the Online Lobby and not currently occupied by a room/match state that makes the player unavailable | Realtime connection + authoritative server/database room and match state |
-| **In Match** | Player is participating in an active match | Authoritative room/match state |
-| **Offline** | No active presence connection remains for that player | Realtime Presence lifecycle |
-
-An optional neutral **Online** state may be used only if the existing room model has a legitimate online-but-not-available condition that cannot safely be represented as Available or In Match.
+| **Online** | Green | Connected, and no tab reports `room` or `match` |
+| **In Room** | Orange | Not In Match, and at least one tab reports `room` or `match`: waiting for an opponent, full but not started, match completed, or waiting for a rematch answer |
+| **In Match** | Red | At least one tab reports `match`, **and** the database confirms that the player has an unfinished match |
+| **Offline** | Not listed | No active presence connection remains for that player |
 
 Important:
-- Do not equate room `ready` with matchmaking availability.
-- Do not treat a player waiting in a private room as Available if that would imply they can be matched with.
-- Inspect existing room/match states first. If a distinct state is required, use the existing semantics and document it in the final report; do not invent a new business rule.
+- A player can belong to several rooms that are not closed, each with an unfinished match, and may return to any of them. No "current room" is inferred; `joined_at` does not change when a room is reopened.
+- A completed match is never In Match. The result page is still a room page, so it shows In Room until the player returns to the Lobby.
+- Online is not matchmaking availability: a player may have left a waiting room or an unfinished match open.
+- These are display rules only. They end, time out or change no room or match.
 - Client-supplied metadata must never be authoritative for another player's match status.
 - Offline players are not shown in the online list.
 
@@ -81,10 +83,19 @@ Do not introduce a persistent heartbeat table unless repository inspection demon
 
 Presence is a connection signal, not a source of truth for game state.
 
-Derive In Match and other room-related availability from existing authoritative server/database state. Reuse existing APIs, RPCs, subscriptions and room/match models wherever possible.
+Derive the state of rooms and matches from existing authoritative server/database state. Reuse existing APIs, RPCs, subscriptions and room/match models wherever possible.
+
+**Place signal (PO decision 2026-12-15).** This section used to forbid trusting client metadata to claim In Match *or Available*. That rule now reads: client metadata may say what the player's own tab shows, and nothing else.
+- Each tab reports `place`: `match` while it shows an unfinished match, `room` while it shows a private room page without one (waiting, or the result), otherwise `lobby`. Whether a match is unfinished comes from the match state the page reads from the server. Room IDs, join codes, match IDs, opponents and scores are never sent.
+- Several tabs or devices: `match` wins over `room`, and `room` over `lobby`. A missing or unknown value counts as `lobby`.
+- Security boundary: `place` is untrusted display metadata. A forged `match` without an unfinished match in the database gives In Room at most, never In Match. The database confirms that the player has an unfinished match, not that it is the one on screen, so a player with an abandoned match can make themselves appear In Match. A player can also hide their own match. Neither has any effect on rooms, matches, results or ranking.
+- The database does not receive `place`. `rps_get_online_players` returns the player's match state unchanged since the first WS-09 migration (`in_match` = any unfinished match, `online` = waiting, `available` = neither), and the Lobby combines the two. No further migration is needed.
+- Navigation: opening a room page reports `room` or `match`, and the end of the match reports `room`; leaving the page, also when it is only hidden by Next.js, reports `lobby`. A refresh reports the page that is opened.
+- Reconnect: the current place is announced with every join, so a change made while offline is not lost. A place the server did not acknowledge is sent again a few times by the existing session check.
+- A tab that disappears takes its place with it once Realtime notices the lost connection.
 
 Do not:
-- Trust client metadata to claim In Match or Available.
+- Trust client metadata to claim In Match.
 - Change game rules, room lifecycle, disconnect or forfeit behavior.
 - Implement automatic room departure on disconnect.
 - Expose private room or match data to unrelated players.
@@ -111,9 +122,9 @@ Each player entry shows:
 - Status dot and readable status label.
 
 Suggested status styling:
-- Available: green.
-- In Match: blue or another existing theme-consistent accent.
-- Optional online-but-unavailable state: neutral blue/grey.
+- Online: green.
+- In Room: orange.
+- In Match: red.
 
 Keep the existing RPS ARENA visual identity and current Lobby layout. Do not redesign Private Room functionality.
 
@@ -135,13 +146,13 @@ Responsive checks:
 
 1. **Enter Lobby:** authenticated player connects; their presence appears.
 2. **Another player enters:** all subscribed Lobby clients see the new player without refresh.
-3. **Enter active match:** status changes to In Match based on authoritative state.
-4. **Finish match and return:** status becomes Available only when authoritative state permits it.
+3. **Enter active match:** status changes to In Match once the database confirms the match.
+4. **Finish match and return:** status becomes In Room when the match is completed, and Online after returning to the Lobby. Returning during an unfinished match also shows Online; the match itself is unchanged and can be resumed.
 5. **Close browser / lose network:** connection presence disappears when no connection remains.
 6. **Reconnect:** player reappears once; no duplicate row.
 7. **Multiple tabs/devices:** player remains online until the last active connection leaves.
 8. **Sign out:** own subscriptions and presence are cleaned up.
-9. **Private room waiting:** preserve existing room semantics; do not incorrectly advertise the player as Available.
+9. **Private room waiting:** In Room while the room page is open; existing room semantics are preserved.
 
 Unexpected disconnect, refresh and navigation must not trigger voluntary room departure or forfeit. Preserve the existing room lifecycle behavior.
 
@@ -202,7 +213,7 @@ Cover:
 - Last connection leaving removes the player.
 - Reconnect does not duplicate entries.
 - Sign-out cleanup.
-- Available/In Match derived from authoritative state.
+- Online / In Room / In Match derived from the place and the authoritative match state (Section 3), including an abandoned match and a forged place.
 - Private room waiting semantics preserved.
 - No private profile/avatar data exposed.
 - Existing Private Room and Computer Mode behavior unchanged.
@@ -237,7 +248,7 @@ Provide one concise final report containing:
 - Files changed.
 - Realtime architecture and channel authorization.
 - Multi-tab/reconnect handling.
-- How Available and In Match are derived.
+- How Online, In Room and In Match are derived.
 - Lobby UI states and responsive results.
 - Focused checks and exact results.
 - Migration created (yes/no) and why.

@@ -7,7 +7,7 @@ import type { MatchStateView, RoomStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
 import { OnlineMatch } from "./online-match";
-import { usePresenceActivity } from "./presence-provider";
+import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 
 const POLL_MS = 3000;
 const START_RETRY_MS = 3000;
@@ -40,6 +40,7 @@ export function RoomView({
   const roomId = initialRoom.roomId;
   const full = room.status === "full";
   const closed = room.status === "closed";
+  usePresencePlace(match ? null : "room"); // with a match, OnlineMatch knows whether it is still being played
   usePresenceActivity(`${roomId}:${room.status}`);
 
   useEffect(() => {

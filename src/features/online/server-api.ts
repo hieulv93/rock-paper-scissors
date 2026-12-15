@@ -564,7 +564,11 @@ export async function getPublicLeaderboard(
   };
 }
 
-/** WS-09 player status, derived by the database from rooms, matches and rematch requests only. */
+/**
+ * WS-09 match state of a player, derived by the database from rooms, matches and rematch requests only: an unfinished
+ * match in any room, also an abandoned one (`in_match`), waiting for one (`online`) or neither (`available`). It does not
+ * know what the player is looking at, so the Lobby shows it through lobbyStatus (presence-client.ts), never as it is.
+ */
 export type OnlinePlayerStatus = "available" | "online" | "in_match";
 
 /** One connected player as returned by rps_get_online_players; `avatarKey` is null without a custom avatar. */

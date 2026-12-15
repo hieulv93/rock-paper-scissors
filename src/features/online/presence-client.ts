@@ -16,6 +16,33 @@ export const SESSION_CHECK_MS = 5_000;
 export const UNAVAILABLE_RETRY_MS = 60_000;
 /** Failed first joins (Realtime retries by itself with a back-off) before the service counts as unavailable. */
 const MAX_FAILURES = 5;
+/** A place the server did not acknowledge is sent again at the next session checks, at most this many times. */
+const MAX_PLACE_RETRIES = 3;
+
+/**
+ * What a tab shows: an unfinished match, a private room's page without one (waiting, or the result), or anything else
+ * in Online. Reported by each client about itself, so it is untrusted display metadata. It never says which room or
+ * match.
+ */
+export type PresencePlace = "lobby" | "room" | "match";
+
+/** What the Lobby shows (PO decision 2026-12-15). */
+export type LobbyStatus = "online" | "in_room" | "in_match";
+
+/** One place for all tabs and devices of a player: a match wins over a room, a room over the Lobby or anything unknown. */
+function combinedPlace(tabs: readonly { place?: unknown }[]): PresencePlace {
+  if (tabs.some((tab) => tab.place === "match")) return "match";
+  return tabs.some((tab) => tab.place === "room") ? "room" : "lobby";
+}
+
+/**
+ * In Match needs both: a tab showing an unfinished match, and the database confirming that the player has one. The
+ * database alone cannot tell an abandoned match from one being played, and a forged place alone is never In Match.
+ */
+export function lobbyStatus(databaseStatus: OnlinePlayerView["status"], place: PresencePlace): LobbyStatus {
+  if (place === "lobby") return "online";
+  return place === "match" && databaseStatus === "in_match" ? "in_match" : "in_room";
+}
 
 export type PresenceStatus =
   | "idle" // nobody is signed in on this browser
@@ -30,11 +57,14 @@ export type PresenceSnapshot = {
   selfKey: string | null;
   /** Connected players, each once, whatever the number of their tabs and devices. */
   keys: readonly string[];
+  /** The combined place of each of `keys` (see PresencePlace: untrusted). */
+  places: ReadonlyMap<string, PresencePlace>;
   /** Grows with every presence change: someone joined, left or did something that may have changed their status. */
   revision: number;
 };
 
-export const IDLE_PRESENCE: PresenceSnapshot = { status: "idle", selfKey: null, keys: [], revision: 0 };
+const NOBODY = { keys: [], places: new Map<string, PresencePlace>() };
+export const IDLE_PRESENCE: PresenceSnapshot = { status: "idle", selfKey: null, ...NOBODY, revision: 0 };
 
 type Result<T> = { ok: true; data: T } | { ok: false; code: string };
 
@@ -98,6 +128,11 @@ export class OnlinePresence {
   private client: SupabaseClient | null = null;
   private retryAt = 0;
   private activity = 0;
+  private place: PresencePlace = "lobby";
+  /** The last place the server acknowledged on this channel. */
+  private sentPlace: PresencePlace | null = null;
+  private placeRetries = 0;
+  private announcing = false;
 
   /** The Supabase client is loaded on demand; null when Online is not configured. */
   constructor(private readonly loadClient: () => Promise<SupabaseClient | null>) {}
@@ -132,12 +167,36 @@ export class OnlinePresence {
    */
   touch = () => {
     this.activity += 1;
-    if (this.snapshot.status === "connected") this.track();
+    this.announce();
   };
 
+  /** Where this tab is now. While disconnected it is only remembered, and sent with the next join. */
+  setPlace = (place: PresencePlace) => {
+    if (place === this.place) return;
+    this.place = place;
+    this.placeRetries = MAX_PLACE_RETRIES;
+    this.announce();
+  };
+
+  /** One message for everything that changed in the same step (Realtime limits presence messages per client). */
+  private announce() {
+    if (this.announcing) return;
+    this.announcing = true;
+    queueMicrotask(() => {
+      this.announcing = false;
+      if (this.snapshot.status === "connected") this.track();
+    });
+  }
+
   private track() {
-    // A failed send is harmless: the Lobby also refreshes statuses on a timer.
-    void this.channel?.track({ activity: this.activity }).catch(() => undefined);
+    const { channel, place } = this;
+    // A lost activity is harmless (the Lobby also refreshes statuses on a timer); a lost place is sent again by check().
+    channel?.track({ activity: this.activity, place }).then(
+      (answer) => {
+        if (answer === "ok" && this.channel === channel) this.sentPlace = place;
+      },
+      () => undefined,
+    );
   }
 
   private update(change: Partial<PresenceSnapshot>) {
@@ -174,6 +233,10 @@ export class OnlinePresence {
       this.retryAt = 0;
     }
     if (userId && !this.channel && this.running && Date.now() >= this.retryAt) await this.connect(this.client);
+    else if (this.snapshot.status === "connected" && this.sentPlace !== this.place && this.placeRetries > 0) {
+      this.placeRetries -= 1;
+      this.track();
+    }
   }
 
   private async connect(client: SupabaseClient) {
@@ -191,13 +254,18 @@ export class OnlinePresence {
 
     const channel = client.channel(PRESENCE_TOPIC, { config: { private: true, presence: { key: key.data } } });
     this.channel = channel;
+    this.sentPlace = null;
+    this.placeRetries = MAX_PLACE_RETRIES;
     let failures = 0;
     let joined = false;
     this.update({ selfKey: key.data });
     channel.on("presence", { event: "sync" }, () => {
       if (this.channel !== channel) return;
-      const keys = Object.keys(channel.presenceState()).filter(isPresenceKey);
-      this.update({ keys: keys.sort(), revision: this.snapshot.revision + 1 });
+      const state = channel.presenceState<{ place?: unknown }>();
+      const keys = Object.keys(state).filter(isPresenceKey).sort();
+      // state[key] has one entry per tab or device.
+      const places = new Map(keys.map((key) => [key, combinedPlace(state[key])]));
+      this.update({ keys, places, revision: this.snapshot.revision + 1 });
     });
     channel.subscribe((state) => {
       if (this.channel !== channel) return;
@@ -227,7 +295,7 @@ export class OnlinePresence {
 
   private giveUp() {
     this.retryAt = Date.now() + UNAVAILABLE_RETRY_MS;
-    this.update({ status: "unavailable", keys: [] });
+    this.update({ status: "unavailable", ...NOBODY });
   }
 
   /** Leaves the channel (this tab's presence ends) and removes its listeners. */
@@ -235,7 +303,7 @@ export class OnlinePresence {
     const { channel, client } = this;
     this.channel = null;
     if (status === "reconnecting") this.update({ status });
-    else this.update({ status, keys: [], selfKey: status === "idle" ? null : this.snapshot.selfKey });
+    else this.update({ status, ...NOBODY, selfKey: status === "idle" ? null : this.snapshot.selfKey });
     if (status === "idle") this.userId = null;
     if (channel && client) await client.removeChannel(channel);
   }
