@@ -423,6 +423,7 @@
   --lobby-ice: #eaf4ff; /* card background */
   --lobby-blue: #1e6bff; /* outlines (comic blue of the background artwork) */
   --lobby-ink: var(--landing-navy); /* main text and labels */
+  --lobby-line: rgb(7 29 80 / 0.35); /* subtle navy component borders */
   gap: 1.25rem;
   background: var(--lobby-ice);
   color: var(--lobby-ink);
@@ -470,8 +471,7 @@
 }
 
 /* Lobby button labels (CREATE PRIVATE ROOM, JOIN PRIVATE ROOM, JOIN ROOM, Creating… / Joining…): bold, upright
-   sans-serif instead of the slanted Bangers display face. Colours, gradients, borders, sizes and states unchanged;
-   the ONLINE LOBBY heading keeps Bangers. */
+   sans-serif instead of the slanted Bangers display face; the ONLINE LOBBY heading keeps Bangers. */
 .online-lobby .online-button {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
@@ -481,8 +481,8 @@
 }
 
 /* WS-04 match format choice (Single Round / Best of 3 / Best of 5) before CREATE PRIVATE ROOM: three equal pills —
-   white with a blue outline and navy text, the chosen one in the gold gradient with navy text. Bold, upright
-   sans-serif labels like the Lobby buttons. */
+   white with a thin navy outline and navy text, the chosen one in flat gold, so CREATE PRIVATE ROOM stays the most
+   prominent gold control. Upright sans-serif labels like the Lobby buttons. */
 .online-format {
   display: flex;
   flex-direction: column;
@@ -526,13 +526,13 @@
   justify-content: center;
   min-height: 44px;
   padding: 0.375rem 0.25rem;
-  border: 2px solid var(--lobby-blue);
+  border: 1.5px solid var(--lobby-line);
   border-radius: 9999px;
   background: var(--landing-white);
   color: var(--lobby-ink);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: clamp(0.75rem, 3.4vw, 0.9375rem);
-  font-weight: 700;
+  font-size: clamp(0.75rem, 3.4vw, 0.875rem);
+  font-weight: 600;
   line-height: 1.15;
   text-align: center;
   cursor: pointer;
@@ -540,9 +540,10 @@
 }
 
 .online-format__option input:checked + span {
-  border-color: var(--landing-ink-soft);
-  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  border-color: var(--landing-navy);
+  background: var(--landing-gold);
   color: var(--landing-navy);
+  font-weight: 700;
 }
 
 .online-format__option input:focus-visible + span {
@@ -568,12 +569,68 @@
   font-size: 0.8125rem;
 }
 
-/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline (same 2px border as the shared utility
-   action, so its size is unchanged). The shared utility style elsewhere stays navy. */
+/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline. The shared utility style elsewhere stays
+   navy. */
 .online-lobby .online-button.online-button--utility {
   border-color: rgb(7 29 80 / 0.35);
   background: var(--landing-white);
   color: var(--lobby-ink);
+}
+
+/* Online Lobby only (Profile Settings shares the card but keeps its own controls): thin borders and soft depth instead
+   of heavy dark outlines. Emphasis: CREATE PRIVATE ROOM (gold, tallest), JOIN PRIVATE ROOM (navy), RPS RANKING (light),
+   then the match format, profile row and SIGN OUT. Shadows are left out while focused so the focus ring shows. */
+.online-card.online-lobby:not(.profile-settings) {
+  gap: 1rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button:not(.online-button--utility) {
+  border: 1px solid var(--landing-gold-dark);
+}
+
+.online-lobby:not(.profile-settings) .online-button:not(.online-button--utility):not(:focus-visible) {
+  box-shadow: 0 4px 0 rgb(7 29 80 / 0.3);
+}
+
+.online-lobby:not(.profile-settings) .online-actions {
+  gap: 0.75rem;
+}
+
+.online-lobby:not(.profile-settings) .online-actions .online-button:first-child {
+  min-height: 56px;
+  font-size: 1.1875rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--secondary:not(.online-button--utility) {
+  min-height: 48px;
+  border-color: var(--online-secondary);
+  font-size: 1rem;
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--secondary:not(.online-button--utility):not(:focus-visible) {
+  box-shadow: 0 3px 0 rgb(7 29 80 / 0.3);
+}
+
+.online-lobby:not(.profile-settings) .online-button.online-button--utility {
+  border-width: 1px;
+}
+
+.online-lobby:not(.profile-settings) .online-lobby__account {
+  padding-top: 0.75rem;
+}
+
+@media (max-width: 559.98px) {
+  .online-card.online-lobby:not(.profile-settings) {
+    padding: 1.25rem 1rem;
+  }
+}
+
+/* Short desktop screens (e.g. 1280 x 720): slightly tighter spacing to limit scrolling. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .online-card.online-lobby:not(.profile-settings) {
+    gap: 0.75rem;
+    padding-block: 1.125rem;
+  }
 }
 
 /* WS-03D Online Single Round: navy card, gold border, Blue (you) vs Red (opponent) panels, Bangers display type and
@@ -1126,15 +1183,15 @@
   overflow: hidden;
   border: 3px solid var(--landing-ink-soft);
   border-radius: 9999px;
-  /* Default avatar (PO decision D6): a neutral navy disc with the Display Name initial; no artwork. */
+  /* Shown only until the photo or the default avatar (the circular RPS ARENA logo) has loaded. */
   background: var(--online-secondary);
   color: var(--landing-white);
   box-shadow: 0 0 0 3px var(--landing-white);
 }
 
-.profile-avatar--small { width: 2.5rem; height: 2.5rem; font-size: 1.25rem; }
-.profile-avatar--medium { width: 3.5rem; height: 3.5rem; font-size: 1.75rem; }
-.profile-avatar--large { width: 8rem; height: 8rem; font-size: 4rem; }
+.profile-avatar--small { width: 2.5rem; height: 2.5rem; }
+.profile-avatar--medium { width: 3.5rem; height: 3.5rem; }
+.profile-avatar--large { width: 8rem; height: 8rem; }
 
 .profile-avatar--placeholder {
   background: rgb(7 29 80 / 0.15);
@@ -1146,28 +1203,30 @@
   object-fit: cover;
 }
 
-.profile-avatar__initial {
-  font-family: var(--font-display), sans-serif;
-  line-height: 1;
-  letter-spacing: 0;
-  text-transform: uppercase;
-}
-
-/* Lobby: one compact row under the ONLINE LOBBY heading. Wraps on narrow phones (EDIT PROFILE drops below). */
+/* Lobby: compact account information in one flat row under the ONLINE LOBBY heading (no panel of its own). A long
+   Display Name wraps inside its column, so EDIT PROFILE always stays on the row. */
 .profile-summary {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.75rem;
-  border: 2px solid var(--lobby-blue, #1e6bff);
-  border-radius: 1rem;
-  background: var(--landing-white);
+}
+
+.profile-summary .profile-avatar {
+  width: 3rem;
+  height: 3rem;
+}
+
+/* Lobby and RPS RANKING avatars share one thin outline. */
+.profile-summary .profile-avatar,
+.leaderboard .profile-avatar {
+  border: 1px solid var(--lobby-line, rgb(7 29 80 / 0.35));
+  box-shadow: none;
 }
 
 .profile-summary__name {
   display: flex;
-  flex: 1 1 8rem;
+  flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
   color: var(--landing-navy);
@@ -1182,8 +1241,9 @@
 
 .profile-summary__display-name {
   overflow-wrap: anywhere;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 700;
+  line-height: 1.25;
 }
 
 .online-page .profile-summary__edit,
@@ -1204,6 +1264,16 @@
   text-decoration: none;
   text-transform: uppercase;
   white-space: nowrap;
+}
+
+/* EDIT PROFILE: light and thin, so it does not compete with the room actions. */
+.profile-summary .profile-summary__edit {
+  flex: none;
+  padding-inline: 0.875rem;
+  border: 1px solid var(--lobby-line, rgb(7 29 80 / 0.35));
+  background: var(--landing-white);
+  color: var(--landing-navy);
+  font-size: 0.8125rem;
 }
 
 .online-page .profile-summary__edit:hover,
@@ -1446,10 +1516,52 @@
   outline-offset: 2px;
 }
 
+/* Online Lobby: a light button with a thin navy outline, below the gold and navy room actions. */
+.online-lobby .leaderboard-entry {
+  gap: 0.75rem;
+  justify-content: flex-start;
+  padding: 0.375rem 1rem;
+  border: 1.5px solid var(--lobby-line);
+  background: var(--landing-white);
+  color: var(--landing-navy);
+}
+
+.leaderboard-entry__icon {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.leaderboard-entry__text {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.leaderboard-entry__description {
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: #475569;
+  text-transform: none;
+  white-space: normal;
+}
+
+.leaderboard-entry__chevron {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+.online-lobby .leaderboard-entry:focus-visible {
+  outline-color: var(--landing-navy);
+}
+
 /* On the white Leaderboard panel the focus ring is navy (gold would be too faint on white). */
 .leaderboard__retry:focus-visible,
 .leaderboard__page-button:focus-visible,
-.leaderboard__page-size select:focus-visible,
 .leaderboard__table-wrap:focus-visible {
   outline: 3px solid var(--landing-navy);
   outline-offset: 2px;
@@ -1469,19 +1581,6 @@
   clip: rect(0 0 0 0);
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Signed-out RPS RANKING prompt: the Login card's white panel (.online-card--light), fully opaque, with the sentence
-   and its "sign in" link kept on one flowing line (a block, not the card's flex column). */
-.online-card.leaderboard-sign-in {
-  display: block;
-  text-align: center;
-  line-height: 1.5;
-}
-
-.online-page .leaderboard-sign-in a {
-  color: var(--landing-navy);
-  font-weight: 700;
 }
 
 .online-card.leaderboard {
@@ -1827,7 +1926,28 @@
   flex: none;
   width: 2rem;
   height: 2rem;
-  font-size: 1rem;
+}
+
+/* Top 3 achievement icon (rank-badge.tsx) over the avatar's upper-right corner: out of flow, so it changes no size, row
+   height or column, and inside the row padding and the gap before the name. */
+.leaderboard__avatar {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+
+.leaderboard__rank-badge {
+  position: absolute;
+  top: -0.375rem;
+  right: -0.375rem;
+  width: 1.125rem;
+  max-width: none;
+  height: 1.125rem;
+  pointer-events: none;
+}
+
+.leaderboard__rank-badge[data-rank="1"] {
+  filter: drop-shadow(0 0 2px rgb(255 196 0 / 0.9));
 }
 
 .leaderboard__name {
@@ -1857,80 +1977,128 @@
   font-weight: 600;
 }
 
-/* Top three: a gold, silver or bronze rank number and edge; the rest of the row is unchanged. The numbers use darker
-   shades of each metal so they stay readable on white; the edges keep the brighter metal colours. */
-.leaderboard__row--rank-1 .leaderboard__rank { color: var(--lb-gold-text); box-shadow: inset 4px 0 0 var(--landing-gold); }
-.leaderboard__row--rank-2 .leaderboard__rank { color: #475569; box-shadow: inset 4px 0 0 #94a3b8; }
-.leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; box-shadow: inset 4px 0 0 #e08a4a; }
+/* Top three: a gold, silver or bronze rank number, in darker shades that stay readable on white. No edge inside the row:
+   it would sit right against the table's gold frame. */
+.leaderboard__row--rank-1 .leaderboard__rank { color: var(--lb-gold-text); }
+.leaderboard__row--rank-2 .leaderboard__rank { color: #475569; }
+.leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; }
 
+/* Compact pager on every screen: ‹ 1 / 3 › centred on one line, with 44px round buttons. */
 .leaderboard__pagination {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem 0.75rem;
+  gap: 1rem;
+}
+
+.leaderboard__page-button {
+  flex: none;
+  width: 44px;
+  padding: 0;
+}
+
+.leaderboard__page-chevron {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .leaderboard__page-info {
+  position: relative;
+  min-width: 3rem;
   font-weight: 700;
+  text-align: center;
   white-space: nowrap;
 }
 
-.leaderboard__page-size {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.leaderboard__page-size select {
-  min-height: 44px;
-  padding: 0 0.5rem;
-  border: 2px solid var(--landing-ink-soft);
-  border-radius: 0.75rem;
-  background: var(--landing-white);
-  color: var(--landing-navy);
-  font: inherit;
-}
-
-/* Phones: tighter card, rows and type so more players fit on one screen, and a narrow pinned Rank + Player part so the
-   statistics have room to scroll in. Names stay on one line with an ellipsis (full name in the tooltip). The pinned
-   part is kept narrow enough that, scrolled to the end, the last two columns (Played, Win %) are fully visible. */
+/* Phones: the table is the main content. Title and player count on top, one slim line for the player's own rank, then a
+   fixed-layout table that always fits the screen width (no sideways scrolling): the number columns have set widths and
+   the Player column takes the rest, with long names cut by an ellipsis (full name in the tooltip). */
 @media (width < 560px) {
   .online-card.leaderboard {
-    gap: 0.625rem;
-    padding: 1rem 0.75rem;
+    gap: 0.5rem;
+    padding: 0.75rem 0.5rem;
+  }
+
+  .online-card.leaderboard > .online-subheading {
+    order: -2;
+    font-size: 1.5rem;
+  }
+
+  .leaderboard__status {
+    order: -1;
+    margin-top: -0.375rem;
+    font-size: 0.8125rem;
+    text-align: left;
+  }
+
+  .leaderboard__status-page {
+    display: none;
   }
 
   .leaderboard__me {
-    gap: 0.375rem 0.75rem;
-    padding: 0.5rem 0.625rem;
+    gap: 0.125rem 0.75rem;
+    padding: 0.125rem 0.5rem;
+    border-width: 1px;
+    border-radius: 0.625rem;
+  }
+
+  .leaderboard__me-name {
+    font-size: 0.9375rem;
   }
 
   .leaderboard__me-rank {
-    font-size: 1.375rem;
+    padding: 0.0625rem 0.5rem;
+    border-width: 1px;
+    border-radius: 0.5rem;
+    font-size: 1.125rem;
+  }
+
+  .leaderboard__me-note {
+    font-size: 0.8125rem;
+  }
+
+  .leaderboard__stat dd {
+    font-size: 0.875rem;
+  }
+
+  .leaderboard__stat dt [data-phone-short] {
+    font-size: 0;
+  }
+
+  .leaderboard__stat dt [data-phone-short]::before {
+    content: attr(data-phone-short);
+    font-size: 0.6875rem;
   }
 
   /* Tighter gaps between the statistics (the coloured W / D / L badges already separate them), so the row with its
      badges still fits one line on common phones (390px). */
   .leaderboard__stats {
-    column-gap: 0.5rem;
+    gap: 0.125rem 0.5rem;
   }
 
   .leaderboard__table {
     min-width: 0;
+    table-layout: fixed;
   }
 
   .leaderboard__table th,
   .leaderboard__table td {
-    padding: 0.375rem 0.3125rem;
+    padding: 0.25rem 0.125rem;
   }
 
   .leaderboard__table thead th {
-    padding-block: 0.375rem;
+    padding-block: 0.25rem;
     font-size: 0.625rem;
-    letter-spacing: 0.02em;
+    letter-spacing: 0;
+  }
+
+  .leaderboard__table thead [data-phone-short] {
+    font-size: 0;
+  }
+
+  .leaderboard__table thead [data-phone-short]::before {
+    content: attr(data-phone-short);
+    font-size: 0.625rem;
   }
 
   /* Result badges in place of W / D / L: Computer Mode's circles, a little smaller to fit the narrow columns. The same
@@ -1951,10 +2119,21 @@
     letter-spacing: 0;
   }
 
+  /* The bright orange D looks larger than W and L at the same size: slightly smaller in the table header. */
+  .leaderboard__table .leaderboard__col-icon[data-outcome="draw"] {
+    width: 1.125rem;
+    font-size: 0.625rem;
+  }
+
   .leaderboard__col-rank,
   .leaderboard__rank {
     width: 2.5rem;
-    min-width: 2.5rem;
+    min-width: 0;
+  }
+
+  /* Keeps the centred rank off the table's frame, with equal space on both sides. */
+  .leaderboard__table td.leaderboard__rank {
+    padding-inline: 0.25rem;
   }
 
   .leaderboard__rank {
@@ -1972,24 +2151,38 @@
   }
 
   .leaderboard__player-inner {
-    gap: 0.375rem;
+    gap: 0.25rem;
   }
 
   .leaderboard__player .profile-avatar {
     width: 1.5rem;
     height: 1.5rem;
-    font-size: 0.75rem;
+  }
+
+  .leaderboard__rank-badge {
+    top: -0.25rem;
+    right: -0.1875rem;
+    width: 0.875rem;
+    height: 0.875rem;
   }
 
   .leaderboard__name {
-    max-width: 6.5rem;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
   }
 
-  .leaderboard__col-num,
-  .leaderboard__table .leaderboard__num,
-  .leaderboard__col-num--secondary,
-  .leaderboard__table td.leaderboard__num--secondary {
-    width: auto;
+  /* The header row sets the widths of the fixed-layout columns. */
+  .leaderboard__col-num {
+    width: 1.875rem;
+  }
+
+  .leaderboard__col-num--played {
+    width: 2.125rem;
+  }
+
+  .leaderboard__col-num--secondary {
+    width: 3.125rem;
   }
 
   .leaderboard__table td.leaderboard__num {
@@ -1999,11 +2192,52 @@
   .leaderboard__table td.leaderboard__num--secondary {
     font-size: 0.8125rem;
   }
+
+  .leaderboard .online-lobby__account {
+    padding-top: 0.5rem;
+  }
 }
 
 @media (width < 360px) {
-  .leaderboard__name {
-    max-width: 4.5rem;
+  .leaderboard__table th,
+  .leaderboard__table td {
+    padding-inline: 1px;
+  }
+
+  .leaderboard__col-rank,
+  .leaderboard__rank {
+    width: 2.1875rem;
+  }
+
+  .leaderboard__table td.leaderboard__rank {
+    padding-inline: 0.1875rem;
+  }
+
+  .leaderboard__col-player,
+  .leaderboard__player {
+    left: 2.1875rem;
+    padding-left: 0.1875rem;
+  }
+
+  .leaderboard__table tbody th.leaderboard__player,
+  .leaderboard__table td.leaderboard__num {
+    font-size: 0.8125rem;
+  }
+
+  .leaderboard__table td.leaderboard__num--secondary {
+    font-size: 0.75rem;
+  }
+
+  .leaderboard__col-num {
+    width: 1.5625rem;
+  }
+
+  .leaderboard__col-num--played {
+    width: 1.75rem;
+  }
+
+  .leaderboard__col-num--secondary {
+    width: 2.75rem;
   }
 }
 
@@ -2051,7 +2285,6 @@
   .profile-settings .profile-crop__frame {
     width: 5.75rem;
     height: 5.75rem;
-    font-size: 2.875rem;
   }
 
   /* The "not saved yet" caption wraps under the preview instead of widening the column beside the actions. */

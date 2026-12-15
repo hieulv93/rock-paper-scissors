@@ -252,7 +252,7 @@ export function leaveRoom(supabase: ServerSupabase, roomId: string) {
 /**
  * The caller's own profile as returned to clients (WS-07A.1, avatar fields from WS-07A.2 / PO decision D2). Contains no
  * RPS User ID (H1) and no Storage object path: `avatarUrl` is a signed URL valid until `avatarUrlExpiresAt` (15 minutes),
- * or null for the default avatar (the Display Name initial, D6). Fetch the profile again to get a fresh URL.
+ * or null for the default avatar (the RPS ARENA logo). Fetch the profile again to get a fresh URL.
  */
 export type ProfileView = {
   displayName: string;
@@ -417,6 +417,14 @@ export type LeaderboardEntryView = Omit<LeaderboardEntryRecord, "avatarObjectNam
 
 export type LeaderboardView = Omit<LeaderboardRecord, "entries"> & { entries: LeaderboardEntryView[] };
 
+/** The guest page as returned by rps_get_public_leaderboard: public ranking data only, no caller and no avatar names. */
+export type PublicLeaderboardRecord = Omit<LeaderboardRecord, "entries" | "currentPlayer"> & {
+  entries: Omit<LeaderboardEntryRecord, "avatarObjectName">[];
+};
+
+/** The guest response: the signed-in shape without `currentPlayer`; avatar fields are always null (default avatar). */
+export type PublicLeaderboardView = Omit<LeaderboardView, "currentPlayer">;
+
 /**
  * WS-08 WP-03: whitelists the leaderboard fields that leave the server and batch-signs the page's avatars in one
  * Storage request. Avatar signing never fails the leaderboard: a denied or failed avatar becomes null fields.
@@ -512,4 +520,42 @@ export async function getOnlineLeaderboard(
     supabase,
     await callRpc<LeaderboardRecord>(supabase, "rps_get_online_leaderboard", { p_page: page, p_page_size: pageSize }),
   );
+}
+
+/**
+ * One page of the same ranking for guests (PO decision 2026-12-15), from the separate anon-only RPC. Only the whitelisted
+ * public fields are returned. Guests see the default avatar: signing a photo would need anonymous Storage access or a
+ * service-role key, and the approved design (WS-08 §9.5) allows neither.
+ */
+export async function getPublicLeaderboard(
+  supabase: ServerSupabase,
+  page: number,
+  pageSize: number,
+): Promise<OnlineResult<PublicLeaderboardView>> {
+  const result = await callRpc<PublicLeaderboardRecord>(supabase, "rps_get_public_leaderboard", {
+    p_page: page,
+    p_page_size: pageSize,
+  });
+  if (!result.ok) return result;
+  const { data } = result;
+  return {
+    ok: true,
+    data: {
+      page: data.page,
+      pageSize: data.pageSize,
+      totalRankedPlayers: data.totalRankedPlayers,
+      totalPages: data.totalPages,
+      entries: data.entries.map(({ rank, displayName, wins, draws, losses, eligibleMatches, winRate }) => ({
+        rank,
+        displayName,
+        avatarUrl: null,
+        avatarUrlExpiresAt: null,
+        wins,
+        draws,
+        losses,
+        eligibleMatches,
+        winRate,
+      })),
+    },
+  };
 }

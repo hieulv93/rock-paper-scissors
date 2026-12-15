@@ -21,6 +21,7 @@ const EXPIRES = "2026-12-15T10:15:00.000Z";
 
 const fake = vi.hoisted(() => ({
   configured: true,
+  session: true,
   identity: "mapped" as "mapped" | "guest" | "unmapped",
   rpcError: null as { message: string; code?: string } | null,
   signFails: false,
@@ -54,6 +55,9 @@ async function rpc(fn: string, args?: Record<string, unknown>): Promise<RpcResul
   if (fake.identity === "guest") return { data: null, error: { message: `permission denied for function ${fn}`, code: "42501" } };
   if (fake.identity === "unmapped") return { data: null, error: { message: "IDENTITY_NOT_MAPPED", code: "P0001" } };
   if (fake.rpcError) return { data: null, error: fake.rpcError };
+  if (fn === "rps_get_public_leaderboard") {
+    return { data: record(args?.p_page as number, args?.p_page_size as number), error: null };
+  }
   if (fn !== "rps_get_online_leaderboard") return { data: null, error: { message: "unknown function" } };
   return { data: record(args?.p_page as number, args?.p_page_size as number), error: null };
 }
@@ -73,7 +77,14 @@ const createSignedUrls = vi.fn(async (names: string[], ttl: number) => {
 const from = vi.fn(() => ({ createSignedUrls }));
 
 vi.mock("@/features/online/supabase/server", () => ({
-  createServerSupabase: async () => (fake.configured ? { rpc: vi.fn(rpc), storage: { from } } : null),
+  createServerSupabase: async () => 
+    fake.configured
+      ? {
+          auth: { getSession: async () => ({ data: { session: fake.session ? {} : null }, error: null }) },
+          rpc: vi.fn(rpc),
+          storage: { from },
+        }
+      : null,
 }));
 
 import { GET } from "@/app/api/online/leaderboard/route";
@@ -91,7 +102,7 @@ async function json(response: Response) {
 }
 
 beforeEach(() => {
-  Object.assign(fake, { configured: true, identity: "mapped", rpcError: null, signFails: false, calls: [] });
+  Object.assign(fake, { configured: true, session: true, identity: "mapped", rpcError: null, signFails: false, calls: [] });
   createSignedUrls.mockClear();
   from.mockClear();
   vi.useFakeTimers({ toFake: ["Date"] });
@@ -202,7 +213,31 @@ describe("WS-08 WP-04 GET /api/online/leaderboard – success", () => {
 });
 
 describe("WS-08 WP-04 GET /api/online/leaderboard – access and errors", () => {
-  it("answers 401 NOT_AUTHENTICATED to a guest (no EXECUTE grant for anon)", async () => {
+  it("gives a guest the public ranking only: no caller, no avatar data, no internal field, no signing", async () => {
+    fake.session = false;
+    const response = await get("?page=1&pageSize=50");
+    const body = await json(response);
+
+    expect(response.status).toBe(200);
+    expect(fake.calls).toEqual([{ fn: "rps_get_public_leaderboard", args: { p_page: 1, p_page_size: 50 } }]);
+    expect(Object.keys(body.leaderboard).sort()).toEqual(["entries", "page", "pageSize", "totalPages", "totalRankedPlayers"]);
+    // The stub sends object names, a caller and internal ids on purpose: the whitelist must drop them.
+    expect(body.leaderboard.entries[0]).toEqual({
+      rank: 1,
+      displayName: "Ann",
+      avatarUrl: null,
+      avatarUrlExpiresAt: null,
+      wins: 20,
+      draws: 5,
+      losses: 3,
+      eligibleMatches: 28,
+      winRate: 87,
+    });
+    expect(JSON.stringify(body)).not.toMatch(/avatarObjectName|internal-|v1\//);
+    expect(createSignedUrls).not.toHaveBeenCalled();
+  });
+
+  it("answers 401 NOT_AUTHENTICATED when the database refuses the signed-in read", async () => {
     fake.identity = "guest";
     const response = await get();
 

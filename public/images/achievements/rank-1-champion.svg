@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Champion: energy crown</title>
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0.45" stop-color="#ffc400" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#ffc400" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="24" cy="24" r="24" fill="url(#glow)"/>
+  <g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">
+    <path d="M8 40 4 15l11 8 9-17 9 17 11-8-4 25Z"/>
+  </g>
+  <g stroke="#0b1f4d" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M8 40 4 15l11 8 9-17 9 17 11-8-4 25Z" fill="#ffc400"/>
+  </g>
+  <path d="M9.6 33h28.8l-.9 5.2H10.5Z" fill="#e6232a"/>
+  <path d="M26.5 15 18 26.5h5L21.5 33 30 22.5h-5Z" fill="#fff"/>
+</svg>

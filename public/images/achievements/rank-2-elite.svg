@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Elite: star energy</title>
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0.45" stop-color="#22d3ee" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="24" cy="24" r="24" fill="url(#glow)"/>
+  <g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">
+    <path d="M24 4l5.6 12.2 13.4 1.6-9.9 9.1 2.6 13.2L24 33.5l-11.7 6.6 2.6-13.2L5 17.8l13.4-1.6Z"/>
+  </g>
+  <g stroke="#0b1f4d" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M24 4l5.6 12.2 13.4 1.6-9.9 9.1 2.6 13.2L24 33.5l-11.7 6.6 2.6-13.2L5 17.8l13.4-1.6Z" fill="#1e7bff"/>
+  </g>
+  <path d="M26.5 11 17 24.5h5.5L20.5 33 31 20.5h-5.6Z" fill="#7df9ff"/>
+</svg>

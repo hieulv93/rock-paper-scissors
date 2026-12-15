@@ -1,21 +1,23 @@
 "use client";
 
-import { displayNameInitial } from "../avatar-client";
+import Image from "next/image";
+import { brandAssets } from "@/features/brand/brand-assets";
+
+/** Rendered width of each size (online.css), so the browser downloads only the resolution it needs. */
+const DEFAULT_AVATAR_SIZES = { small: "40px", medium: "56px", large: "128px" } as const;
 
 /**
- * WS-07A.3 avatar: the player's photo (a short-lived signed URL) or, without one, the approved default avatar (PO
- * decision D6): a neutral circle with the first character of the Display Name. No artwork. Decorative by default: the
- * Display Name is always shown next to it. `onError` lets the owner refresh an expired URL; until a new URL arrives the
- * default avatar is shown.
+ * WS-07A.3 avatar: the player's photo (a short-lived signed URL) or, without one, the default avatar: the official
+ * circular RPS ARENA logo (PO decision 2026-12-15, replaces D6's Display Name initial). This is the only place the
+ * default avatar is defined. Decorative by default: the Display Name is always shown next to it. `onError` lets the
+ * owner refresh an expired URL; until a new URL arrives the default avatar is shown.
  */
 export function ProfileAvatar({
-  displayName,
   avatarUrl,
   size = "medium",
   label,
   onError,
 }: {
-  displayName: string;
   avatarUrl: string | null;
   size?: "small" | "medium" | "large";
   /** Accessible name when the avatar is not decorative (e.g. "Your current avatar"). */
@@ -37,7 +39,7 @@ export function ProfileAvatar({
 
   return (
     <span className={className} {...a11y} data-testid="profile-avatar" data-avatar="default">
-      <span className="profile-avatar__initial">{displayNameInitial(displayName)}</span>
+      <Image {...brandAssets.circle} alt="" sizes={DEFAULT_AVATAR_SIZES[size]} loading="eager" className="profile-avatar__image" />
     </span>
   );
 }

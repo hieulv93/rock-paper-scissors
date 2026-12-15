@@ -12,7 +12,7 @@ type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
 /**
  * Online Lobby (approved Multiplayer Entry UX): the first screen after login, with two actions — CREATE PRIVATE ROOM and
  * JOIN PRIVATE ROOM. WS-04: the creator chooses the match format (Single Round, Best of 3, Best of 5) before creating. Joining reveals the code field; the code is sent in a POST body, never in a URL. All room rules
- * stay server-side (WS-02). `footer` holds the account action (SIGN OUT), rendered at the bottom of the same card;
+ * stay server-side (WS-02). `footer` holds RPS RANKING and the account action (SIGN OUT), at the bottom of the same card;
  * `header` (WS-07A.3) holds the player's profile summary with EDIT PROFILE, under the heading.
  * Visual style: the shared Online navy card with gold border; gold primary, navy secondary and utility actions.
  */

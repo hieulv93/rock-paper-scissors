@@ -1,0 +1,142 @@
+[
+  {
+    "file": "01-Brand-Logos/logo-horizontal.png",
+    "size_px": [
+      2400,
+      800
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Horizontal logo; approved artwork."
+  },
+  {
+    "file": "01-Brand-Logos/logo-full.png",
+    "size_px": [
+      1800,
+      1731
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Full primary logo; candidate for review."
+  },
+  {
+    "file": "01-Brand-Logos/logo-stacked.png",
+    "size_px": [
+      1200,
+      1154
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Stacked logo; candidate for review."
+  },
+  {
+    "file": "01-Brand-Logos/logo-mark-DRAFT.png",
+    "size_px": [
+      1200,
+      538
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Draft only: crop is not accepted as final; do not integrate."
+  },
+  {
+    "file": "01-Brand-Logos/logo-circle.png",
+    "size_px": [
+      1024,
+      1024
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Circular profile artwork; candidate for review."
+  },
+  {
+    "file": "01-Brand-Logos/logo-mono.png",
+    "size_px": [
+      1200,
+      1154
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      0,
+      255
+    ],
+    "status_note": "Monochrome logo; candidate for review."
+  },
+  {
+    "file": "02-App-Icons/app-icon-1024.png",
+    "size_px": [
+      1024,
+      1024
+    ],
+    "mode": "RGB",
+    "alpha_extrema": null,
+    "status_note": "Opaque square app icon; candidate for review."
+  },
+  {
+    "file": "03-Favicons/favicon-128.png",
+    "size_px": [
+      128,
+      128
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      255,
+      255
+    ],
+    "status_note": "Derived from app icon; candidate, not optically simplified."
+  },
+  {
+    "file": "03-Favicons/favicon-48.png",
+    "size_px": [
+      48,
+      48
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      255,
+      255
+    ],
+    "status_note": "Derived from app icon; candidate, not optically simplified."
+  },
+  {
+    "file": "03-Favicons/favicon-32.png",
+    "size_px": [
+      32,
+      32
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      255,
+      255
+    ],
+    "status_note": "Derived from app icon; candidate, not optically simplified."
+  },
+  {
+    "file": "03-Favicons/favicon-16.png",
+    "size_px": [
+      16,
+      16
+    ],
+    "mode": "RGBA",
+    "alpha_extrema": [
+      255,
+      255
+    ],
+    "status_note": "Derived from app icon; candidate, not optically simplified."
+  }
+]

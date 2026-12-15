@@ -1,27 +1,30 @@
 /**
- * Official RPS ARENA brand assets (Official Logo Assets Sheet v1.0, PO approved). Single source for brand asset paths
- * and intrinsic sizes in the Web app; see docs/brand/BRAND_GUIDELINES.md for usage rules.
+ * Official RPS ARENA brand assets. Single source for brand asset paths and intrinsic sizes in the Web app; see
+ * docs/brand/BRAND_GUIDELINES.md for usage rules, and for the package files intentionally not in production.
  *
- * The files in public/brand/ are raster exports cut from the approved sheet (scripts/brand/export-brand-assets.mjs) at
- * the sheet's native resolution. Always render them at their own aspect ratio (width/height below); never stretch.
+ * full, horizontal, stacked and mono are byte-identical copies of the PO-approved PNG Master v1
+ * (docs/brand/RPS-ARENA-PNG-Master-v1/); never edit them. They are large (0.7 – 2.3 MB), so render them with next/image
+ * and an accurate `sizes` (no `unoptimized`): the browser then downloads only the resolution its screen needs.
+ * mark, circle and appIcon are still the exports from the Logo Assets Sheet v1.0 (scripts/brand/export-brand-assets.mjs).
+ * Always render a logo at its own aspect ratio (width/height below); never stretch.
  * Browser icons (favicon.ico, icon.png, apple-icon.png) live in src/app/ and are emitted by Next.js metadata.
  */
 const base = "/brand";
 
 export const brandAssets = {
-  /** Primary logo: Landing / primary brand use. */
-  full: { src: `${base}/logo-full.png`, width: 456, height: 392 },
-  /** Header / navbar. */
-  horizontal: { src: `${base}/logo-horizontal.png`, width: 434, height: 124 },
-  /** Compact layouts. */
-  stacked: { src: `${base}/logo-stacked.png`, width: 180, height: 155 },
-  /** Icon only (hands + burst, no wordmark). */
+  /** Primary logo: primary brand use (the Landing hero keeps its A-02 artwork, RPS-010). PNG Master v1. */
+  full: { src: `${base}/logo-full.png`, width: 1800, height: 1731 },
+  /** Header / navbar. PNG Master v1. */
+  horizontal: { src: `${base}/logo-horizontal.png`, width: 2400, height: 800 },
+  /** Compact layouts. PNG Master v1. */
+  stacked: { src: `${base}/logo-stacked.png`, width: 1200, height: 1154 },
+  /** Monochrome contexts. PNG Master v1. */
+  mono: { src: `${base}/logo-mono.png`, width: 1200, height: 1154 },
+  /** Icon only (hands + burst, no wordmark). Sheet v1.0: the PNG Master v1 mark is a DRAFT. */
   mark: { src: `${base}/logo-mark.png`, width: 218, height: 132 },
-  /** Single-colour contexts. */
-  mono: { src: `${base}/logo-mono.png`, width: 173, height: 155 },
-  /** Circular icon (brand avatar). Never a substitute for a player's own or default avatar. */
+  /** Circular icon: the default player avatar (profile-avatar.tsx) and brand avatar. Sheet v1.0. Never replaces a player's own photo. */
   circle: { src: `${base}/logo-circle.png`, width: 512, height: 512 },
-  /** App / PWA icon, full-bleed square (platforms apply their own mask). */
+  /** App / PWA icon, full-bleed square (platforms apply their own mask). Sheet v1.0. */
   appIcon: { src: `${base}/app-icon-512.png`, width: 512, height: 512 },
 } as const;
 

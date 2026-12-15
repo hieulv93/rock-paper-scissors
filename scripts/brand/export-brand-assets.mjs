@@ -19,13 +19,12 @@ const PUBLIC_BRAND = resolve(ROOT, "public/brand");
 const APP = resolve(ROOT, "src/app");
 const PNG = { compressionLevel: 9, adaptiveFiltering: true };
 
-/** Sheet regions [left, top, width, height] in sheet pixels (sheet is 1536 × 1024). */
+/**
+ * Sheet regions [left, top, width, height] in sheet pixels (sheet is 1536 × 1024). The full, horizontal, stacked and mono
+ * logos are no longer exported here: public/brand/ holds the PNG Master v1 files, which this script must not overwrite.
+ */
 const STICKERS = {
-  "logo-full.png": [100, 70, 472, 395],
-  "logo-horizontal.png": [22, 565, 452, 137],
-  "logo-stacked.png": [495, 547, 220, 155],
   "logo-mark.png": [750, 560, 235, 140],
-  "logo-mono.png": [1280, 547, 200, 155],
 };
 
 /**

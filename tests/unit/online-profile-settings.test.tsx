@@ -141,7 +141,7 @@ const saveButton = () => screen.getByRole("button", { name: /^(save display name
 const fileInput = () => screen.getByTestId<HTMLInputElement>("avatar-file-input");
 
 describe("WS-07A.3 Profile Settings – rendering and loading", () => {
-  it("shows a loading state, then the current Display Name and the default avatar initial", async () => {
+  it("shows a loading state, then the current Display Name and the RPS ARENA logo as the default avatar", async () => {
     const gate = deferred<Response>();
     const server = api({ "GET /api/online/profile": [() => gate.promise] });
     render(<ProfileSettings fetchImpl={server.fetchImpl} avatarCanvas={fakeCanvas()} />);
@@ -154,7 +154,8 @@ describe("WS-07A.3 Profile Settings – rendering and loading", () => {
     expect(await screen.findByLabelText("Display Name")).toHaveValue("Player-A1B2C3D4");
     const avatar = screen.getByTestId("profile-avatar");
     expect(avatar).toHaveAttribute("data-avatar", "default");
-    expect(avatar).toHaveTextContent("P");
+    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(avatar).toHaveTextContent("");
     expect(screen.getByRole("img", { name: /default avatar/i })).toBe(avatar);
     expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
@@ -219,8 +220,8 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
     expect(JSON.parse(String(post.init!.body))).toEqual({ displayName: "Hiếu Lê" });
     expect(await screen.findByText("Display Name saved.")).toBeVisible();
     expect(nameInput()).toHaveValue("Hiếu Lê");
-    // The default avatar follows the saved name.
-    expect(screen.getByTestId("profile-avatar")).toHaveTextContent("H");
+    // The default avatar is the RPS ARENA logo, whatever the name.
+    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
     expect(saveButton()).toBeDisabled(); // nothing left to save
   });
 
@@ -599,7 +600,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(count("POST /api/online/profile/avatar")).toBe(1);
   });
 
-  it("removes the photo and restores the default initial avatar", async () => {
+  it("removes the photo and restores the RPS ARENA logo", async () => {
     const { count } = await renderSettings({
       "GET /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "zoe" }))],
       "DELETE /api/online/profile/avatar": [() => ok(profile({ displayName: "zoe" }))],
@@ -611,7 +612,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(await screen.findByText("Photo removed. Your default avatar is shown.")).toBeVisible();
     const avatar = screen.getByTestId("profile-avatar");
     expect(avatar).toHaveAttribute("data-avatar", "default");
-    expect(avatar).toHaveTextContent("Z");
+    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
     expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
     expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
     expect(count("DELETE /api/online/profile/avatar")).toBe(1);
@@ -647,11 +648,12 @@ describe("WS-07A.3 Profile Settings – signed avatar URL expiry", () => {
     expect(nameInput()).toHaveValue("Typing Now"); // a refresh never overwrites the field
   });
 
-  it("an image that fails to load (expired URL) falls back to the initial and is refreshed once", async () => {
+  it("an image that fails to load (expired URL) falls back to the RPS ARENA logo and is refreshed once", async () => {
     const { count } = await renderSettings({
       "GET /api/online/profile": [() => ok(withPhoto()), () => ok(withPhoto(PHOTO_2))],
     });
     fireEvent.error(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")!);
+    expect(screen.getByRole("img", { name: /default avatar/i }).querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
 
     await waitFor(() => expect(count("GET /api/online/profile")).toBe(2));
     await waitFor(() => expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2));
@@ -706,7 +708,7 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     const block = css.slice(css.indexOf("/* WS-07A.3 Player Profile"));
     expect(block).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: column;/);
     expect(block).toMatch(/@media \(min-width: 560px\) \{\s*\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
-    expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: wrap;/);
+    expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: nowrap;/);
     expect(block).toMatch(/\.profile-summary__edit,\s*\.online-page \.profile-settings__back \{[^}]*min-height: 44px;/);
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
@@ -790,13 +792,14 @@ describe("WS-07A.3 Lobby entry point", () => {
     expect(screen.getByRole("link", { name: "Edit profile" })).toBeVisible();
   });
 
-  it("refreshes a broken avatar URL with the default initial in between", async () => {
+  it("refreshes a broken avatar URL with the RPS ARENA logo in between", async () => {
     const server = api({
       "GET /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "Ana" })), () => ok(withPhoto(PHOTO_2, { displayName: "Ana" }))],
     });
     render(<ProfileSummary fetchImpl={server.fetchImpl} />);
     await screen.findByText("Ana");
     fireEvent.error(screen.getByTestId("profile-avatar").querySelector("img")!);
+    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
     await waitFor(() => expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", PHOTO_2));
   });
 

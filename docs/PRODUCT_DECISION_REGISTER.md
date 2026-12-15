@@ -23,7 +23,7 @@
 
 | ID | Decision | Approved rule |
 |---|---|---|
-| PO-WS08-01 | Leaderboard access | Signed-in Online players only. |
+| PO-WS08-01 | Leaderboard access | Changed by PO 2026-12-15: guests may view the ranked list; personal statistics remain signed-in only. Guests see the default avatar, because no anonymous Storage access or service-role key is approved. Originally: signed-in Online players only. |
 | PO-WS08-02 | Page size | 25 by default; maximum 50. |
 | PO-WS08-03 | Below-threshold statistics | Personal statistics remain visible; no official rank below 10 eligible completed Online matches. |
 | PO-WS08-04 | Personal position | Show personal rank even when outside the current page. |

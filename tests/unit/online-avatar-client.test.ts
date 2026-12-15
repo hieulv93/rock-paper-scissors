@@ -11,7 +11,6 @@ import {
   avatarUploadFile,
   avatarWorkingSize,
   browserAvatarCanvas,
-  displayNameInitial,
   fetchProfile,
   loadAvatarSource,
   prepareAvatarUpload,
@@ -418,17 +417,6 @@ describe("WS-07A.2 avatarRefreshDelay", () => {
     expect(avatarRefreshDelay({ avatarUrl: "u", avatarUrlExpiresAt: "2026-12-15T09:00:00.000Z" }, now)).toBe(0);
     expect(avatarRefreshDelay({ avatarUrl: "u", avatarUrlExpiresAt: "nope" }, now)).toBe(0);
     expect(avatarRefreshDelay({ avatarUrl: null, avatarUrlExpiresAt: null }, now)).toBeNull();
-  });
-});
-
-describe("WS-07A.2 displayNameInitial (default avatar, D6)", () => {
-  it("uses the first grapheme, upper-cased", () => {
-    expect(displayNameInitial("ana")).toBe("A");
-    expect(displayNameInitial("  player-1")).toBe("P");
-    expect(displayNameInitial(String.fromCodePoint(0x1b0, 0x1edb, 0x63))).toBe(String.fromCodePoint(0x1af)); // Vietnamese
-    const family = String.fromCodePoint(0x1f468, 0x200d, 0x1f469, 0x200d, 0x1f467);
-    expect(displayNameInitial(family + "x")).toBe(family); // ZWJ emoji sequence stays whole
-    expect(displayNameInitial("   ")).toBe("?");
   });
 });
 

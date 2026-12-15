@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <title>Rising Legend: flame wings</title>
+  <defs>
+    <radialGradient id="glow">
+      <stop offset="0.45" stop-color="#ff7a1a" stop-opacity="0.6"/>
+      <stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <circle cx="24" cy="24" r="24" fill="url(#glow)"/>
+  <g fill="#fff" stroke="#fff" stroke-width="8" stroke-linejoin="round">
+    <path d="M17 38 8 35l3-3-6-5 4-1.5L4 13l14 9Z"/>
+    <path d="M31 38l9-3-3-3 6-5-4-1.5L44 13l-14 9Z"/>
+    <path d="M25 4c1 7 9 12 9 23 0 9-4.5 16-10 16s-10-7-10-15c0-6 3-9 4-14 2 1.5 3 3.5 3.5 5.5C24 15 25.5 10 25 4Z"/>
+  </g>
+  <g stroke="#0b1f4d" stroke-width="3.5" stroke-linejoin="round">
+    <path d="M17 38 8 35l3-3-6-5 4-1.5L4 13l14 9Z" fill="#8b3dff"/>
+    <path d="M31 38l9-3-3-3 6-5-4-1.5L44 13l-14 9Z" fill="#8b3dff"/>
+    <path d="M25 4c1 7 9 12 9 23 0 9-4.5 16-10 16s-10-7-10-15c0-6 3-9 4-14 2 1.5 3 3.5 3.5 5.5C24 15 25.5 10 25 4Z" fill="#ff4b1f"/>
+  </g>
+  <path d="M24.5 22c.5 4 4.5 6 4.5 11 0 4-2 6.5-5 6.5s-5-2.5-5-6.5c0-3 1.5-4.5 2-6.5 1 .5 1.5 1.5 1.8 2.5 1-2 1.9-4.5 1.7-7Z" fill="#ffd21f"/>
+</svg>

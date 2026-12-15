@@ -51,7 +51,7 @@ type Busy = "name" | "upload" | "remove" | null;
  *   apply them again); `POST /api/online/profile`.
  * - Avatar: choose → preview of the centred 1:1 square crop (no manual crop controls) → upload via the WS-07A.2 helper
  *   (`prepareAvatarUpload` + `POST /api/online/profile/avatar`); remove via `DELETE`. Without a photo the default
- *   avatar (the Display Name initial) is shown.
+ *   avatar (the RPS ARENA logo) is shown.
  * - Name and avatar state are separate: a failed avatar operation never touches the unsaved name, and a failed name
  *   save never touches the avatar or the selected photo. One request at a time; every button is disabled while it
  *   runs, and a ref guard also drops a second click arriving before the re-render.
@@ -373,10 +373,9 @@ export function ProfileSettings({
             </figure>
           ) : (
             <ProfileAvatar
-              displayName={profile.displayName}
               avatarUrl={shownUrl}
               size="large"
-              label={shownUrl ? "Your current avatar" : `Your default avatar, the letter of your Display Name`}
+              label={shownUrl ? "Your current avatar" : "Your default avatar, the RPS ARENA logo"}
               onError={() => {
                 // Most likely an expired signed URL: show the default avatar and fetch a fresh URL (once per URL).
                 setBrokenUrl(profile.avatarUrl);
@@ -540,8 +539,13 @@ function NoticeLine({ notice, testId, hideErrorWhen = false }: { notice: Notice;
   );
 }
 
-/** Desktop Profile Settings page width (34rem → 56rem). See ProfileWidePageStyle. */
-export const PROFILE_WIDE_PAGE_CSS = "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } }";
+/**
+ * Desktop Profile Settings page width (34rem → 56rem), and no "Back to Computer Mode" footer: the card has its own BACK
+ * TO ONLINE LOBBY. See ProfileWidePageStyle.
+ */
+export const PROFILE_WIDE_PAGE_CSS =
+  "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } } " +
+  ".online-page:has(> .profile-settings) > .online-footer { display: none; }";
 
 /**
  * Page-level width rule for Profile Settings, owned by this component. With Cache Components, BACK TO LOBBY keeps this

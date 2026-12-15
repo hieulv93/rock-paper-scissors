@@ -161,7 +161,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading RPS RANKING…");
 
     await waitFor(() => expect(rows()).toHaveLength(3));
-    expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 25 });
+    expect(leaderboardCalls[0]).toEqual({ page: 1, pageSize: 50 });
     expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["#1", "#2", "#3"]);
     expect(rows().map((row) => row.querySelector(".leaderboard__name")?.textContent)).toEqual(["Ann", "Bo", "Cy"]);
 
@@ -194,7 +194,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(rows()[2]).toHaveClass("leaderboard__row--rank-3");
   });
 
-  it("shows the photo for a signed avatar and the D6 default (Display Name initial) otherwise", async () => {
+  it("shows the photo for a signed avatar and the RPS ARENA logo otherwise", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(rows()).toHaveLength(3));
 
@@ -203,7 +203,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(photo.querySelector("img")).toHaveAttribute("src", signed(1));
     const fallback = within(rows()[1]).getByTestId("profile-avatar");
     expect(fallback).toHaveAttribute("data-avatar", "default");
-    expect(fallback).toHaveTextContent("B");
+    expect(fallback.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
   });
 
   it("never renders internal identifiers, object names or signed URL tokens as text", async () => {
@@ -397,9 +397,9 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
       leaderboard: board({
         page,
         pageSize,
-        totalRankedPlayers: 60,
-        totalPages: Math.ceil(60 / pageSize),
-        entries: page <= Math.ceil(60 / pageSize) ? [entry((page - 1) * pageSize + 1, `P${page}`)] : [],
+        totalRankedPlayers: 120,
+        totalPages: Math.ceil(120 / pageSize),
+        entries: page <= Math.ceil(120 / pageSize) ? [entry((page - 1) * pageSize + 1, `P${page}`)] : [],
       }),
     });
 
@@ -408,33 +408,28 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
 
-    expect(screen.getByRole("button", { name: "Previous" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Next" })).toBeDisabled());
-    fireEvent.click(screen.getByRole("button", { name: "Previous" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled());
+    fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
 
     expect(leaderboardCalls).toEqual([
-      { page: 1, pageSize: 25 },
-      { page: 2, pageSize: 25 },
-      { page: 3, pageSize: 25 },
-      { page: 2, pageSize: 25 },
+      { page: 1, pageSize: 50 },
+      { page: 2, pageSize: 50 },
+      { page: 3, pageSize: 50 },
+      { page: 2, pageSize: 50 },
     ]);
   });
 
-  it("changes the page size (25 or 50) and returns to page 1", async () => {
-    leaderboardRoute = paged;
+  it("has no page-size choice and hides the pager when there is only one page", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 3"));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 2 of 3"));
-
-    fireEvent.change(screen.getByLabelText("Per page"), { target: { value: "50" } });
-    await waitFor(() => expect(screen.getByTestId("leaderboard-page-info")).toHaveTextContent("Page 1 of 2"));
-    expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 50 });
-    expect([...(screen.getByLabelText("Per page") as HTMLSelectElement).options].map((o) => o.value)).toEqual(["25", "50"]);
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(leaderboardCalls).toEqual([{ page: 1, pageSize: 50 }]);
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "RPS RANKING pages" })).toBeNull();
   });
 
   it("marks the list busy and disables navigation while the next page loads", async () => {
@@ -444,11 +439,11 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
 
     let release!: () => void;
     leaderboardRoute = (page, pageSize) => new Promise((resolve) => (release = () => resolve(paged(page, pageSize) as Response)));
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
     await waitFor(() => expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Loading page 2…"));
     expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "true");
-    expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
     await act(async () => release());
     await waitFor(() => expect(screen.getByTestId("leaderboard-list")).toHaveAttribute("aria-busy", "false"));
   });
@@ -469,11 +464,11 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     await waitFor(() => expect(rows()).toHaveLength(1));
     leaderboardRoute = (page, pageSize) =>
       page === 2 ? jsonResponse({ leaderboard: board({ page, pageSize, totalRankedPlayers: 30, totalPages: 1, entries: [] }) }) : paged(page, pageSize);
-    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next page" }));
 
     const pastEnd = await screen.findByTestId("leaderboard-past-end");
     fireEvent.click(within(pastEnd).getByRole("button", { name: "Go to the last page" }));
-    await waitFor(() => expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 25 }));
+    await waitFor(() => expect(leaderboardCalls.at(-1)).toEqual({ page: 1, pageSize: 50 }));
   });
 
   it("shows an error without stale ranking, and Try again requests the page again", async () => {
@@ -552,11 +547,26 @@ describe("WS-08 WP-05 Leaderboard – signed avatar URL lifecycle", () => {
 });
 
 describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
-  it("asks a signed-out visitor to sign in and return to the Leaderboard", async () => {
+  it("shows a guest the ranking without personal statistics, a sign-in prompt or a Profile request", async () => {
+    const { currentPlayer: _caller, ...publicBoard } = board();
+    void _caller;
+    leaderboardRoute = () => jsonResponse({ leaderboard: publicBoard });
+    vi.stubGlobal("fetch", fetchImpl);
     render(await LeaderboardScreen());
-    const notice = screen.getByTestId("leaderboard-sign-in-required");
-    expect(within(notice).getByRole("link", { name: "sign in" })).toHaveAttribute("href", "/online?next=%2Fonline%2Fleaderboard");
-    expect(screen.queryByTestId("leaderboard")).toBeNull();
+    await waitFor(() => expect(rows()).toHaveLength(3));
+    expect(screen.queryByTestId("leaderboard-me")).toBeNull();
+    expect(screen.queryByTestId("leaderboard-error")).toBeNull();
+    expect(screen.queryByRole("link", { name: /sign in/i })).toBeNull();
+    expect(vi.mocked(fetchImpl).mock.calls.map(([input]) => String(input))).not.toContain("/api/online/profile");
+    vi.unstubAllGlobals();
+  });
+
+  it("gives the Top 3 icon by the server's rank, never by position", async () => {
+    leaderboardRoute = () =>
+      jsonResponse({ leaderboard: board({ entries: [entry(1, "A"), entry(1, "B"), entry(3, "C"), entry(4, "D")] }) });
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    await waitFor(() => expect(rows()).toHaveLength(4));
+    expect(rows().map((row) => within(row).queryByTestId("rank-badge")?.getAttribute("data-rank") ?? null)).toEqual(["1", "1", "3", null]);
   });
 
   it("shows the identity message without a valid RPS identity", async () => {
@@ -576,7 +586,7 @@ describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
     vi.unstubAllGlobals();
   });
 
-  it("adds a Leaderboard link to the Online Lobby next to the profile summary", async () => {
+  it("adds a Leaderboard link to the Online Lobby", async () => {
     fake.user = { id: "auth-user" };
     vi.stubGlobal("fetch", fetchImpl);
     render(await OnlineHome({ searchParams: Promise.resolve({}) }));

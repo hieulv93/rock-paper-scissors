@@ -1,4 +1,4 @@
-import type { LeaderboardEntryView, LeaderboardView } from "./server-api";
+import type { LeaderboardEntryView, LeaderboardPlayerRecord, PublicLeaderboardView } from "./server-api";
 
 /**
  * WS-08 WP-05 browser helpers for `GET /api/online/leaderboard` (Technical Design V1.1 §8.5, §11). The client only reads
@@ -7,16 +7,18 @@ import type { LeaderboardEntryView, LeaderboardView } from "./server-api";
  */
 
 export const LEADERBOARD_PATH = "/online/leaderboard";
-export const LEADERBOARD_PAGE_SIZES = [25, 50] as const;
-export type LeaderboardPageSize = (typeof LEADERBOARD_PAGE_SIZES)[number];
-export const LEADERBOARD_DEFAULT_PAGE_SIZE: LeaderboardPageSize = 25;
+/** Players per page on every screen (PO 2026-12-15): the API's maximum. There is no page-size choice. */
+export const LEADERBOARD_PAGE_SIZE = 50;
 /** Approved qualification threshold (PO-WS08-03): eligible completed Online matches for an official rank. */
 export const LEADERBOARD_QUALIFYING_MATCHES = 10;
 /** Scheduled refresh margin before the earliest avatar URL expiry (PO-WS08-15). */
 export const LEADERBOARD_REFRESH_MARGIN_MS = 60_000;
 
+/** One page as the API returns it: `currentPlayer` only for a signed-in player, never for a guest. */
+export type LeaderboardPage = PublicLeaderboardView & { currentPlayer?: LeaderboardPlayerRecord };
+
 export type LeaderboardResponse =
-  | { ok: true; leaderboard: LeaderboardView }
+  | { ok: true; leaderboard: LeaderboardPage }
   | { ok: false; code: string };
 
 /** One leaderboard page. A network failure or an unreadable body is reported as a code, never as data. */
@@ -29,7 +31,7 @@ export async function fetchLeaderboard(
     const query = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     const response = await fetchImpl(`/api/online/leaderboard?${query}`, { cache: "no-store" });
     const body = (await response.json().catch(() => null)) as
-      | { leaderboard?: LeaderboardView; error?: { code?: unknown } }
+      | { leaderboard?: LeaderboardPage; error?: { code?: unknown } }
       | null;
     if (response.ok && body?.leaderboard && Array.isArray(body.leaderboard.entries)) {
       return { ok: true, leaderboard: body.leaderboard };

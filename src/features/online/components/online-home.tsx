@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
+import { TrophyIcon } from "@/features/game/components/landing/leaderboard-link";
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { LEADERBOARD_PATH } from "../leaderboard-client";
@@ -57,16 +58,32 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
       {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
       <LandingBackground />
       <RoomLobby
-        header={
+        header={<ProfileSummary />}
+        footer={
           <>
-            <ProfileSummary />
-            {/* WS-08 WP-05: entry point to the Online Leaderboard. */}
-            <Link href={LEADERBOARD_PATH} prefetch={false} className="leaderboard-entry" data-testid="open-leaderboard">
-              RPS RANKING
+            {/* WS-08 WP-05: entry point to the Online Leaderboard, below the two room actions. */}
+            <Link
+              href={LEADERBOARD_PATH}
+              prefetch={false}
+              className="leaderboard-entry"
+              aria-label="RPS RANKING"
+              aria-describedby="open-leaderboard-description"
+              data-testid="open-leaderboard"
+            >
+              <TrophyIcon className="leaderboard-entry__icon" />
+              <span className="leaderboard-entry__text">
+                RPS RANKING
+                <span id="open-leaderboard-description" className="leaderboard-entry__description">
+                  View top players and rankings
+                </span>
+              </span>
+              <svg className="leaderboard-entry__chevron" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                <path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
             </Link>
+            <SignOutForm className="online-lobby__account" />
           </>
         }
-        footer={<SignOutForm className="online-lobby__account" />}
       />
     </div>
   );

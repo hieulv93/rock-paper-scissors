@@ -50,7 +50,7 @@ Computer Mode does not write Online match records and must not be coupled to thi
 
 | ID | Decision | Confirmed value |
 |---|---|---|
-| PO-WS08-01 | Who can view the Leaderboard? | Signed-in Online players only |
+| PO-WS08-01 | Who can view the Leaderboard? | Signed-in Online players only. Changed by PO 2026-12-15: guests may view the ranked list through the separate anon-only `rps_get_public_leaderboard`; Sections 8.2 and 9 still apply to `rps_get_online_leaderboard` and avatars |
 | PO-WS08-02 | Players per page | 25 by default; maximum 50 |
 | PO-WS08-03 | Personal statistics below 10 matches | Visible, but no official rank |
 | PO-WS08-04 | Show personal position outside current page | Yes |

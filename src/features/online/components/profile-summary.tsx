@@ -53,7 +53,6 @@ export function ProfileSummary({ fetchImpl }: { fetchImpl?: typeof fetch } = {})
     <div className="profile-summary" data-testid="profile-summary" aria-busy={!profile && !failed}>
       {profile ? (
         <ProfileAvatar
-          displayName={profile.displayName}
           avatarUrl={profile.avatarUrl && profile.avatarUrl !== brokenUrl ? profile.avatarUrl : null}
           onError={() => {
             setBrokenUrl(profile.avatarUrl);
