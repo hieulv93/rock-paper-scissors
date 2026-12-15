@@ -88,6 +88,28 @@ function RoundBadges({ rounds }: { rounds: RoundViewModel[] }) {
   );
 }
 
+/**
+ * Result screen only: no "Back to Computer Mode" footer, so REMATCH and BACK TO ONLINE LOBBY are its only actions. As for
+ * the Leaderboard, Cache Components keeps this route in the DOM hidden by Activity after leaving, so the callback ref
+ * disables the stylesheet while hidden; the Lobby keeps its footer.
+ */
+function ResultPageStyle() {
+  return (
+    <style
+      data-testid="match-result-page-style"
+      ref={(style) => {
+        if (!style) return;
+        style.media = "";
+        return () => {
+          style.media = "not all";
+        };
+      }}
+    >
+      {".online-page > .online-footer { display: none; }"}
+    </style>
+  );
+}
+
 /** Newer (or equal) authoritative state replaces the view; stale responses are ignored. */
 function newest(current: MatchStateView, next: MatchStateView) {
   return next.stateVersion >= current.stateVersion ? next : current;
@@ -322,6 +344,7 @@ export function OnlineMatch({
       data-stage={view.stage}
       data-state-version={match.stateVersion}
     >
+      {completed ? <ResultPageStyle /> : null}
       <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
 
       {view.multiRound ? (
@@ -475,15 +498,13 @@ export function OnlineMatch({
           // WS-06: the room is closed; no rematch.
           lobbyLink
         ) : (
-          // WS-05: REMATCH next to the existing return-to-lobby action, for every format.
+          // WS-05: REMATCH and Back to Online Lobby (which leaves the room), for every format.
           <RematchPanel
             matchId={matchId}
             roomId={match.roomId}
             opponentSeat={view.opponentSeat}
             onOpenMatch={onOpenMatch}
-          >
-            {lobbyLink}
-          </RematchPanel>
+          />
         )
       ) : (
         <div className="online-match__exits">
