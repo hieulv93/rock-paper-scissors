@@ -2140,6 +2140,18 @@
     font-size: 0.875rem;
   }
 
+  /* Only the Top 3 stand out. Bangers has a single, already heavy weight: no synthetic bold on top of it. */
+  .leaderboard__table td.leaderboard__rank {
+    font-weight: 700;
+    font-synthesis: none;
+  }
+
+  /* From #4 on: the statistics' own font, because Bangers cannot get any lighter. */
+  .leaderboard__row:not(.leaderboard__row--rank-1, .leaderboard__row--rank-2, .leaderboard__row--rank-3) .leaderboard__rank {
+    font-family: inherit;
+    font-weight: 400;
+  }
+
   .leaderboard__col-player,
   .leaderboard__player {
     left: 2.5rem;
