@@ -1349,6 +1349,34 @@
   text-align: center;
 }
 
+/* Phones, result screen only: less empty space around and between the blocks, so the two actions are on the first screen
+   where the phone is tall enough. Type, hands, player cards and buttons keep their size; shorter phones simply scroll. */
+@media (max-width: 559.98px) {
+  .online-match[data-phase="completed"] {
+    gap: 0.625rem;
+    margin-top: -0.375rem; /* closer to the ONLINE label */
+    padding: 0.875rem 1rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__progress,
+  .online-match[data-phase="completed"] .online-match__badges {
+    margin-block: -0.25rem;
+  }
+
+  /* Room for the winner outline and its 1.03 scale. */
+  .online-match[data-phase="completed"] .online-match__arena {
+    margin-block: 0.25rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__player {
+    padding-block: 0.5rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__history li {
+    padding-block: 0.125rem;
+  }
+}
+
 /* WS-06 Room lifecycle: the active match keeps "Back to Lobby" (resumable) beside an explicit "Leave room"
    (with a confirmation), and a forfeit result names the player who left. */
 .online-match__exits {
