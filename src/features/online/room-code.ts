@@ -21,6 +21,14 @@ export function isRematchId(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw);
 }
 
+/** WS-09: a player's opaque presence key (UUID, lower case). */
+export function isPresenceKey(raw: unknown): raw is string {
+  return typeof raw === "string" && UUID.test(raw) && raw === raw.toLowerCase();
+}
+
+/** WS-09: the most connected players one request may ask for (rps_get_online_players enforces the same limit). */
+export const PRESENCE_MAX_PLAYERS = 200;
+
 /** WS-05 rematch actions on a completed match. */
 export const REMATCH_ACTIONS = ["request", "accept", "decline", "cancel"] as const;
 export type RematchAction = (typeof REMATCH_ACTIONS)[number];

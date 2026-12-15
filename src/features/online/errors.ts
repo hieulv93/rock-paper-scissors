@@ -47,6 +47,8 @@ export const ONLINE_ERRORS = {
   // WS-08 Leaderboard: page < 1, or page size outside 1-50 (raised by rps_get_online_leaderboard as well).
   INVALID_LEADERBOARD_PAGE: 400,
   INVALID_LEADERBOARD_PAGE_SIZE: 400,
+  // WS-09 Presence: not a list of at most 200 presence keys (raised by rps_get_online_players as well).
+  INVALID_PRESENCE_KEYS: 400,
   NOT_CONFIGURED: 503,
   SERVER_ERROR: 500,
 } as const;

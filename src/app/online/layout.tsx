@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
+import { OnlinePresenceProvider } from "@/features/online/components/presence-provider";
 import "@/features/online/components/online.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,8 @@ export default function OnlineLayout({ children }: LayoutProps<"/online">) {
             <span className="online-heading__label">Online</span>
           </h1>
         </header>
-        {children}
+        {/* WS-09: one presence connection for the Lobby, rooms and matches. */}
+        <OnlinePresenceProvider>{children}</OnlinePresenceProvider>
         <footer className="online-footer">
           <Link href="/" prefetch={false}>
             Back to Computer Mode

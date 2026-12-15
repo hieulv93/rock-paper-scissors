@@ -577,6 +577,123 @@
   color: var(--lobby-ink);
 }
 
+/* WS-09 Online Players: a light panel like the RPS RANKING entry, one compact row per player; a long list scrolls inside
+   it. Status = coloured dot + readable label (navy text, so the colour is never the only signal). */
+.online-players {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1.5px solid var(--lobby-line);
+  border-radius: 1rem;
+  background: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.online-players__heading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.online-players__count {
+  min-width: 1.5rem;
+  padding: 0 0.375rem;
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-size: 0.75rem;
+  line-height: 1.5rem;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.online-players__list {
+  max-height: 12.625rem; /* four and a half rows: the cut row shows that the list scrolls */
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.online-players__list:focus-visible {
+  outline: 3px solid var(--lobby-ink);
+  outline-offset: 2px;
+}
+
+.online-players__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.375rem 0.125rem;
+}
+
+.online-players__item + .online-players__item {
+  border-top: 1px solid rgb(7 29 80 / 0.12);
+}
+
+.online-players .profile-avatar {
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid var(--lobby-line);
+  box-shadow: none;
+}
+
+.online-players__name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.online-players__you {
+  flex: none;
+  color: #475569;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.online-players__status {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.online-players__status::before {
+  content: "";
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: #64748b; /* Online: connected, but not available */
+}
+
+.online-players__status--available::before { background: #16a34a; }
+.online-players__status--in_match::before { background: var(--lobby-blue); }
+
+.online-players__note {
+  margin: 0;
+  color: #475569;
+  font-size: 0.8125rem;
+}
+
+.online-players__note:empty {
+  display: none;
+}
+
 /* Online Lobby only (Profile Settings shares the card but keeps its own controls): thin borders and soft depth instead
    of heavy dark outlines. Emphasis: CREATE PRIVATE ROOM (gold, tallest), JOIN PRIVATE ROOM (navy), RPS RANKING (light),
    then the match format, profile row and SIGN OUT. Shadows are left out while focused so the focus ring shows. */

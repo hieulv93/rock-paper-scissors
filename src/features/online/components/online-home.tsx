@@ -6,6 +6,7 @@ import { getCurrentRpsUserId } from "../server-api";
 import { LEADERBOARD_PATH } from "../leaderboard-client";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
 import { identityUnavailableMessage } from "./messages";
+import { OnlinePlayers } from "./online-players";
 import { LoginScreen } from "./login-screen";
 import { ProfileSummary } from "./profile-summary";
 import { RoomLobby } from "./room-lobby";
@@ -61,6 +62,7 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
         header={<ProfileSummary />}
         footer={
           <>
+            <OnlinePlayers />
             {/* WS-08 WP-05: entry point to the Online Leaderboard, below the two room actions. */}
             <Link
               href={LEADERBOARD_PATH}

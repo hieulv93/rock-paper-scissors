@@ -1,7 +1,7 @@
 import "server-only";
 
 import type { Move } from "@/features/game/types/domain";
-import type { MatchFormat, RematchAction } from "./room-code";
+import { isPresenceKey, PRESENCE_MAX_PLAYERS, type MatchFormat, type RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import type { OnlineErrorCode } from "./errors";
 import { classifyRpcError, logRpcFailure } from "./rpc-error";
@@ -557,5 +557,53 @@ export async function getPublicLeaderboard(
         winRate,
       })),
     },
+  };
+}
+
+/** WS-09 player status, derived by the database from rooms, matches and rematch requests only. */
+export type OnlinePlayerStatus = "available" | "online" | "in_match";
+
+/** One connected player as returned by rps_get_online_players (server-only shape: the object name is only for signing). */
+type OnlinePlayerRecord = {
+  key: string;
+  displayName: string;
+  avatarObjectName: string | null;
+  status: OnlinePlayerStatus;
+};
+
+/** One connected player as returned to clients. `key` is the opaque presence key, not the RPS User ID. */
+export type OnlinePlayerView = Omit<OnlinePlayerRecord, "avatarObjectName"> & {
+  avatarUrl: string | null;
+  avatarUrlExpiresAt: string | null;
+};
+
+/** WS-09: at most 200 presence keys (UUIDs) per request, duplicates removed; null when the input is anything else. */
+export function parsePresenceKeys(raw: unknown): string[] | null {
+  if (!Array.isArray(raw) || raw.length > PRESENCE_MAX_PLAYERS || !raw.every(isPresenceKey)) return null;
+  return [...new Set(raw)];
+}
+
+/** WS-09: the caller's own presence key; the caller is derived from the session inside the database. */
+export function getMyPresenceKey(supabase: ServerSupabase) {
+  return callRpc<string>(supabase, "rps_get_my_presence_key");
+}
+
+/** WS-09: whitelisted public fields of the given players, with batch-signed avatars (a failed one becomes null). */
+export async function getOnlinePlayers(
+  supabase: ServerSupabase,
+  keys: string[],
+): Promise<OnlineResult<OnlinePlayerView[]>> {
+  const result = await callRpc<OnlinePlayerRecord[]>(supabase, "rps_get_online_players", { p_keys: keys });
+  if (!result.ok) return result;
+  const signed = await signAvatarUrls(
+    supabase,
+    result.data.map((player) => player.avatarObjectName),
+  );
+  return {
+    ok: true,
+    data: result.data.map(({ key, displayName, avatarObjectName, status }) => {
+      const avatar = avatarObjectName ? signed.get(avatarObjectName) : undefined;
+      return { key, displayName, status, avatarUrl: avatar?.url ?? null, avatarUrlExpiresAt: avatar?.expiresAt ?? null };
+    }),
   };
 }
