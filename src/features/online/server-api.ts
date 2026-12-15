@@ -252,7 +252,7 @@ export function leaveRoom(supabase: ServerSupabase, roomId: string) {
 /**
  * The caller's own profile as returned to clients (WS-07A.1, avatar fields from WS-07A.2 / PO decision D2). Contains no
  * RPS User ID (H1) and no Storage object path: `avatarUrl` is a signed URL valid until `avatarUrlExpiresAt` (15 minutes),
- * or null for the default avatar (the Display Name initial, D6). Fetch the profile again to get a fresh URL.
+ * or null for the default avatar (the RPS ARENA logo). Fetch the profile again to get a fresh URL.
  */
 export type ProfileView = {
   displayName: string;

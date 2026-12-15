@@ -194,7 +194,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(rows()[2]).toHaveClass("leaderboard__row--rank-3");
   });
 
-  it("shows the photo for a signed avatar and the D6 default (Display Name initial) otherwise", async () => {
+  it("shows the photo for a signed avatar and the RPS ARENA logo otherwise", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(rows()).toHaveLength(3));
 
@@ -203,7 +203,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(photo.querySelector("img")).toHaveAttribute("src", signed(1));
     const fallback = within(rows()[1]).getByTestId("profile-avatar");
     expect(fallback).toHaveAttribute("data-avatar", "default");
-    expect(fallback).toHaveTextContent("B");
+    expect(fallback.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
   });
 
   it("never renders internal identifiers, object names or signed URL tokens as text", async () => {

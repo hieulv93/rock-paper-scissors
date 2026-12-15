@@ -15,9 +15,9 @@ export default function OnlineLayout({ children }: LayoutProps<"/online">) {
     <div className="online-shell">
       <main className="online-page">
         <header>
-          {/* Official horizontal logo (Brand Standardization – Web); accessible name stays "RPS ARENA Online". */}
+          {/* Official horizontal logo (PNG Master v1), at most 18rem wide; accessible name stays "RPS ARENA Online". */}
           <h1 className="online-heading">
-            <Image {...brandAssets.horizontal} alt={BRAND_NAME} unoptimized loading="eager" className="online-heading__logo" />{" "}
+            <Image {...brandAssets.horizontal} alt={BRAND_NAME} sizes="18rem" loading="eager" className="online-heading__logo" />{" "}
             <span className="online-heading__label">Online</span>
           </h1>
         </header>

@@ -390,15 +390,3 @@ export function avatarRefreshDelay(
   if (Number.isNaN(expiresAt)) return 0;
   return Math.max(0, expiresAt - marginMs - now);
 }
-
-/** The default avatar (PO decision D6): the first user-perceived character of the Display Name, upper-cased. */
-export function displayNameInitial(displayName: string): string {
-  const trimmed = displayName.trim();
-  if (!trimmed) return "?";
-  const first =
-    typeof Intl !== "undefined" && "Segmenter" in Intl
-      ? new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(trimmed)[Symbol.iterator]().next().value
-          ?.segment
-      : Array.from(trimmed)[0];
-  return (first ?? "?").toLocaleUpperCase();
-}

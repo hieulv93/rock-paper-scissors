@@ -31,7 +31,7 @@ type Loaded = { key: string; data: LeaderboardView } | { key: string; error: str
  * - The caller's own statistics come from `currentPlayer`; their Display Name and avatar from the existing Profile
  *   (PO-WS08-12). No list row is marked as the caller's: the response has no identifier (PO-WS08-18).
  * - Signed avatar URLs (§11.4): a scheduled refresh about one minute before the earliest expiry starts a new cycle;
- *   an image that fails shows the D6 default at once and allows at most one image-error retry per entry until the next
+ *   an image that fails shows the default avatar at once and allows at most one image-error retry per entry until the next
  *   scheduled refresh (a new URL does not reset it); errors arriving together share one request. A failed navigation
  *   or scheduled refresh shows an error, never the previous ranking as current, and is not retried automatically.
  */
@@ -259,7 +259,6 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
                       <th scope="row" className="leaderboard__player">
                         <span className="leaderboard__player-inner">
                           <ProfileAvatar
-                            displayName={entry.displayName}
                             avatarUrl={usable ? entry.avatarUrl : null}
                             size="small"
                             onError={entry.avatarUrl ? () => onAvatarError(position, entry.avatarUrl!) : undefined}
@@ -401,7 +400,6 @@ function PersonalStats({
       <div className="leaderboard__me-identity">
         {profile && (
           <ProfileAvatar
-            displayName={profile.displayName}
             avatarUrl={profile.avatarUrl && !profileAvatarBroken ? profile.avatarUrl : null}
             size="small"
             onError={onProfileAvatarError}
