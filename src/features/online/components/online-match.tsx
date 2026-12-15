@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { ResultDirectionArrow } from "@/features/game/components/quick-play/result-direction-arrow";
 import type { Move } from "@/features/game/types/domain";
 import {
@@ -13,8 +12,11 @@ import {
   type ViewerOutcome,
 } from "../match-result";
 import type { MatchStateView } from "../server-api";
+import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom } from "./leave-room";
 import { matchErrorMessage } from "./messages";
+import { NoFooterPageStyle } from "./no-footer-page-style";
+import { OnlineErrorScreen } from "./online-error-screen";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
 
@@ -86,28 +88,6 @@ function RoundBadges({ rounds }: { rounds: RoundViewModel[] }) {
         </ol>
       </div>
     </div>
-  );
-}
-
-/**
- * Result screen only: no "Back to Computer Mode" footer, so REMATCH and BACK TO ONLINE LOBBY are its only actions. As for
- * the Leaderboard, Cache Components keeps this route in the DOM hidden by Activity after leaving, so the callback ref
- * disables the stylesheet while hidden; the Lobby keeps its footer.
- */
-function ResultPageStyle() {
-  return (
-    <style
-      data-testid="match-result-page-style"
-      ref={(style) => {
-        if (!style) return;
-        style.media = "";
-        return () => {
-          style.media = "not all";
-        };
-      }}
-    >
-      {".online-page > .online-footer { display: none; }"}
-    </style>
   );
 }
 
@@ -299,11 +279,7 @@ export function OnlineMatch({
   }
 
   if (lost) {
-    return (
-      <p role="alert" className="online-error" data-testid="match-unavailable">
-        {lost}
-      </p>
-    );
+    return <OnlineErrorScreen message={lost} testId="match-unavailable" />;
   }
 
   const view = toMatchViewModel(match, localMove);
@@ -326,16 +302,7 @@ export function OnlineMatch({
       ? `Tie-break · Round ${shownRound ? shownRound.typeRound : view.tiebreakRound}`
       : null;
 
-  const lobbyLink = (
-    <Link
-      href="/online"
-      prefetch={false}
-      className={completed ? "primary-button online-match__lobby" : "online-match__leave"}
-      data-testid="match-back-to-lobby"
-    >
-      Back to Online Lobby
-    </Link>
-  );
+  const lobbyLink = <BackToLobby testId="match-back-to-lobby" />;
 
   return (
     <section
@@ -347,7 +314,7 @@ export function OnlineMatch({
       data-stage={view.stage}
       data-state-version={match.stateVersion}
     >
-      {completed ? <ResultPageStyle /> : null}
+      <NoFooterPageStyle />
       <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
 
       {view.multiRound ? (
@@ -501,7 +468,7 @@ export function OnlineMatch({
           // WS-06: the room is closed; no rematch.
           lobbyLink
         ) : (
-          // WS-05: REMATCH and Back to Online Lobby (which leaves the room), for every format.
+          // WS-05: REMATCH and Back to Lobby (which leaves the room), for every format.
           <RematchPanel
             matchId={matchId}
             roomId={match.roomId}

@@ -6,7 +6,6 @@
   --online-navy: #0b1d49; /* main card */
   --online-gold: #ffc928; /* card border, section headings */
   --online-secondary: #17366b; /* secondary action, input field */
-  --online-utility: #263d68; /* utility action (Sign out) */
   --online-muted: #cbd5e1; /* supporting text on navy */
   /* Positioned and isolated so Computer Mode's background artwork (.landing-bg, z-index -1), rendered by the Lobby /
      Join and Private Room / match screens, sits behind the content. The Login screen has no artwork and keeps the
@@ -156,11 +155,11 @@
   box-shadow: 0 5px 0 rgb(7 29 80 / 0.5);
 }
 
-/* Utility action (Sign out): neutral navy, plain readable type, no game styling. */
+/* Utility action (Sign out, Cancel, Remove): the light secondary look of .online-action--secondary. */
 .online-button--utility {
-  border: 2px solid rgb(255 255 255 / 0.35);
-  background: var(--online-utility);
-  color: var(--landing-white);
+  border: 2px solid rgb(7 29 80 / 0.35);
+  background: var(--landing-white);
+  color: var(--landing-navy);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-weight: 700;
   letter-spacing: 0.06em;
@@ -319,25 +318,76 @@
   text-decoration: underline;
 }
 
-/* Back to Computer Mode: a compact gold button (RPS ARENA yellow → orange gradient, dark navy text) instead of white
-   text on the detailed background. Same place in the footer, close to the former link size. */
-.online-page .online-footer a {
+/* Small actions that mean the same thing look the same on every Online screen:
+     --nav        go back (Back to Lobby, Back to Computer Mode): navy
+     --danger     leave a room for good (Leave room and its confirmation): red
+     --secondary  decline or dismiss (Cancel, Decline, Stay): white, like EDIT PROFILE and SIGN OUT
+   Primary actions stay gold (.online-button, .online-match__rematch-btn). */
+.online-page .online-action {
   display: inline-flex;
+  flex: none;
   align-items: center;
+  align-self: center;
   justify-content: center;
-  padding: 0.25rem 0.875rem;
-  border: 2px solid var(--landing-ink-soft);
+  min-height: 44px;
+  padding: 0.375rem 1rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
   border-radius: 9999px;
-  line-height: 1.2;
-  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
-  color: var(--landing-navy);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-decoration: none;
   text-shadow: none;
-  box-shadow: 0 3px 0 rgb(7 29 80 / 0.5);
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.online-page .online-footer a:hover {
-  filter: brightness(1.08);
+.online-page .online-action--nav {
+  background: var(--online-secondary);
+  color: var(--landing-white);
+}
+
+.online-page .online-action--danger {
+  background: #b91c1c;
+  color: var(--landing-white);
+}
+
+.online-page .online-action--secondary {
+  border-color: rgb(7 29 80 / 0.35);
+  background: var(--landing-white);
+  color: var(--landing-navy);
+}
+
+.online-page .online-action:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.online-page .online-action--secondary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.online-page .online-action:active:not(:disabled) {
+  filter: brightness(0.9);
+}
+
+.online-page .online-action:focus-visible {
+  outline: 4px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 9px var(--landing-ink);
+}
+
+.online-page .online-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* Back to Computer Mode keeps its compact size in the footer. */
+.online-page .online-footer .online-action {
+  min-height: 0;
+  padding: 0.25rem 0.875rem;
+  line-height: 1.2;
 }
 
 /* Login card: clean, standard sign-in style. Modern sans-serif type (no Bangers or italic inside the card), a bold
@@ -417,22 +467,101 @@
 /* Online Lobby and Join Private Room — Light Comic / Ice Blue: a pale ice-blue card that keeps the shared gold border
    and white outer ring, dark navy text and labels, Bangers heading in navy with a gold drop shadow. CREATE PRIVATE
    ROOM and JOIN ROOM keep the gold primary action, JOIN PRIVATE ROOM the blue secondary action; SIGN OUT is a light
-   utility action with navy text. The code field is white with a blue outline and navy text. Lobby-only colour tokens
-   are defined here so the shared Online tokens (and the other Online screens) are unchanged. */
-.online-card.online-lobby {
+   utility action with navy text. The code field is white with a blue outline and navy text. The Private Room card
+   and the Online Players panel share these colours. The tokens are defined here so the shared Online
+   tokens (and the other Online screens) are unchanged. */
+.online-card.online-lobby,
+.online-card.online-players,
+.online-card.online-card--room {
   --lobby-ice: #eaf4ff; /* card background */
   --lobby-blue: #1e6bff; /* outlines (comic blue of the background artwork) */
   --lobby-ink: var(--landing-navy); /* main text and labels */
   --lobby-line: rgb(7 29 80 / 0.35); /* subtle navy component borders */
-  gap: 1.25rem;
   background: var(--lobby-ice);
   color: var(--lobby-ink);
 }
 
-.online-lobby__heading {
+.online-card.online-lobby {
+  gap: 1.25rem;
+}
+
+.online-lobby__heading,
+.online-card--room .online-subheading {
   color: var(--lobby-ink);
   text-shadow: 0 2px 0 var(--online-gold);
+}
+
+.online-lobby__heading {
   text-transform: uppercase;
+}
+
+/* Private Room on the light card: one upright typeface and two text levels (navy values, slate labels and hints); the
+   room code keeps its navy chip. Groups (facts, players, guidance, actions) are further apart than the lines in them. */
+.online-card.online-card--room {
+  gap: 1.25rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Label and first line of the value share a baseline; a longer value wraps inside its own column. */
+.online-card--room .online-facts {
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  row-gap: 0.5rem;
+}
+
+.online-card--room .online-facts dd {
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.online-card--room .online-facts code {
+  white-space: nowrap;
+}
+
+.online-card--room .online-facts dt,
+.online-card--room [data-testid="room-members"],
+.online-room__hint {
+  color: #475569;
+}
+
+.online-card--room [data-testid="room-members"],
+.online-room__guide {
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
+.online-room__guide {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.online-card--room .online-match__exits {
+  gap: 0.75rem;
+}
+
+/* The question is a block of its own under Back to Lobby, so the two ways out stay apart. */
+.online-card--room .online-leave {
+  flex-basis: 100%;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgb(7 29 80 / 0.15);
+}
+
+@media (max-width: 559.98px) {
+  .online-card.online-card--room {
+    padding: 1.25rem 1rem;
+  }
+
+  .online-card--room .online-facts {
+    column-gap: 0.75rem;
+  }
+}
+
+.online-card--room .online-leave__question {
+  color: var(--lobby-ink);
+  font-size: 0.9375rem;
 }
 
 .online-lobby .online-join {
@@ -459,9 +588,10 @@
   letter-spacing: 0.15em;
 }
 
+/* A thin, lighter blue ring; still 3:1 against the card, so keyboard focus stays easy to see. */
 .online-lobby .online-input:focus-visible {
   border-color: var(--lobby-blue);
-  outline: 3px solid var(--lobby-ink);
+  outline: 2px solid #4388ff;
   outline-offset: 2px;
   box-shadow: none;
 }
@@ -471,7 +601,7 @@
 }
 
 /* Lobby button labels (CREATE PRIVATE ROOM, JOIN PRIVATE ROOM, JOIN ROOM, Creating… / Joining…): bold, upright
-   sans-serif instead of the slanted Bangers display face; the ONLINE LOBBY heading keeps Bangers. */
+   sans-serif instead of the slanted Bangers display face; the LOBBY heading keeps Bangers. */
 .online-lobby .online-button {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 1.0625rem;
@@ -569,37 +699,30 @@
   font-size: 0.8125rem;
 }
 
-/* SIGN OUT in the Lobby: light background, navy text and a soft navy outline. The shared utility style elsewhere stays
-   navy. */
-.online-lobby .online-button.online-button--utility {
-  border-color: rgb(7 29 80 / 0.35);
-  background: var(--landing-white);
-  color: var(--lobby-ink);
+/* The Lobby card and the Online Players panel: one column on mobile and tablet, two from 1024px (end of this block; the
+   page width is LobbyWidePageStyle in online-players.tsx). */
+.online-lobby-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
 }
 
-/* WS-09 Online Players: a light panel like the RPS RANKING entry, one compact row per player; a long list scrolls inside
-   it. Status = coloured dot + readable label (navy text, so the colour is never the only signal). */
-.online-players {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+/* WS-09 Online Players: a card like the Lobby, one compact row per player in a white list that scrolls by itself, so the
+   page never grows with the number of players. Status = coloured dot + readable label (navy text, so the colour is never
+   the only signal). */
+.online-card.online-players {
+  gap: 0.75rem;
   min-width: 0;
-  padding: 0.75rem;
-  border: 1.5px solid var(--lobby-line);
-  border-radius: 1rem;
-  background: var(--landing-white);
+  padding: 1.25rem 1rem;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 .online-players__heading {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  margin: 0;
-  font-size: 0.875rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 1.5rem;
 }
 
 .online-players__count {
@@ -608,17 +731,24 @@
   border-radius: 9999px;
   background: var(--online-secondary);
   color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 0.75rem;
+  font-weight: 700;
   line-height: 1.5rem;
   letter-spacing: 0;
   text-align: center;
+  text-shadow: none;
 }
 
 .online-players__list {
-  max-height: 12.625rem; /* four and a half rows: the cut row shows that the list scrolls */
+  max-height: 12.75rem; /* four and a half rows: the cut row shows that the list scrolls */
+  min-height: 0;
   margin: 0;
-  padding: 0;
-  overflow-y: auto;
+  padding: 0 0.75rem;
+  overflow: hidden auto;
+  border: 1.5px solid var(--lobby-line);
+  border-radius: 1rem;
+  background: var(--landing-white);
   list-style: none;
 }
 
@@ -692,6 +822,22 @@
 
 .online-players__note:empty {
   display: none;
+}
+
+@media (min-width: 1024px) {
+  .online-lobby-layout {
+    grid-template-columns: minmax(0, 1fr) 19rem;
+  }
+
+  /* As tall as the Lobby card, whatever the number of players: the panel itself adds nothing to the row height. */
+  .online-card.online-players {
+    height: 0;
+    min-height: 100%;
+  }
+
+  .online-players__list {
+    max-height: none;
+  }
 }
 
 /* Online Lobby only (Profile Settings shares the card but keeps its own controls): thin borders and soft depth instead
@@ -915,8 +1061,7 @@
   opacity: 1;
 }
 
-.online-match__move:focus-visible,
-.online-match__leave:focus-visible {
+.online-match__move:focus-visible {
   outline: 4px solid var(--landing-white);
   outline-offset: 3px;
   box-shadow: 0 0 0 9px var(--landing-ink);
@@ -1114,9 +1259,7 @@
 }
 
 /* Result actions: Computer Mode's result action button shape (.primary-button .quick-play__action) in the RPS ARENA
-   gold: the yellow → orange gradient of the gold buttons with navy text. Back to Online Lobby is restyled as the
-   secondary action below. */
-.online-match .online-match__lobby,
+   gold: the yellow → orange gradient of the gold buttons with navy text. */
 .online-match .online-match__rematch-btn {
   display: inline-flex;
   align-items: center;
@@ -1131,13 +1274,12 @@
   text-decoration: none;
 }
 
-.online-match .online-match__lobby:hover,
 .online-match .online-match__rematch-btn:hover:not(:disabled) {
   filter: brightness(1.08);
 }
 
-/* WS-05 Rematch: one centred action row under the result (REMATCH / ACCEPT gold like Back to Online Lobby; CANCEL /
-   DECLINE the navy secondary style), with a short status line above it. */
+/* WS-05 Rematch: one centred action row under the result (REMATCH / ACCEPT gold, CANCEL / DECLINE .online-action--secondary,
+   BACK TO LOBBY .online-action--nav), with a short status line above it. */
 .online-match__actions {
   display: flex;
   flex-direction: column;
@@ -1153,21 +1295,16 @@
   gap: 0.625rem 0.75rem;
 }
 
-/* .primary-button shape (0.75rem radius, 0.75rem × 1.25rem padding, semibold). */
+/* The pill shape and upright type of the other gold buttons. */
 .online-match .online-match__rematch-btn {
-  padding: 0.75rem 1.25rem;
-  border-radius: 0.75rem;
-  font: inherit;
-  font-weight: 600;
+  padding: 0.625rem 1.25rem;
+  border-radius: 9999px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   cursor: pointer;
-}
-
-.online-match .online-match__rematch-btn--secondary {
-  border-color: var(--landing-white);
-  background: var(--online-secondary);
-  color: var(--landing-white);
 }
 
 .online-match .online-match__rematch-btn:disabled {
@@ -1181,18 +1318,7 @@
   box-shadow: 0 0 0 9px var(--landing-ink);
 }
 
-/* Back to Online Lobby is the secondary action: navy and more compact than REMATCH, same on PC and phones. */
-.online-match .online-match__lobby {
-  min-width: 0;
-  padding: 0.5rem 1rem;
-  border-color: rgb(255 255 255 / 0.6);
-  background: var(--online-secondary);
-  color: var(--landing-white);
-  font-size: 0.875rem;
-  box-shadow: none;
-}
-
-/* PC: the actions stay on one line (ACCEPT · DECLINE · BACK TO ONLINE LOBBY), so the result screen keeps its height. */
+/* PC: the actions stay on one line (ACCEPT · DECLINE · BACK TO LOBBY), so the result screen keeps its height. */
 @media (min-width: 768px) {
   .online-match__action-row {
     flex-wrap: nowrap;
@@ -1205,6 +1331,16 @@
   }
 }
 
+/* CLOSE ROOM & BACK TO LOBBY: fits beside ACCEPT and DECLINE on PC; takes two balanced lines on a narrow phone. */
+.online-page .online-match__close-room {
+  flex: 0 1 auto;
+  padding-inline: 0.8125rem;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+}
+
 .online-match__rematch-message {
   color: var(--online-gold);
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -1213,13 +1349,50 @@
   text-align: center;
 }
 
-.online-match__leave {
-  align-self: center;
-  font-size: 0.875rem;
-  opacity: 0.85;
+/* Phones, result screen only: less empty space around and between the blocks, so the two actions are on the first screen
+   where the phone is tall enough. Type, hands, player cards and buttons keep their size; shorter phones simply scroll. */
+@media (max-width: 559.98px) {
+  .online-match[data-phase="completed"] {
+    gap: 0.625rem;
+    margin-top: -0.375rem; /* closer to the ONLINE label */
+    padding: 0.875rem 1rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__progress {
+    margin-block: -0.25rem;
+  }
+
+  /* A lower result plate; the height it gives up (0.5rem) becomes space above the W / D / L arrow. */
+  .online-match[data-phase="completed"] .online-match__result {
+    padding-block: 0.375rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__badges {
+    margin-block: 0.25rem -0.25rem;
+  }
+
+  /* Room for the winner outline and its 1.03 scale. */
+  .online-match[data-phase="completed"] .online-match__arena {
+    margin-block: 0.25rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__player {
+    padding-block: 0.5rem;
+  }
+
+  .online-match[data-phase="completed"] .online-match__history li {
+    padding-block: 0.125rem;
+  }
 }
 
-/* WS-06 Room lifecycle: the active match keeps "Back to Online Lobby" (resumable) beside an explicit "Leave room"
+/* PC result screen: the lower result plate of the phones; its larger type is unchanged. */
+@media (min-width: 1024px) {
+  .online-match[data-phase="completed"] .online-match__result {
+    padding-block: 0.375rem;
+  }
+}
+
+/* WS-06 Room lifecycle: the active match keeps "Back to Lobby" (resumable) beside an explicit "Leave room"
    (with a confirmation), and a forfeit result names the player who left. */
 .online-match__exits {
   display: flex;
@@ -1227,20 +1400,6 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem 1.25rem;
-}
-
-.online-leave__button {
-  min-height: 44px;
-  padding: 0.25rem 0.75rem;
-  border: 0;
-  background: none;
-  color: #fca5a5;
-  font: inherit;
-  font-size: 0.875rem;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 .online-leave {
@@ -1261,42 +1420,6 @@
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-}
-
-.online-leave__confirm,
-.online-leave__cancel {
-  min-width: 7rem;
-  min-height: 44px;
-  padding: 0.5rem 1rem;
-  border: 2px solid var(--landing-white);
-  border-radius: 0.75rem;
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.online-leave__confirm {
-  background: #b91c1c;
-  color: var(--landing-white);
-}
-
-.online-leave__cancel {
-  background: var(--online-secondary);
-  color: var(--landing-white);
-}
-
-.online-leave__button:focus-visible,
-.online-leave__confirm:focus-visible,
-.online-leave__cancel:focus-visible {
-  outline: 4px solid var(--landing-white);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 9px var(--landing-ink);
-}
-
-.online-leave__confirm:disabled,
-.online-leave__cancel:disabled {
-  cursor: not-allowed;
-  opacity: 0.7;
 }
 
 .online-match__forfeit {
@@ -1391,8 +1514,7 @@
   line-height: 1.25;
 }
 
-.online-page .profile-summary__edit,
-.online-page .profile-settings__back {
+.online-page .profile-summary__edit {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1421,13 +1543,11 @@
   font-size: 0.8125rem;
 }
 
-.online-page .profile-summary__edit:hover,
-.online-page .profile-settings__back:hover {
+.online-page .profile-summary__edit:hover {
   filter: brightness(1.15);
 }
 
-.online-page .profile-summary__edit:focus-visible,
-.online-page .profile-settings__back:focus-visible {
+.online-page .profile-summary__edit:focus-visible {
   outline: 3px solid var(--landing-navy);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--landing-white);
@@ -2425,15 +2545,15 @@
     padding-top: 0.5rem;
   }
 
-  /* Compact BACK TO ONLINE LOBBY: 36px high, with an invisible margin that keeps a 44px touch target. */
-  .leaderboard .profile-settings__back {
+  /* Compact BACK TO LOBBY: 36px high, with an invisible margin that keeps a 44px touch target. */
+  .online-page .leaderboard .online-action--nav {
     position: relative;
     min-height: 2.25rem;
     padding: 0.25rem 0.875rem;
     font-size: 0.75rem;
   }
 
-  .leaderboard .profile-settings__back::after {
+  .leaderboard .online-action--nav::after {
     content: "";
     position: absolute;
     inset: -6px; /* 4px outside the 2px border */

@@ -15,6 +15,7 @@ import {
   type LeaderboardPage,
 } from "../leaderboard-client";
 import type { LeaderboardPlayerRecord, ProfileView } from "../server-api";
+import { BackToLobby } from "./back-to-lobby";
 import { leaderboardErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
 import { RankBadge } from "./rank-badge";
@@ -323,14 +324,7 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
       )}
 
       <div className="online-lobby__account">
-        <Link
-          href="/online"
-          prefetch={false}
-          className="profile-settings__back"
-          data-testid="leaderboard-back-to-lobby"
-        >
-          Back to Online Lobby
-        </Link>
+        <BackToLobby testId="leaderboard-back-to-lobby" />
       </div>
     </section>
   );
@@ -511,7 +505,7 @@ function ResultBadge({ outcome, className }: { outcome: Outcome; className: stri
 /**
  * Page width for the standings table (34rem → 52rem from 768px → 75% of the window from 1024px, at least 58rem so
  * the player summary keeps its single row, at most 1350px), and no "Back to Computer Mode" footer: the card
- * has its own BACK TO ONLINE LOBBY. See LeaderboardWidePageStyle.
+ * has its own BACK TO LOBBY. See LeaderboardWidePageStyle.
  */
 export const LEADERBOARD_WIDE_PAGE_CSS =
   "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } } " +

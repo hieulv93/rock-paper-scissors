@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import {
   useCallback,
   useEffect,
@@ -34,6 +33,7 @@ import {
   validateDisplayName,
 } from "../display-name";
 import type { ProfileView } from "../server-api";
+import { BackToLobby } from "./back-to-lobby";
 import { profileErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
 
@@ -317,7 +317,7 @@ export function ProfileSettings({
             Loading your profile…
           </p>
         )}
-        <BackToLobby />
+        <AccountRow />
       </section>
     );
   }
@@ -512,7 +512,7 @@ export function ProfileSettings({
         <NoticeLine notice={shownNameNotice} testId="name-notice" hideErrorWhen={nameInvalid} />
       </form>
 
-      <BackToLobby />
+      <AccountRow />
     </section>
   );
 }
@@ -541,7 +541,7 @@ function NoticeLine({ notice, testId, hideErrorWhen = false }: { notice: Notice;
 
 /**
  * Desktop Profile Settings page width (34rem → 56rem), and no "Back to Computer Mode" footer: the card has its own BACK
- * TO ONLINE LOBBY. See ProfileWidePageStyle.
+ * TO LOBBY. See ProfileWidePageStyle.
  */
 export const PROFILE_WIDE_PAGE_CSS =
   "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } } " +
@@ -570,12 +570,10 @@ function ProfileWidePageStyle() {
   );
 }
 
-function BackToLobby() {
+function AccountRow() {
   return (
     <div className="online-lobby__account">
-      <Link href="/online" prefetch={false} className="profile-settings__back" data-testid="profile-back-to-lobby">
-        Back to Online Lobby
-      </Link>
+      <BackToLobby testId="profile-back-to-lobby" />
     </div>
   );
 }

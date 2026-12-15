@@ -2,6 +2,7 @@ import { LandingBackground } from "@/features/game/components/landing/landing-ba
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { authErrorMessages, identityUnavailableMessage } from "./messages";
+import { OnlineErrorScreen } from "./online-error-screen";
 import { Leaderboard } from "./leaderboard";
 
 /**
@@ -30,11 +31,7 @@ export async function LeaderboardScreen() {
 
   const rpsUser = await getCurrentRpsUserId(supabase);
   if (!rpsUser.ok || !rpsUser.data) {
-    return (
-      <p role="alert" className="online-error" data-testid="online-identity-problem">
-        {identityUnavailableMessage}
-      </p>
-    );
+    return <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />;
   }
 
   return (

@@ -55,14 +55,13 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
   }
 
   return (
-    <div data-testid="online-signed-in">
+    <div className="online-lobby-layout" data-testid="online-signed-in">
       {/* Computer Mode's background artwork for the Lobby / Join screens only; the Login screen keeps its gradient. */}
       <LandingBackground />
       <RoomLobby
         header={<ProfileSummary />}
         footer={
           <>
-            <OnlinePlayers />
             {/* WS-08 WP-05: entry point to the Online Leaderboard, below the two room actions. */}
             <Link
               href={LEADERBOARD_PATH}
@@ -87,6 +86,8 @@ export async function OnlineHome({ searchParams }: { searchParams: Promise<Recor
           </>
         }
       />
+      {/* Beside the Lobby on desktop, below it on tablet and mobile (online.css). */}
+      <OnlinePlayers />
     </div>
   );
 }
