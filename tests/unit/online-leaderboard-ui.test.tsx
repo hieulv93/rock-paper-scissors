@@ -167,7 +167,16 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
 
     // Standings columns: Rank | Player | W | D | L | Played | Win Rate, with full names for screen readers.
     const headers = screen.getAllByRole("columnheader");
-    expect(headers.map((h) => h.textContent)).toEqual(["Rank", "Player", "WWins", "DDraws", "LLosses", "PlayedMatches played", "Win %Win rate"]);
+    // W / D / L carry the letter and Computer Mode's result badge (CSS shows the badge on phones); both are decorative.
+    expect(headers.map((h) => h.textContent)).toEqual(["Rank", "Player", "WWWins", "DDDraws", "LLLosses", "PlayedMatches played", "Win %Win rate"]);
+    const badges = headers.slice(2, 5).map((h) => h.querySelector(".leaderboard__col-icon"));
+    expect(badges.map((b) => b?.getAttribute("data-outcome"))).toEqual(["win", "draw", "lose"]);
+    badges.forEach((b, i) => {
+      expect(b).toHaveAttribute("aria-hidden", "true");
+      expect(b).toHaveClass("quick-play-session__badge", `quick-play-session__badge--${["win", "draw", "lose"][i]}`);
+    });
+    expect(headers.slice(2, 5).map((h) => h.getAttribute("title"))).toEqual(["Wins", "Draws", "Losses"]);
+    expect(headers[5].querySelector(".leaderboard__col-icon")).toBeNull();
     const cells = (row: HTMLElement) => [...row.querySelectorAll("td.leaderboard__num")].map((c) => c.textContent);
     expect(cells(rows()[0])).toEqual(["20", "5", "3", "28", "87.0%"]);
     expect(within(rows()[0]).getByRole("rowheader")).toHaveTextContent("Ann");
@@ -325,6 +334,27 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
     expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("9");
     expect(within(me).getByText("75.0%")).toBeInTheDocument();
     await waitFor(() => expect(within(me).getByText("Me Myself")).toBeInTheDocument());
+  });
+
+  it("labels Wins / Draws / Losses with Computer Mode's result badges, announced once by their full names", async () => {
+    render(<Leaderboard fetchImpl={fetchImpl} />);
+    const me = await screen.findByTestId("leaderboard-me");
+    await waitFor(() => expect(within(me).getByText("Matches played")).toBeInTheDocument());
+
+    const terms = [...me.querySelectorAll("dt")];
+    const badges = terms.slice(0, 3).map((dt) => dt.querySelector(".leaderboard__stat-badge"));
+    expect(badges.map((b) => b?.getAttribute("data-outcome"))).toEqual(["win", "draw", "lose"]);
+    badges.forEach((b, i) => {
+      // Decorative: the term's accessible text is the full name only, so nothing is announced twice.
+      expect(b).toHaveAttribute("aria-hidden", "true");
+      expect(b).toHaveClass("quick-play-session__badge", `quick-play-session__badge--${["win", "draw", "lose"][i]}`);
+      expect(b?.textContent).toBe(["W", "D", "L"][i]);
+      expect(terms[i].querySelectorAll(':scope > :not([aria-hidden="true"])')).toHaveLength(1);
+    });
+    expect(terms.slice(0, 3).map((dt) => dt.querySelector(".leaderboard__sr-only")?.textContent)).toEqual(["Wins", "Draws", "Losses"]);
+    // Played and Win rate keep their text labels.
+    expect(terms.slice(3).map((dt) => dt.querySelector(".leaderboard__stat-badge"))).toEqual([null, null]);
+    expect(within(me).getByText("Wins").closest("div")).toHaveTextContent("6");
   });
 
   it("shows the personal rank when it is outside the current page", async () => {

@@ -239,9 +239,9 @@ export function Leaderboard({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
                   <th scope="col" className="leaderboard__col-player">
                     Player
                   </th>
-                  <NumberHeader short="W" label="Wins" />
-                  <NumberHeader short="D" label="Draws" />
-                  <NumberHeader short="L" label="Losses" />
+                  <NumberHeader short="W" label="Wins" outcome="win" />
+                  <NumberHeader short="D" label="Draws" outcome="draw" />
+                  <NumberHeader short="L" label="Losses" outcome="lose" />
                   <NumberHeader short="Played" label="Matches played" />
                   <NumberHeader short="Win %" label="Win rate" secondary />
                 </tr>
@@ -348,9 +348,9 @@ function Stats({
 }) {
   return (
     <dl className="leaderboard__stats">
-      <Stat short="W" label="Wins" value={String(player.wins)} />
-      <Stat short="D" label="Draws" value={String(player.draws)} />
-      <Stat short="L" label="Losses" value={String(player.losses)} />
+      <Stat short="W" label="Wins" value={String(player.wins)} outcome="win" />
+      <Stat short="D" label="Draws" value={String(player.draws)} outcome="draw" />
+      <Stat short="L" label="Losses" value={String(player.losses)} outcome="lose" />
       <Stat short="Played" label="Matches played" value={String(player.eligibleMatches)} />
       <Stat short="Win rate" label="Win rate" value={formatWinRate(player.winRate)} secondary />
     </dl>
@@ -362,16 +362,19 @@ function Stat({
   label,
   value,
   secondary,
+  outcome,
 }: {
   short: string;
   label: string;
   value: string;
   secondary?: boolean;
+  /** Wins / Draws / Losses: shown as the result badge (all screen sizes) instead of the short label. */
+  outcome?: Outcome;
 }) {
   return (
     <div className={`leaderboard__stat${secondary ? " leaderboard__stat--secondary" : ""}`}>
       <dt>
-        <span aria-hidden="true">{short}</span>
+        {outcome ? <ResultBadge outcome={outcome} className="leaderboard__stat-badge" /> : <span aria-hidden="true">{short}</span>}
         <span className="leaderboard__sr-only">{label}</span>
       </dt>
       <dd>{value}</dd>
@@ -439,17 +442,54 @@ function PersonalStats({
   );
 }
 
-/** A numeric column header: a short visible label (W, D, L…) and the full name for screen readers. */
-function NumberHeader({ short, label, secondary }: { short: string; label: string; secondary?: boolean }) {
+/**
+ * A numeric column header: a short visible label (W, D, L…), the full name for screen readers and as a tooltip.
+ * W / D / L also carry Computer Mode's Win / Draw / Lose result badge (the Quick Play recent-results circles, reused by
+ * their global classes), shown instead of the letter on phones; CSS picks one of the two. Both are decorative: the
+ * column's accessible name stays the full name ("Wins", "Draws", "Losses").
+ */
+function NumberHeader({
+  short,
+  label,
+  secondary,
+  outcome,
+}: {
+  short: string;
+  label: string;
+  secondary?: boolean;
+  outcome?: Outcome;
+}) {
   return (
     <th
       scope="col"
       className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}`}
       title={label}
     >
-      <span aria-hidden="true">{short}</span>
+      <span aria-hidden="true" className={outcome ? "leaderboard__col-short" : undefined}>
+        {short}
+      </span>
+      {outcome && <ResultBadge outcome={outcome} className="leaderboard__col-icon" />}
       <span className="leaderboard__sr-only">{label}</span>
     </th>
+  );
+}
+
+type Outcome = "win" | "draw" | "lose";
+const OUTCOME_LETTER: Record<Outcome, string> = { win: "W", draw: "D", lose: "L" };
+
+/**
+ * Computer Mode's Win / Draw / Lose result badge (the Quick Play recent-results circle: green W, orange D, red L),
+ * reused by its global classes. Decorative: whoever places it supplies the accessible name (Wins / Draws / Losses).
+ */
+function ResultBadge({ outcome, className }: { outcome: Outcome; className: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`${className} quick-play-session__badge quick-play-session__badge--${outcome}`}
+      data-outcome={outcome}
+    >
+      {OUTCOME_LETTER[outcome]}
+    </span>
   );
 }
 

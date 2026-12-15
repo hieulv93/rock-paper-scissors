@@ -1402,9 +1402,11 @@
   }
 }
 
-/* WS-08 WP-05 Online Leaderboard: a compact standings table in the RPS ARENA style (navy panels, gold borders and
-   headings, Bangers ranks). The table scrolls horizontally inside its own frame when the screen is too narrow, with the
-   Rank and Player columns kept in view; the page itself never overflows. */
+/* WS-08 WP-05 Online Leaderboard: a compact standings table in the RPS ARENA style. White panel like the Computer Mode
+   gameplay frame and the Login card, with the gold border, navy text, a navy Bangers heading with a gold shadow (as in
+   the Lobby), an ice-blue table header with navy labels over a gold rule, and Bangers ranks. The table scrolls
+   horizontally inside its own frame when the screen is too narrow, with the Rank and Player columns kept in view; the
+   page itself never overflows. */
 .leaderboard-entry,
 .leaderboard__retry,
 .leaderboard__page-button {
@@ -1439,12 +1441,17 @@
   filter: brightness(1.15);
 }
 
-.online-page .leaderboard-entry:focus-visible,
+.online-page .leaderboard-entry:focus-visible {
+  outline: 3px solid var(--online-gold);
+  outline-offset: 2px;
+}
+
+/* On the white Leaderboard panel the focus ring is navy (gold would be too faint on white). */
 .leaderboard__retry:focus-visible,
 .leaderboard__page-button:focus-visible,
 .leaderboard__page-size select:focus-visible,
 .leaderboard__table-wrap:focus-visible {
-  outline: 3px solid var(--online-gold);
+  outline: 3px solid var(--landing-navy);
   outline-offset: 2px;
 }
 
@@ -1464,13 +1471,39 @@
   white-space: nowrap;
 }
 
+/* Signed-out RPS RANKING prompt: the Login card's white panel (.online-card--light), fully opaque, with the sentence
+   and its "sign in" link kept on one flowing line (a block, not the card's flex column). */
+.online-card.leaderboard-sign-in {
+  display: block;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.online-page .leaderboard-sign-in a {
+  color: var(--landing-navy);
+  font-weight: 700;
+}
+
 .online-card.leaderboard {
+  /* White-panel colours, local to the Leaderboard (the shared Online tokens are unchanged). */
+  --lb-ink: var(--landing-navy); /* main text */
+  --lb-muted: #475569; /* supporting text on white */
+  --lb-line: rgb(7 29 80 / 0.12); /* row dividers */
+  --lb-row-alt: #eaf4ff; /* alternate rows (the Lobby's ice blue) */
+  --lb-gold-text: #8a5a00; /* gold-family text readable on white */
   gap: 0.75rem;
+  background: var(--landing-white);
+  color: var(--lb-ink);
+}
+
+.online-card.leaderboard > .online-subheading {
+  color: var(--lb-ink);
+  text-shadow: 0 2px 0 var(--online-gold);
 }
 
 .leaderboard__status {
   margin: 0;
-  color: var(--online-muted);
+  color: var(--lb-muted);
   font-size: 0.875rem;
   text-align: center;
 }
@@ -1498,9 +1531,9 @@
   gap: 0.75rem;
   margin: 0;
   padding: 1rem;
-  border: 2px solid rgb(255 255 255 / 0.2);
+  border: 2px solid #cbd5e1;
   border-radius: 0.875rem;
-  color: var(--landing-white);
+  color: var(--lb-ink);
 }
 
 .leaderboard__empty p {
@@ -1516,8 +1549,8 @@
   padding: 0.625rem 0.875rem;
   border: 3px solid var(--online-gold);
   border-radius: 0.875rem;
-  background: var(--online-secondary);
-  color: var(--landing-white);
+  background: #fff8e1; /* pale gold: sets Your statistics apart from the white panel */
+  color: var(--lb-ink);
 }
 
 .leaderboard__me-identity {
@@ -1542,7 +1575,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--online-gold);
+  color: var(--lb-gold-text);
 }
 
 .leaderboard__me-name {
@@ -1570,7 +1603,7 @@
   margin: 0;
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--online-muted);
+  color: var(--lb-muted);
 }
 
 .leaderboard__stats {
@@ -1589,7 +1622,7 @@
 .leaderboard__stat dt {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--online-muted);
+  color: var(--lb-muted);
 }
 
 .leaderboard__stat dd {
@@ -1603,7 +1636,7 @@
 .leaderboard__stat--secondary dd {
   font-size: 0.875rem;
   font-weight: 600;
-  color: var(--online-muted);
+  color: var(--lb-muted);
 }
 
 /* Scroll hint (narrow screens): a short "Swipe to view more" line and a soft fade on the right edge, shown only while
@@ -1620,7 +1653,7 @@
   grid-column: 1;
   justify-self: end;
   margin: 0 0 0.375rem;
-  color: var(--online-gold);
+  color: var(--lb-gold-text);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1655,7 +1688,7 @@
   width: 1.5rem;
   margin: 3px 3px 3px 0;
   border-radius: 0 0.625rem 0.625rem 0;
-  background: linear-gradient(90deg, rgb(8 22 56 / 0), rgb(8 22 56 / 0.85));
+  background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.92));
   opacity: 0;
   pointer-events: none;
   transition: opacity 150ms ease;
@@ -1693,16 +1726,16 @@
   overscroll-behavior-x: contain;
   border: 3px solid var(--online-gold);
   border-radius: 0.875rem;
-  background: #081638;
+  background: var(--landing-white);
 }
 
 .leaderboard__table {
-  --row-bg: #081638;
+  --row-bg: var(--landing-white);
   width: 100%;
   min-width: 30rem;
   border-collapse: separate;
   border-spacing: 0;
-  color: var(--landing-white);
+  color: var(--lb-ink);
   font-variant-numeric: tabular-nums;
 }
 
@@ -1713,17 +1746,18 @@
 .leaderboard__table th,
 .leaderboard__table td {
   padding: 0.5rem 0.625rem;
-  border-bottom: 1px solid rgb(255 255 255 / 0.1);
+  border-bottom: 1px solid var(--lb-line);
   background: var(--row-bg);
   text-align: left;
   vertical-align: middle;
 }
 
+/* Header band: a deeper shade of the rows' ice blue with navy labels, set off from the rows by the gold rule below. */
 .leaderboard__table thead th {
   padding-block: 0.5rem;
-  border-bottom: 2px solid var(--online-gold);
-  background: var(--online-navy);
-  color: var(--online-gold);
+  border-bottom: 3px solid var(--online-gold);
+  background: #d6e8ff;
+  color: var(--lb-ink);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.06em;
@@ -1731,8 +1765,13 @@
   white-space: nowrap;
 }
 
+/* W / D / L headers: the letter on wider screens; Computer Mode's Win / Draw / Lose result badge on phones (below). */
+.leaderboard__table .leaderboard__col-icon {
+  display: none;
+}
+
 .leaderboard__table tbody tr:nth-child(even) {
-  --row-bg: #0d1f4a;
+  --row-bg: var(--lb-row-alt);
 }
 
 .leaderboard__table tbody tr:last-child > * {
@@ -1754,11 +1793,11 @@
   left: 3.5rem;
   z-index: 1;
   min-width: 10rem;
-  box-shadow: 6px 0 6px -6px rgb(0 0 0 / 0.6);
+  box-shadow: 6px 0 6px -6px rgb(7 29 80 / 0.35);
 }
 
 .leaderboard__rank {
-  color: var(--landing-white);
+  color: var(--lb-ink);
   font-family: var(--font-display), sans-serif;
   font-size: 1.375rem;
   line-height: 1;
@@ -1813,15 +1852,16 @@
 .leaderboard__col-num--secondary,
 .leaderboard__table td.leaderboard__num--secondary {
   width: 4.5rem;
-  color: var(--online-muted);
+  color: var(--lb-muted);
   font-size: 0.875rem;
   font-weight: 600;
 }
 
-/* Top three: a gold, silver or bronze rank number and edge; the rest of the row is unchanged. */
-.leaderboard__row--rank-1 .leaderboard__rank { color: var(--landing-gold); box-shadow: inset 4px 0 0 var(--landing-gold); }
-.leaderboard__row--rank-2 .leaderboard__rank { color: #d6dde8; box-shadow: inset 4px 0 0 #d6dde8; }
-.leaderboard__row--rank-3 .leaderboard__rank { color: #f0a868; box-shadow: inset 4px 0 0 #f0a868; }
+/* Top three: a gold, silver or bronze rank number and edge; the rest of the row is unchanged. The numbers use darker
+   shades of each metal so they stay readable on white; the edges keep the brighter metal colours. */
+.leaderboard__row--rank-1 .leaderboard__rank { color: var(--lb-gold-text); box-shadow: inset 4px 0 0 var(--landing-gold); }
+.leaderboard__row--rank-2 .leaderboard__rank { color: #475569; box-shadow: inset 4px 0 0 #94a3b8; }
+.leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; box-shadow: inset 4px 0 0 #e08a4a; }
 
 .leaderboard__pagination {
   display: flex;
@@ -1872,6 +1912,12 @@
     font-size: 1.375rem;
   }
 
+  /* Tighter gaps between the statistics (the coloured W / D / L badges already separate them), so the row with its
+     badges still fits one line on common phones (390px). */
+  .leaderboard__stats {
+    column-gap: 0.5rem;
+  }
+
   .leaderboard__table {
     min-width: 0;
   }
@@ -1885,6 +1931,24 @@
     padding-block: 0.375rem;
     font-size: 0.625rem;
     letter-spacing: 0.02em;
+  }
+
+  /* Result badges in place of W / D / L: Computer Mode's circles, a little smaller to fit the narrow columns. The same
+     size applies to the badges in Your statistics, so both match and that row keeps its phone layout. */
+  .leaderboard__table .leaderboard__col-short {
+    display: none;
+  }
+
+  .leaderboard__table .leaderboard__col-icon {
+    display: inline-flex;
+    vertical-align: middle;
+  }
+
+  .leaderboard__table .leaderboard__col-icon,
+  .leaderboard__stats .leaderboard__stat-badge {
+    width: 1.25rem;
+    font-size: 0.6875rem;
+    letter-spacing: 0;
   }
 
   .leaderboard__col-rank,

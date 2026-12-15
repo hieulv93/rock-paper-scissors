@@ -22,7 +22,7 @@ export async function LeaderboardScreen() {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <p className="online-card online-note" data-testid="leaderboard-sign-in-required">
+      <p className="online-card online-card--light leaderboard-sign-in" data-testid="leaderboard-sign-in-required">
         Please{" "}
         <Link href={`/online?next=${encodeURIComponent(LEADERBOARD_PATH)}`} prefetch={false}>
           sign in
