@@ -327,7 +327,7 @@ describe("Move Timeout", () => {
     const world = server(timed(-9000));
     render(<OnlineMatch initialMatch={world.match} />);
     await tick(0);
-    expect(screen.getByTestId("match-clock")).toHaveClass("is-urgent");
+    expect(screen.getByTestId("match-clock")).toHaveAttribute("class", "online-match__clock"); // no warning style
     await tick(800);
     expect(phase()).toBe("checking");
     expect(moves()).toBeNull();

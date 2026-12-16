@@ -100,10 +100,19 @@ function newest(current: MatchStateView, next: MatchStateView) {
   return next.stateVersion >= current.stateVersion ? next : current;
 }
 
-/** The countdown and its label. Screen readers get the label once, not every second. */
-function Countdown({ label, seconds, urgent = false }: { label: string; seconds: number; urgent?: boolean }) {
+/** The pause before a round: one small line, so it is not mistaken for the move time ("Time left") it follows. */
+function PauseCountdown({ label, seconds }: { label: string; seconds: number }) {
   return (
-    <p className={`online-match__clock${urgent ? " is-urgent" : ""}`} role="timer" aria-live="off" data-testid="match-clock">
+    <p className="online-match__pause" role="timer" aria-live="off" data-testid="match-clock">
+      {label} <span data-testid="match-clock-seconds">{seconds}</span>s
+    </p>
+  );
+}
+
+/** The countdown and its label. Screen readers get the label once, not every second. */
+function Countdown({ label, seconds }: { label: string; seconds: number }) {
+  return (
+    <p className="online-match__clock" role="timer" aria-live="off" data-testid="match-clock">
       <span className="online-match__clock-label">{label}</span>{" "}
       <span className="online-match__clock-seconds" data-testid="match-clock-seconds">
         {seconds}
@@ -461,7 +470,7 @@ export function OnlineMatch({
           {clock.replay ? "Replay round" : "Next round"}
         </button>
       )}
-      <Countdown
+      <PauseCountdown
         label={clock.bothReady ? `${upcoming} starts in` : clock.replay ? "Replay in" : "Next round in"}
         seconds={clock.secondsLeft}
       />
@@ -578,7 +587,7 @@ export function OnlineMatch({
       ) : null}
 
       {clock?.phase === "open" ? (
-        <Countdown label="Time left" seconds={clock.secondsLeft} urgent={clock.secondsLeft <= 3} />
+        <Countdown label="Time left" seconds={clock.secondsLeft} />
       ) : null}
 
       {phase === "checking" ? (

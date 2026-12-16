@@ -1463,8 +1463,8 @@
   }
 }
 
-/* Online MVP Phase 1: the match clock. One countdown line for Get Ready, the pause before a round and the move time, in
-   the colours of the score pill; the last seconds of a move turn red. */
+/* Online MVP Phase 1: the match clock. One countdown line for Get Ready and the move time, in the colours of the score
+   pill, the same until the end. The pause before a round is a small text line instead. */
 .online-match__clock {
   display: flex;
   align-items: center;
@@ -1490,9 +1490,12 @@
   text-align: center;
 }
 
-.online-match__clock.is-urgent .online-match__clock-seconds {
-  border-color: var(--landing-white);
-  background: #dc2626;
+.online-match__pause {
+  color: rgb(255 255 255 / 0.85);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .online-match__get-ready {
