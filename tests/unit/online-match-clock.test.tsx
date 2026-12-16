@@ -494,7 +494,7 @@ describe("Reconnect and old screens", () => {
     world.on["/leave"] = () => json({ accepted: false, room: { roomId: ROOM_ID, status: "full" }, match: running });
     const onOpenMatch = vi.fn();
     render(<OnlineMatch initialMatch={world.match} onOpenMatch={onOpenMatch} />);
-    fireEvent.click(screen.getByTestId("leave-room"));
+    fireEvent.click(screen.getByTestId("match-back-to-lobby"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
     expect(world.last("/leave")?.body).toEqual({ expectedMatchId: MATCH_ID });

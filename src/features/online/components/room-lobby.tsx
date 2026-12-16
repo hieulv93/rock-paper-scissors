@@ -16,15 +16,19 @@ const ACTIVITY_POLL_MS = 5000;
 
 /**
  * Online MVP Phase 2: the room or match this player is already in (one activity at a time). Read when the Lobby opens,
- * is shown again, or the server refused a second activity; always null while the room lifecycle is off.
+ * is shown again, or the server refused a second activity; always null while the room lifecycle is off. "Back to Lobby"
+ * leaves the room or match, so this finds one only after another way out (browser back, closed tab, lost connection).
  */
 function useOnlineActivity() {
   const [activity, setActivity] = useState<OnlineActivityView | null>(null);
+  const latest = useRef(0);
   const refresh = useCallback(async () => {
+    const id = ++latest.current;
     try {
       const response = await fetch("/api/online/activity", { cache: "no-store" });
       const payload = (await response.json().catch(() => ({}))) as { activity?: OnlineActivityView | null };
-      if (response.ok) setActivity(payload.activity ?? null);
+      // Only the newest read counts: an older answer may be from before the player left.
+      if (response.ok && id === latest.current) setActivity(payload.activity ?? null);
     } catch {
       // The server still refuses a second activity; nothing else depends on this read.
     }
@@ -36,7 +40,12 @@ function useOnlineActivity() {
     };
     load();
     document.addEventListener("visibilitychange", load);
-    return () => document.removeEventListener("visibilitychange", load);
+    return () => {
+      document.removeEventListener("visibilitychange", load);
+      // Next.js keeps the Lobby mounted while it is hidden: what it knew is old when it is shown again.
+      latest.current += 1;
+      setActivity(null);
+    };
   }, [refresh]);
   const active = activity !== null;
   useEffect(() => {

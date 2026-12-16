@@ -266,17 +266,10 @@ describe("Back to Computer Mode outside the Lobby", () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ match: null })));
     render(<RoomView initialRoom={roomIn("waiting")} />);
     expect(noComputerModeLink()).toBe(true);
-    // Two different ways out: plain navigation keeps the room, only Leave room ends it.
-    const back = screen.getByRole("link", { name: "Back to Lobby" });
-    expect(back).toHaveAttribute("href", "/online");
-    expect(back).toHaveClass("online-action--nav");
-    expect(screen.getByRole("button", { name: "Leave room" })).toHaveClass("online-action--danger");
-    expect(screen.getByTestId("room-rejoin-hint")).toHaveTextContent(
-      "You can return to the Lobby and rejoin this room using its Room Code.",
-    );
-    fireEvent.click(back);
-    await tick(0);
-    expect(nav.push.mock.calls).toEqual([["/online", "link"]]);
+    // One way out, which leaves the room.
+    expect(screen.getByRole("button", { name: "Back to Lobby" })).toHaveClass("online-action--nav");
+    expect(screen.queryByTestId("leave-room")).toBeNull();
+    expect(screen.getByTestId("room-exit-hint")).toHaveTextContent("Going back to the Lobby closes this room.");
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
     cleanup();
     render(<RoomView initialRoom={roomIn("closed")} />);
@@ -838,21 +831,20 @@ describe("WS-06 Room lifecycle and player departure", () => {
   const leaveCalls = (fetchMock: { mock: { calls: unknown[][] } }) =>
     fetchMock.mock.calls.filter((call) => call[0] === leaveUrl);
 
-  it("active match: Leave room asks for confirmation; Stay keeps playing and sends nothing", async () => {
+  it("active match: Back to Lobby asks for confirmation; Stay keeps playing and sends nothing", async () => {
     const fetchMock = vi.fn(async () => json({ match: state() }));
     vi.stubGlobal("fetch", fetchMock);
     render(<OnlineMatch initialMatch={state()} />);
 
-    // Back to Lobby (resumable) stays next to the explicit Leave room.
-    expect(screen.getByTestId("match-back-to-lobby")).toHaveAttribute("href", "/online");
-    fireEvent.click(screen.getByTestId("leave-room"));
+    // The only way out; it leaves the match, so it asks first.
+    expect(screen.queryByTestId("leave-room")).toBeNull();
+    fireEvent.click(screen.getByTestId("match-back-to-lobby"));
     expect(screen.getByTestId("leave-room-confirm")).toHaveTextContent("The match ends now and you lose by forfeit.");
     // Two choices only: leave or stay.
     expect(screen.queryByTestId("match-back-to-lobby")).toBeNull();
     fireEvent.click(screen.getByTestId("leave-room-stay"));
     expect(screen.queryByTestId("leave-room-confirm")).toBeNull();
     expect(screen.getByTestId("match-back-to-lobby")).toBeInTheDocument();
-    expect(screen.getByTestId("leave-room")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
     expect(screen.getByRole("group", { name: "Choose your move" })).toBeInTheDocument();
     await tick(0);
@@ -874,7 +866,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     );
     const view = render(page("visible"));
 
-    fireEvent.click(screen.getByTestId("leave-room"));
+    fireEvent.click(screen.getByTestId("match-back-to-lobby"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
@@ -977,7 +969,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     const fetchMock = vi.fn(async (url: string) => (url === leaveUrl ? responses.shift()! : json({ match: state() })));
     vi.stubGlobal("fetch", fetchMock);
     render(<OnlineMatch initialMatch={state()} />);
-    fireEvent.click(screen.getByTestId("leave-room"));
+    fireEvent.click(screen.getByTestId("match-back-to-lobby"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
     expect(screen.getByTestId("leave-room-error")).toHaveTextContent("Something went wrong");
@@ -1215,25 +1207,23 @@ describe("WS-06 Room lifecycle and player departure", () => {
       url === leaveUrl ? json({ accepted: true, room: closedRoom(2), match: forfeit(2, 1) }) : json({ match: state() }),
     ));
     render(<OnlineMatch initialMatch={state()} />);
-    fireEvent.click(screen.getByTestId("leave-room"));
+    fireEvent.click(screen.getByTestId("match-back-to-lobby"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
     expect(screen.getByTestId("match-forfeit")).toHaveTextContent("You win by forfeit!");
     expect(nav.push).not.toHaveBeenCalled();
   });
 
-  it("the room expired a moment earlier: the notice is shown as for everybody else", async () => {
+  it("the room expired a moment earlier: the player is out of it and goes to the Lobby", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) =>
       url === leaveUrl
         ? json({ accepted: true, room: roomState({ status: "closed", stateVersion: 3, closedBySeat: null, closeReason: "waiting_expired" }), match: null })
         : json({ match: null }),
     ));
     render(<RoomView initialRoom={roomState({ status: "waiting", stateVersion: 1 })} />);
-    fireEvent.click(screen.getByTestId("leave-room"));
-    fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
+    fireEvent.click(screen.getByTestId("room-back-to-lobby"));
     await tick(0);
-    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("Nobody joined in time.");
-    expect(nav.push).not.toHaveBeenCalled();
+    expect(nav.push).toHaveBeenCalledExactlyOnceWith("/online");
   });
 
   it("a poll that learns of the closed room before the leave response never shows it to the player who leaves", async () => {
@@ -1248,8 +1238,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomView initialRoom={roomState({ status: "waiting", stateVersion: 1 })} />);
     await tick(1000); // a poll is on its way
-    fireEvent.click(screen.getByTestId("leave-room"));
-    fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
+    fireEvent.click(screen.getByTestId("room-back-to-lobby"));
     answerPoll(json({ room: closedRoom(1) }));
     await tick(5000);
     expect(screen.queryByTestId("room-closed")).toBeNull();
@@ -1272,8 +1261,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
       </Activity>
     );
     const view = render(page("visible"));
-    fireEvent.click(screen.getByTestId("leave-room"));
-    fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
+    fireEvent.click(screen.getByTestId("room-back-to-lobby"));
     view.rerender(page("hidden"));
     answerLeave(json({ accepted: true, room: closedRoom(1), match: null }));
     await tick(0);
@@ -1283,7 +1271,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("You left this room.");
   });
 
-  it("waiting room: Stay keeps the room; a failed leave stays and can be retried; leaving opens the Lobby", async () => {
+  it("waiting room: Back to Lobby leaves at once; a failed leave stays and can be retried", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) =>
       url === leaveUrl && init?.method === "POST"
         ? leaveCalls(fetchMock).length === 1
@@ -1293,22 +1281,13 @@ describe("WS-06 Room lifecycle and player departure", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomView initialRoom={roomState({ status: "waiting", stateVersion: 1, members: [roomState().members[0]] })} />);
-    fireEvent.click(screen.getByTestId("leave-room"));
-    expect(screen.getByTestId("leave-room-confirm")).toHaveTextContent("Leave the room? The room will be closed.");
-    expect(screen.queryByTestId("room-back-to-lobby")).toBeNull();
-    expect(within(screen.getByTestId("room-state")).getAllByRole("button").map((button) => button.textContent)).toEqual(["Leave room", "Stay"]);
-    fireEvent.click(screen.getByTestId("leave-room-stay"));
-    expect(screen.getByTestId("room-back-to-lobby")).toHaveAttribute("href", "/online");
-    expect(leaveCalls(fetchMock)).toHaveLength(0);
-
-    fireEvent.click(screen.getByTestId("leave-room"));
-    fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
+    fireEvent.click(screen.getByTestId("room-back-to-lobby"));
     await tick(0);
     expect(screen.getByTestId("leave-room-error")).toHaveTextContent("Something went wrong");
     expect(screen.getByTestId("room-state")).toBeInTheDocument();
     expect(nav.push).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
+    fireEvent.click(screen.getByTestId("room-back-to-lobby"));
     await tick(0);
     expect(leaveCalls(fetchMock)).toHaveLength(2);
     expect(nav.push).toHaveBeenCalledExactlyOnceWith("/online");

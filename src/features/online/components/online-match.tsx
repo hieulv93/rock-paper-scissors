@@ -722,13 +722,13 @@ export function OnlineMatch({
       ) : (
         <div className="online-match__exits">
           {match.roomId ? (
-            // WS-06: only this explicit action ends the match by forfeit.
+            // WS-06: Back to Lobby ends the match by forfeit, after a confirmation. Anything else (browser back, refresh,
+            // closing the tab, a lost connection) keeps the match: it can be resumed.
             <LeaveRoom
               roomId={match.roomId}
               forfeit
               expectedMatchId={matchId}
-              // Leaving the page (this link, back, refresh, closing the tab) keeps the match: it can be resumed.
-              otherAction={lobbyLink}
+              backToLobbyTestId="match-back-to-lobby"
               leaving={leaving}
               onLeavingChange={onLeavingChange}
               onLeft={(result) =>

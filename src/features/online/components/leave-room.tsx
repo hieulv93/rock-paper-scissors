@@ -8,9 +8,9 @@ import { roomErrorMessage } from "./messages";
 type LeaveResponse = Partial<LeaveRoomView> & { error?: { code?: string } };
 
 /**
- * After a confirmed "Leave room": straight to the Online Lobby, without the closed room or the forfeit result in between.
- * Only when the server says that this player closed the room. If it ended another way just before (the opponent left, the
- * time was up) or another match is running, `show` puts the server's answer on this screen, as for everybody else.
+ * After leaving with "Back to Lobby": straight to the Online Lobby, without the closed room or the forfeit result in between.
+ * Only when the server says that the room is closed. If a match ended another way just before (the opponent left, the time
+ * was up) or another match is running, `show` puts the server's answer on this screen, as for everybody else.
  *
  * `leaving` is true from the request until this route is hidden: the screen asks for nothing and ignores late answers
  * (`leavingRef`), so no poll can show the closed room before the Lobby opens. Next.js keeps the route mounted but hidden
@@ -41,10 +41,10 @@ export function useLeaveToLobby() {
   }, [onLeavingChange]);
 
   const finishLeaving = useCallback(
-    ({ room }: LeaveRoomView, show: () => void) => {
-      const leftByViewer = room.status === "closed" && room.closedBySeat === room.viewerSeat;
+    ({ room, match }: LeaveRoomView, show: () => void) => {
+      const left = room.status === "closed" && (room.closedBySeat === room.viewerSeat || !match);
       // A player who is already on another page stays there.
-      if (leftByViewer && visible.current) {
+      if (left && visible.current) {
         showWhenHidden.current = show;
         router.push("/online");
         return;
@@ -74,6 +74,7 @@ export function LeaveRoom({
   onLeavingChange,
   otherAction,
   label = "Leave room",
+  backToLobbyTestId,
 }: {
   roomId: string;
   /** An active match: leaving ends it by forfeit (the opponent wins). */
@@ -91,6 +92,11 @@ export function LeaveRoom({
   otherAction?: ReactNode;
   /** Text of the first button; the confirmation always says what leaving does. */
   label?: string;
+  /**
+   * In a room or match: one "Back to Lobby" button, which leaves completely. Without a match it leaves at once; a match
+   * would be lost, so that is confirmed first.
+   */
+  backToLobbyTestId?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [sending, setSending] = useState(false);
@@ -121,6 +127,29 @@ export function LeaveRoom({
     } finally {
       setSending(false);
     }
+  }
+
+  const errorMessage = error ? (
+    <p role="alert" className="online-error" data-testid="leave-room-error">
+      {error}
+    </p>
+  ) : null;
+
+  if (backToLobbyTestId && !confirming) {
+    return (
+      <div className="online-leave">
+        <button
+          type="button"
+          className="online-action online-action--nav"
+          disabled={busy}
+          onClick={() => (forfeit ? setConfirming(true) : void leave())}
+          data-testid={backToLobbyTestId}
+        >
+          {busy ? "Leaving…" : "Back to Lobby"}
+        </button>
+        {errorMessage}
+      </div>
+    );
   }
 
   if (!confirming) {
@@ -169,11 +198,7 @@ export function LeaveRoom({
           Stay
         </button>
       </div>
-      {error ? (
-        <p role="alert" className="online-error" data-testid="leave-room-error">
-          {error}
-        </p>
-      ) : null}
+      {errorMessage}
     </div>
   );
 }

@@ -36,8 +36,8 @@ type SyncResponse = Partial<RoomSyncView> & { error?: { code?: string } };
  * none is the idempotent start called. Both players therefore land on the same match, and reopening the room after
  * the result never starts another one.
  *
- * WS-06: a member can leave the room explicitly ("Leave room"); the room is then closed for good and the player who left
- * goes straight to the Lobby (useLeaveToLobby). A closed room never starts a match: re-entry shows its last match (e.g.
+ * WS-06: "Back to Lobby" leaves the room on the server; the room is then closed for good and the player who left goes
+ * straight to the Lobby (useLeaveToLobby). A closed room never starts a match: re-entry shows its last match (e.g.
  * the forfeit result) or, without one, that the room is closed.
  *
  * Online MVP Phase 2: a room with a lifecycle (`syncRequired`) is asked through the sync route instead of the two reads
@@ -378,10 +378,8 @@ export function RoomView({
             </p>
           ) : null}
           {full ? null : (
-            <p className="online-room__hint" data-testid="room-rejoin-hint">
-              {timed
-                ? "You can return to this room from the Lobby until it closes."
-                : "You can return to the Lobby and rejoin this room using its Room Code."}
+            <p className="online-room__hint" data-testid="room-exit-hint">
+              Going back to the Lobby closes this room.
             </p>
           )}
         </div>
@@ -391,8 +389,7 @@ export function RoomView({
           roomId={roomId}
           forfeit={false}
           expectedMatchId={null}
-          // Keeps the room: a member comes back with the room code (joining again returns the same room).
-          otherAction={<BackToLobby testId="room-back-to-lobby" />}
+          backToLobbyTestId="room-back-to-lobby"
           leaving={leaving}
           onLeavingChange={onLeavingChange}
           onLeft={(result) =>
