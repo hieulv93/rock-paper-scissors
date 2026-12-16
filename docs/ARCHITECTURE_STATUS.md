@@ -35,8 +35,7 @@
 - PR #9 merged into `main`.
 - Merge commit: `9824375848438c0446264a46cafe51dc4d24d095`.
 - Local `git pull origin main` completion is not confirmed.
-- Vercel deployment status for the merge commit must be checked; merge is not proof of deployment.
-- Production deployment has not been authorized or confirmed.
+- Online MVP Phase 1 was merged at `04ca9ba` and is deployed to Vercel Production, status Ready, verified 2026-12-16. Evidence: [Phase 1 Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md#8-verification-record-2026-12-16).
 
 ## Product and architecture boundaries
 
@@ -52,7 +51,7 @@
 
 ## Online MVP design — Private Room and Quick Match
 
-**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Design level only: not implemented, implementation not authorized. Schema, RPC names and API contracts are not defined here.
+**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Phase 1, the shared match clock, is implemented and in Production. Phase 2, the Private Room lifecycle, is in preparation; its implementation and that of the later phases is not started and not authorized. Schema, RPC names and API contracts are in the approved [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), not here.
 
 ### Separate entry, shared match
 
@@ -92,7 +91,7 @@ The server owns every deadline. Client clocks only display them.
 - Applying a timeout is idempotent and serialized with moves, departure, reconnect, Host transfer and rematch acceptance, so each round, match and room gets one result.
 - A disconnect during a match neither pauses nor extends the move deadline (PO-ON-03).
 - A mutual timeout leaves the round unresolved for its single retry and does not change individual timeout streaks.
-- Expired rooms, expired requests and unfinished matches must also be settled when no browser is open. The mechanism is not selected.
+- Expired rooms, expired requests and unfinished matches must also be settled when no browser is open. For matches this is a one-minute `pg_cron` job (PO-ON-19); rooms and searches follow in later phases.
 - Polling, heartbeat, status checks, reload and automatic reconnect never extend the waiting or retention period. An expired Room Code is never reused.
 - A cancelled match must stay outside W/D/L, Win Rate and leaderboard eligibility, cannot be rematched, and closes its Private Room.
 
@@ -102,7 +101,7 @@ The link is an approved capability; its security design is open (AD-16–18). Th
 
 ### Open design questions
 
-These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation.
+These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation. Question 1 is answered by PO-ON-15 and PO-ON-16, and question 6 for matches by PO-ON-19; both are implemented.
 
 1. **Round start:** how the server knows that both players can submit, and what limits the wait if a player never leaves the previous result or never presses Next Round. The 10 seconds do not run during that time.
 2. **Connection evidence:** what the server accepts as proof of a disconnect or reconnect, since Presence alone is not enough.
@@ -113,14 +112,14 @@ These do not reopen the approved rules. Do not implement assumed answers. An ans
 
 ## Next technical priorities
 
-1. Confirm local main sync and inspect the current Vercel deployment state.
+1. Done 2026-12-16: `main` is synchronized and Production runs Online MVP Phase 1.
 2. Run a focused smoke test in the intended environment before any release decision.
 3. Keep the current Private Room MVP stable.
    - WS-04 Best of 3 / Best of 5: execute its migration and verification on `rps-arena-dev`, then complete real two-player testing before merge.
    - WS-05 Rematch: migration, verification and real two-player testing reported passed on `rps-arena-dev`; merge of PR #11 and deployment await PO authorization.
    - WS-06 Room lifecycle: after approval and a backup, execute its migration and verification on `rps-arena-dev`, then complete real two-player departure testing before merge.
 4. For the next product phase, evaluate Facebook provider integration and identity-linking UX as a bounded feature.
-5. Plan the Online MVP completion in the order given in the [Roadmap](PROJECT_STATUS_AND_ROADMAP.md), Phase 3, and answer the open design questions above before implementing the affected part.
+5. Continue the Online MVP in the order given in the [Roadmap](PROJECT_STATUS_AND_ROADMAP.md), Phase 3. Next is the Private Room lifecycle: the readiness checklist there lists the PO decisions needed before implementation.
 6. WS-08 design baseline is approved; begin implementation only after separate authorization, and preserve the shared avatar Storage and remote SQL approval gates. Facebook sharing remains a later phase.
 
 ## Controlled documents

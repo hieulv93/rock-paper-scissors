@@ -1,8 +1,8 @@
 # RPS ARENA — Project Overview
 
 **Product direction:** Hybrid — Computer + Online Multiplayer  
-**Current milestone:** Online Private Room MVP implemented and merged into `main`  
-**Latest merge:** PR #9, commit `9824375848438c0446264a46cafe51dc4d24d095`  
+**Current milestone:** Online MVP Phase 1 (shared match clock) released to Production, 2026-12-16  
+**Latest merge:** Online MVP Phase 1, commit `04ca9bac3b76d23956773af52adaf577c944435f`  
 **Current implementation stack:** Next.js, React, TypeScript, Supabase and Vercel
 
 ## Product and modes
@@ -36,7 +36,7 @@ Both modes use one shared Online Match system: the same game rules, 10-second Mo
 
 WS-03A through WS-03D are implemented. The Supabase migrations for match foundation, hidden move submission and server-side resolution were executed on `rps-arena-dev`. The 2-player flow was exercised on two devices, refresh recovery was verified, and tested unauthenticated/non-member access was rejected.
 
-PR #9 was merged to `main` at `9824375848438c0446264a46cafe51dc4d24d095`. Local pull completion and Vercel deployment status are not confirmed. No production deployment is authorized by this status update.
+PR #9 was merged to `main` at `9824375848438c0446264a46cafe51dc4d24d095`. Online MVP Phase 1 was merged and deployed to Production at `04ca9ba` and verified on 2026-12-16.
 
 ## WS-04 Online Best of 3 / Best of 5 — Main Rounds + Tie-break
 
@@ -49,7 +49,7 @@ Status as of 2026-12-11: WS-04 merged to `main` (`4f213b0`); migration `20261211
 
 ## Online MVP exclusions
 
-Quick Match, Move Timeout and room expiration are in the approved Online MVP scope but not implemented. Facebook sharing, spectators, chat, virtual currency, purchases and subscriptions are outside the MVP. For what is implemented, see [Architecture and Delivery Status](ARCHITECTURE_STATUS.md) and the source.
+Move Timeout is implemented (Online MVP Phase 1). Quick Match and room expiration are in the approved Online MVP scope but not implemented. Facebook sharing, spectators, chat, virtual currency, purchases and subscriptions are outside the MVP. For what is implemented, see [Architecture and Delivery Status](ARCHITECTURE_STATUS.md) and the source.
 
 ## Compatibility rule
 

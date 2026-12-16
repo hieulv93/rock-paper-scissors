@@ -2,12 +2,13 @@
 
 For the PO, who runs every step here by hand. Design: [Technical Design V1.0](ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md).
 
-**Status 2026-12-16: IMPLEMENTED – DEPLOYED TO PREVIEW – VERIFIED.** The evidence is in Section 8.
+**Status 2026-12-16: IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS).** The evidence is in Section 8.
 
-- The implementation is complete and pushed to `feat/online-mvp-phase1-match-clock`. The Vercel Preview deployment of commit `734fa72` is Ready.
+- The implementation is complete and merged into `main` with merge commit `04ca9ba`. Its Vercel Production deployment is Ready. Before that, commit `734fa72` was verified on Preview.
 - On Supabase, the migration is applied, `match_clock` is on and the background sweep job is active. The database verification passed.
-- The manual gameplay tests with two devices passed.
-- **Not merged into `main` and not released to Production.** Phase 2 has not started and needs its own authorization. Domain and DNS integration is deferred.
+- The manual gameplay tests with two devices passed on Preview and on Production.
+- Online MVP Phase 2 has not started and needs its own authorization. Domain and DNS integration is deferred.
+- **Do not redeploy an application version older than `734fa72`.** It does not understand timed matches. If there is a problem, switch the clock off (Section 4).
 
 Sections 1 to 5 are done and stay here for reference.
 
@@ -203,7 +204,16 @@ Health check: `select public.rps_online_health();` The values `overdueMatches`, 
 
 ## 8. Verification record, 2026-12-16
 
-The PO ran all steps by hand and reported these results.
+The PO ran all steps on Supabase, Preview and Production by hand and reported these results. What was verified where:
+
+| Verification | Where | Result |
+|---|---|---|
+| Automated unit tests, and database tests on a disposable local database | Local, before the merge | Passed |
+| Database verification script and background sweep | The shared Supabase project, during the Preview stage | Passed |
+| Manual gameplay, two devices | Preview | Passed |
+| Manual gameplay, two devices | Production | Passed |
+
+There are no automated end-to-end tests on Production.
 
 ### Database
 
@@ -271,3 +281,22 @@ Both individual timeout tests were played in one match on Preview.
 | `timeout_events` | 2, shown on both round rows. The query counts the `round_timed_out` events of the whole match |
 
 The Preview screenshots confirm the same result: the opponent locked in while P2 did not submit a move; after the first timeout P2 lost Round 1 (0–1); after the second one in a row P2 lost the match (0–2), with the correct message for two missed rounds.
+
+### Production
+
+| Item | Result |
+|---|---|
+| Merge | `feat/online-mvp-phase1-match-clock` into `main`, merge commit `04ca9bac3b76d23956773af52adaf577c944435f` |
+| Vercel deployment | Environment Production, status Ready, branch `main`, commit `04ca9ba` |
+| Website | Opened successfully; the homepage and `/online` returned HTTP 200 |
+| Phase 1 in the deployed application | The `sync` and `ready` routes and the Get Ready UI were present (checked with read-only requests, without sign-in) |
+
+Manual test of one Best of 3 match with two devices: **PASS**. Final result: You Win, 2–1.
+
+| Round | Moves (viewer vs opponent) | Result |
+|---|---|---|
+| 1 | Paper vs Rock | Win |
+| 2 | Paper vs Scissors | Loss |
+| 3 | Paper vs Rock | Win |
+
+The final result screen, the W/L/W history, Rematch, and Close Room & Back to Lobby were displayed correctly. Timeouts, cancellation and the background sweep were tested in the Preview stage and not repeated on Production.
