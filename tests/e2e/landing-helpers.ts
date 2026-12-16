@@ -32,9 +32,8 @@ export const landing = {
   ranking: (page: Page) => page.getByRole("link", { name: "Ranking", exact: true }),
   settings: (page: Page) => page.getByRole("button", { name: "Settings" }),
   brand: (page: Page) => page.getByRole("img", { name: "RPS ARENA" }),
-  logo: (page: Page) => page.locator(".landing-logo"),
-  playerHand: (page: Page) => page.getByTestId("player-hand"),
-  computerHand: (page: Page) => page.getByTestId("computer-hand"),
+  /** The characters and the title: one frame with the PNG composition and the SVG lettering. */
+  hero: (page: Page) => page.getByTestId("landing-hero"),
   strip: (page: Page) => page.getByTestId("mode-strip"),
   /** Decorative layers that sit near the controls (A-09). The full-bleed A-01 background is behind everything by design. */
   decorative: (page: Page) => page.locator(".landing-decor img:visible"),
@@ -106,39 +105,48 @@ export async function expectOneClickStart(page: Page) {
   await expect(page.locator(".game-badge")).toHaveCount(0);
 }
 
-/** AC-17(a): tablet-portrait / mobile vertical stacking. */
-export async function expectPortraitStacking(page: Page) {
-  const logo = await boxOf(landing.logo(page));
-  const player = await boxOf(landing.playerHand(page));
-  const computer = await boxOf(landing.computerHand(page));
-  const play = await boxOf(landing.playNow(page));
-  const options = await boxOf(landing.gameOptions(page));
-  const strip = await boxOf(landing.strip(page));
-
-  expect(bottom(logo)).toBeLessThanOrEqual(play.y);
-  // The characters stand between the title and PLAY NOW; their arms may reach behind the button's ends.
-  for (const hand of [player, computer]) {
-    expect(hand.y + hand.height / 2).toBeGreaterThan(bottom(logo));
-    expect(hand.y + hand.height / 2).toBeLessThan(play.y);
-  }
-  expect(centreX(player)).toBeLessThan(centreX(computer));
-  expect(bottom(play)).toBeLessThanOrEqual(options.y);
-  expect(bottom(options)).toBeLessThanOrEqual(strip.y);
-  return { logo, play, options, strip };
+/** The device's own PNG and lettering are loaded, sharp enough for the screen, and lie exactly on each other, centred. */
+export async function expectHeroLayers(page: Page, device: "desktop" | "mobile") {
+  const layers = await landing.hero(page).locator("img").evaluateAll(async (images) =>
+    Promise.all(
+      (images as HTMLImageElement[]).map(async (image) => {
+        await image.decode();
+        const { x, y, width, height } = image.getBoundingClientRect();
+        const file = image.currentSrc.split("/").pop()!;
+        return { file, pixels: Number(file.match(/-(\d+)px/)?.[1] ?? Infinity), needed: width * devicePixelRatio, box: [x, y, width, height] };
+      }),
+    ),
+  );
+  expect(layers.map((layer) => layer.file.replace(/-\d+px/, ""))).toEqual([`homepage-artwork-${device}.png`, `homepage-lettering-${device}.svg`]);
+  expect(layers[0].pixels).toBeGreaterThanOrEqual(Math.floor(layers[0].needed));
+  layers[0].box.forEach((value, i) => expect(Math.abs(value - layers[1].box[i])).toBeLessThanOrEqual(0.5));
+  const [x, , width] = layers[0].box;
+  expect(Math.abs(x + width / 2 - page.viewportSize()!.width / 2)).toBeLessThanOrEqual(1);
 }
 
-/** AC-02 / AC-17(b): desktop composition — characters on both sides of the title; order title → PLAY NOW → GAME OPTIONS → strip. */
-export async function expectDesktopComposition(page: Page) {
-  const logo = await boxOf(landing.logo(page));
-  const player = await boxOf(landing.playerHand(page));
-  const computer = await boxOf(landing.computerHand(page));
+/** AC-17(a): tablet-portrait / mobile vertical stacking. */
+export async function expectPortraitStacking(page: Page) {
+  const hero = await boxOf(landing.hero(page));
   const play = await boxOf(landing.playNow(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
-  expect(centreX(player)).toBeLessThan(logo.x);
-  expect(centreX(computer)).toBeGreaterThan(right(logo));
-  expect(bottom(logo)).toBeLessThanOrEqual(play.y);
+  await expectHeroLayers(page, "mobile");
+  expect(bottom(hero)).toBeLessThanOrEqual(play.y);
+  expect(bottom(play)).toBeLessThanOrEqual(options.y);
+  expect(bottom(options)).toBeLessThanOrEqual(strip.y);
+  return { hero, play, options, strip };
+}
+
+/** AC-02 / AC-17(b): desktop composition — order hero → PLAY NOW → GAME OPTIONS → strip. */
+export async function expectDesktopComposition(page: Page) {
+  const hero = await boxOf(landing.hero(page));
+  const play = await boxOf(landing.playNow(page));
+  const options = await boxOf(landing.gameOptions(page));
+  const strip = await boxOf(landing.strip(page));
+
+  await expectHeroLayers(page, "desktop");
+  expect(bottom(hero)).toBeLessThanOrEqual(play.y);
   expect(bottom(play)).toBeLessThanOrEqual(options.y);
   expect(bottom(options)).toBeLessThanOrEqual(strip.y);
 

@@ -71,21 +71,38 @@ export const computerHandWebP = {
 } as const;
 
 /**
- * Homepage artwork: the separate layers of the approved Landing Screen V3 references
- * (docs/design/approved/landing-screen-v3), traced to vectors and rendered with transparency at twice (desktop) or three
- * times (phones) the size they are shown at. Width and height are the layer's size in the reference.
+ * Homepage artwork, rebuilt as vectors from the approved Landing Screen V3 references
+ * (docs/design/approved/landing-screen-v3), in three layers: the shared comic background, one PNG composition per device
+ * (characters, cloud, burst and crown, without lettering) and the ROCK PAPER SCISSORS lettering as SVG. A PNG and its SVG
+ * have the same frame, so they always line up; Mobile has its own drawing and is not a crop of Desktop. The arms run past
+ * the reference's frame, so that screens of other shapes never show where they end.
  */
+export const homepageArtwork = {
+  desktop: {
+    width: 2672,
+    height: 1098,
+    png: [
+      { src: `${base}/homepage-artwork-desktop-2672px.png`, width: 2672 },
+      { src: `${base}/homepage-artwork-desktop-5344px.png`, width: 5344 },
+    ],
+    lettering: `${base}/homepage-lettering-desktop.svg`,
+  },
+  mobile: {
+    width: 1441,
+    height: 1078,
+    png: [
+      { src: `${base}/homepage-artwork-mobile-2162px.png`, width: 2162 },
+      { src: `${base}/homepage-artwork-mobile-2882px.png`, width: 2882 },
+    ],
+    lettering: `${base}/homepage-lettering-mobile.svg`,
+  },
+} as const;
+
+/** The homepage's desktop composition (globals.css): also on small landscape phones. */
+export const HOMEPAGE_DESKTOP_MEDIA = "(min-width: 560px) and (orientation: landscape)";
+
 export const homepageV3 = {
-  logo: { small: `${raster}/homepage-v3-logo-1100px.webp`, large: `${raster}/homepage-v3-logo-1580px.webp`, width: 790, height: 520 },
   badge: { src: `${raster}/homepage-v3-badge-860px.webp`, width: 860, height: 253 },
-  player: {
-    desktop: { src: `${raster}/homepage-v3-player-desktop-1160px.webp`, width: 1160, height: 977 },
-    portrait: { src: `${raster}/homepage-v3-player-portrait-700px.webp`, width: 700, height: 648 },
-  },
-  computer: {
-    desktop: { src: `${raster}/homepage-v3-computer-desktop-1080px.webp`, width: 1080, height: 1054 },
-    portrait: { src: `${raster}/homepage-v3-computer-portrait-640px.webp`, width: 640, height: 659 },
-  },
   playBurst: { src: `${base}/homepage-play-burst.svg`, width: 1120, height: 300 },
 } as const;
 

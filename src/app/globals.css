@@ -101,6 +101,7 @@ body {
   display: flex;
   flex: 1;
   flex-direction: column;
+  overflow: clip; /* the hero artwork is larger than the screen */
 }
 
 
@@ -164,30 +165,26 @@ body {
   padding-bottom: calc(76 * var(--u));
 }
 
-/* Title artwork (790 : 520) and the two characters, whose arms run to the edges of the screen. Spare height goes above and
-   below the characters and under the mode strip. */
-.landing-logo {
+/* Characters, cloud and crown (PNG) and the lettering (SVG), two layers of one frame: 1441 × 1078 from (-250, 132) of the
+   941 × 1672 reference. The arms continue behind the controls. Spare height goes above and below and under the mode strip. */
+.landing-hero {
   position: relative;
   z-index: 1;
-  width: calc(800 * var(--u));
-  margin: calc(8 * var(--u)) 0 0;
-}
-
-.landing-logo img { display: block; width: 100%; height: auto; }
-
-.landing-hands {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  height: calc(338 * var(--u));
+  flex: none;
+  width: calc(941 * var(--u));
+  height: calc(866 * var(--u));
   margin: auto 0;
   pointer-events: none;
 }
 
-.landing-hand { position: absolute; }
-.landing-hand img { display: block; width: 100%; height: auto; }
-.landing-hand--player { top: calc(-28 * var(--u)); left: 0; width: calc(483 * var(--u)); }
-.landing-hand--computer { top: calc(-8 * var(--u)); right: 0; width: calc(444 * var(--u)); }
+.landing-hero__layer {
+  position: absolute;
+  top: 0;
+  left: calc(-250 * var(--u));
+  width: calc(1441 * var(--u));
+  max-width: none;
+  height: auto;
+}
 
 .landing-decor {
   position: absolute;
@@ -374,10 +371,11 @@ body {
   line-height: 0.95;
 }
 
-/* Desktop composition: >= 768px wide and landscape (RPS-010 §5). Offsets are the reference's own (1672 × 941). */
-@media (min-width: 768px) and (orientation: landscape) {
+/* Desktop composition: >= 560px wide and landscape (RPS-010 §5). Offsets are the reference's own (1672 × 941). */
+@media (min-width: 560px) and (orientation: landscape) {
   .landing {
-    --u: min(calc(100cqw / 1672), calc(100dvh / 941), 1px);
+    /* Not above the reference's size, except on screens wider than the artwork. */
+    --u: min(calc(100cqw / 1672), calc(100dvh / 941), max(1px, calc(100cqw / 2660)));
     justify-content: center;
   }
 
@@ -411,23 +409,18 @@ body {
     padding: calc(18 * var(--u)) 0 0;
   }
 
-  .landing-logo {
-    width: calc(790 * var(--u));
+  /* The frame is 2672 × 1098 from (-500, 12) of the 1672 × 941 reference. */
+  .landing-hero {
+    width: calc(1672 * var(--u));
+    height: calc(520 * var(--u));
     margin: 0;
   }
 
-  .landing-hands {
-    position: absolute;
-    top: 0;
-    /* The whole screen, not the frame: on wider screens the arms still start at the edges. */
-    left: calc((1672 * var(--u) - 100cqw) / 2);
-    width: 100cqw;
-    height: calc(700 * var(--u));
-    margin: 0;
+  .landing-hero__layer {
+    top: calc(-6 * var(--u));
+    left: calc(-500 * var(--u));
+    width: calc(2672 * var(--u));
   }
-
-  .landing-hand--player { top: calc(183 * var(--u)); width: calc(578 * var(--u)); }
-  .landing-hand--computer { top: calc(193 * var(--u)); width: calc(535 * var(--u)); }
 
   .landing-decor__star-a { left: calc(522 * var(--u)); top: calc(92 * var(--u)); width: calc(84 * var(--u)); }
   .landing-decor .landing-decor__star-b,

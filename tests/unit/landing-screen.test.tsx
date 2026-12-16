@@ -97,7 +97,7 @@ describe("RPS-010 Landing", () => {
     const { container } = render(<GameScreen />);
 
     expect(document.body).toHaveFocus();
-    for (const img of container.querySelectorAll("[data-testid$='-hand'] img, .landing-decor img, .landing-bg img")) {
+    for (const img of container.querySelectorAll(".landing-decor img, .landing-bg img")) {
       expect(img).toHaveAttribute("alt", "");
       expect(img.closest("[aria-hidden='true']")).not.toBeNull();
     }

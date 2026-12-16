@@ -1,12 +1,11 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import { BrandBadge } from "./brand-badge";
-import { CharacterHand } from "./character-hand";
 import { GameOptionsButton, SettingsButton } from "./game-options-button";
 import { HelpButton } from "./help-button";
 import { HelpDialog } from "./help-dialog";
 import { LandingBackground } from "./landing-background";
 import { LandingDecor } from "./landing-decor";
-import { LandingLogo } from "./landing-logo";
+import { LandingHero } from "./landing-hero";
 import { LeaderboardLink, RankingNavLink } from "./leaderboard-link";
 import { ModeStrip } from "./mode-strip";
 import { PlayNowButton } from "./play-now-button";
@@ -50,11 +49,7 @@ export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHel
         </header>
         <main className="landing-main">
           <LandingDecor />
-          <LandingLogo />
-          <div className="landing-hands" aria-hidden="true">
-            <CharacterHand side="player" />
-            <CharacterHand side="computer" />
-          </div>
+          <LandingHero />
           <PlayNowButton onClick={onPlayNow} />
           <div className="landing-secondary">
             <PlayOnlineLink />
