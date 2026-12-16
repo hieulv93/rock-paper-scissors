@@ -22,7 +22,12 @@ export const brandAssets = {
   mono: { src: `${base}/logo-mono.png`, width: 1200, height: 1154 },
   /** Icon only (hands + burst, no wordmark). Sheet v1.0: the PNG Master v1 mark is a DRAFT. */
   mark: { src: `${base}/logo-mark.png`, width: 218, height: 132 },
-  /** Circular icon: the default player avatar (profile-avatar.tsx) and brand avatar. Sheet v1.0. Never replaces a player's own photo. */
+  /**
+   * Brand Avatar Mark (fist, no text): the default player avatar (profile-avatar.tsx), readable at 24px. Cut from the PNG
+   * Master v1 full logo (scripts/brand/export-avatar-mark.mjs). Never replaces a player's own photo.
+   */
+  avatarMark: { src: `${base}/avatar-mark.png`, width: 512, height: 512 },
+  /** Circular icon: brand avatar outside the app (for example a social profile). Sheet v1.0. */
   circle: { src: `${base}/logo-circle.png`, width: 512, height: 512 },
   /** App / PWA icon, full-bleed square (platforms apply their own mask). Sheet v1.0. */
   appIcon: { src: `${base}/app-icon-512.png`, width: 512, height: 512 },

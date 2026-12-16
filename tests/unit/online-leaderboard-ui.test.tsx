@@ -203,7 +203,7 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(photo.querySelector("img")).toHaveAttribute("src", signed(1));
     const fallback = within(rows()[1]).getByTestId("profile-avatar");
     expect(fallback).toHaveAttribute("data-avatar", "default");
-    expect(fallback.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(fallback.querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
   });
 
   it("never renders internal identifiers, object names or signed URL tokens as text", async () => {

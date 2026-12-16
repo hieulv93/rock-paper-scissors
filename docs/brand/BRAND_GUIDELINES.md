@@ -16,7 +16,8 @@ Both sources must stay unchanged. Do not redesign, redraw or reinterpret the log
 | Stacked logo | `public/brand/logo-stacked.png` | PNG, transparent, 1200 × 1154 | PNG Master v1 | Compact layouts (not used by a screen yet) |
 | Mono logo | `public/brand/logo-mono.png` | PNG, transparent, greyscale, 1200 × 1154 | PNG Master v1 | Monochrome contexts (not used by a screen yet) |
 | Logo mark | `public/brand/logo-mark.png` | PNG, transparent, 218 × 132 | Sheet v1.0 | Icon only (hands + burst, no wordmark) |
-| Circular icon | `public/brand/logo-circle.png` | PNG, transparent, 512 × 512 | Sheet v1.0 | Default player avatar. Brand avatar (for example a social or store profile) |
+| Circular icon | `public/brand/logo-circle.png` | PNG, transparent, 512 × 512 | Sheet v1.0 | Brand avatar outside the app (for example a social or store profile; not used by a screen) |
+| Brand Avatar Mark | `public/brand/avatar-mark.png` | PNG, transparent, 512 × 512 | Fist from PNG Master v1 | Default player avatar (no text). PO APPROVED 2026-12-16 |
 | App icon | `public/brand/app-icon-512.png` | PNG, opaque, full-bleed, 512 × 512 | Sheet v1.0 | Mobile / PWA icon. Platforms apply the corner mask |
 | Favicon | `src/app/favicon.ico` | ICO 16 / 32 / 48 | Sheet v1.0 | Browser tab |
 | Favicon PNG | `src/app/icon.png`, `public/brand/favicon-32.png` | PNG 128 × 128, 32 × 32 | Sheet v1.0 | Modern browsers, reuse |
@@ -67,7 +68,7 @@ New brand-facing UI uses these variables. The approved RPS-010 Landing artwork k
 - **Clear space.** Keep at least the height of the "A" in ARENA clear on every side.
 - **Minimum size.** The horizontal logo is at least 120 CSS px wide, and the full / stacked / mono logos at least 96 CSS px wide. Below 64 px use the favicon tile, which reads at 16 px.
 - **Maximum sharp size on 3× screens.** Horizontal 800 CSS px wide, full 600 CSS px, stacked and mono 400 CSS px. The Sheet v1.0 mark (218 px wide) is sharp only up to about 72 CSS px on 3×.
-- **Avatars.** `logo-circle.png` is the default avatar of a player without a photo (PO decision 2026-12-15; it replaces D6, the neutral circle with the Display Name initial). It also stands in while a photo cannot be loaded. Never replace a photo the player uploaded. The default is display only: it is never uploaded or stored.
+- **Avatars.** `avatar-mark.png` is the default avatar of a player without a photo. It replaces `logo-circle.png` (the default since the PO decision of 2026-12-15), whose lettering is unreadable at the 24–32 px of the player lists. It also stands in while a photo cannot be loaded. Never replace a photo the player uploaded. The default is display only: it is never uploaded or stored.
 
 ## 5. Export reference
 
@@ -80,6 +81,8 @@ The PNG Master v1 logos are copied from the package, not exported. `node scripts
 
 The app icon (316 → 512 px) and the circular icon (352 → 482 px) are upscaled by 1.4–1.6× to reach the specified 512 px. They are slightly soft at full size and sharp at typical icon sizes (≤ 192 px).
 
+`node scripts/brand/export-avatar-mark.mjs` regenerates only the **Brand Avatar Mark**. It cuts the fist, with its navy outline, out of the PNG Master v1 `logo-full.png` and scales it down; nothing is redrawn. The fist is the only hand in that logo that no lettering overlaps. The disc is plain `--brand-blue` / `--brand-red` without rays, with the circular icon's diagonal split and white ring. Three hands were tried and are not distinguishable at 24–32 px.
+
 ## 6. Web integration
 
 | Location | Asset | Notes |
@@ -87,6 +90,6 @@ The app icon (316 → 512 px) and the circular icon (352 → 482 px) are upscale
 | Landing header (`brand-badge.tsx`) | Horizontal logo | Same box width as before. The 3:1 canvas makes it about 17% taller than the Sheet v1.0 export (3.5:1). Accessible name "RPS ARENA". A-05 files are kept for rollback |
 | Landing hero (`landing-logo.tsx`) | None (A-02 artwork) | Keeps the RPS-010 approved A-02 "Rock Paper Scissors" lockup. PO decision 2026-12-15: the full logo does not replace it |
 | Online header (`src/app/online/layout.tsx`), shared by Login, Lobby, Profile, Room and RPS RANKING | Horizontal logo + "ONLINE" | At most 18rem wide, 96 px tall (82 px before). h1 accessible name stays "RPS ARENA Online" |
-| Default player avatar (`profile-avatar.tsx`): Lobby, Profile settings, RPS RANKING | Circular icon | The PNG Master circle and marks are not used: see section 1.1. The Sheet v1.0 mark has its burst cut flat at the bottom and is only 218 px wide |
+| Default player avatar (`profile-avatar.tsx`): Lobby, Online players, Profile settings, RPS RANKING | Brand Avatar Mark | Rendered at 24 px (mobile ranking), 32 px (desktop ranking, Online players), 48 px (Lobby) and 92 / 128 px (Profile settings) |
 | Browser | favicon.ico, icon.png, apple-icon.png | Next.js metadata file conventions |
 | PWA | Not applicable | The app has no web manifest. `app-icon-512.png` is ready when PWA support is approved |

@@ -1451,7 +1451,7 @@
   overflow: hidden;
   border: 3px solid var(--landing-ink-soft);
   border-radius: 9999px;
-  /* Shown only until the photo or the default avatar (the circular RPS ARENA logo) has loaded. */
+  /* Shown only until the photo or the default avatar (the Brand Avatar Mark) has loaded. */
   background: var(--online-secondary);
   color: var(--landing-white);
   box-shadow: 0 0 0 3px var(--landing-white);
