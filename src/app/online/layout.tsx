@@ -6,8 +6,8 @@ import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
 import { OnlinePresenceProvider } from "@/features/online/components/presence-provider";
 import "@/features/online/components/online.css";
 
-// Barlow Condensed Bold 700, SIL OFL 1.1 (licence: ../fonts/BarlowCondensed-OFL.txt). Only the desktop Lobby headings use
-// it (online.css), so it is not preloaded: other screens and mobile never download it.
+// Barlow Condensed Bold 700, SIL OFL 1.1 (licence: ../fonts/BarlowCondensed-OFL.txt). Only the desktop Lobby headings and
+// "Online" label use it, so it is not preloaded: other screens and mobile never download it.
 const barlowCondensed = localFont({
   src: "../fonts/BarlowCondensed-Bold.ttf",
   weight: "700",

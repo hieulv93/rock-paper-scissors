@@ -134,12 +134,18 @@ export function OnlinePlayers() {
 /**
  * Desktop page width for the Lobby (at most 42.5rem) and the Online Players sidebar. The logo and "Back to Computer Mode"
  * leave out the sidebar column (19rem + 1.5rem gap, .online-lobby-layout), so they are centred on the Lobby card; the
- * "Online" label is skewed upright (Bangers has no upright face). See LobbyWidePageStyle.
+ * "Online" label uses the upright font of the Lobby headings, about 7% larger on the same line height (see online.css).
+ * See LobbyWidePageStyle.
  */
 export const LOBBY_WIDE_PAGE_CSS = `@media (min-width: 1024px) {
   .online-page:has(> .online-lobby-layout) { width: min(100%, 63rem); }
   .online-page:has(> .online-lobby-layout) > :is(header, .online-footer) { padding-right: 20.5rem; }
-  .online-page:has(> .online-lobby-layout) .online-heading__label { transform: skewX(11deg); }
+  .online-page:has(> .online-lobby-layout) .online-heading__label {
+    font-family: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
+    font-size: 0.64em;
+    font-weight: 700;
+    line-height: 0.9375;
+  }
 }`;
 
 /**
