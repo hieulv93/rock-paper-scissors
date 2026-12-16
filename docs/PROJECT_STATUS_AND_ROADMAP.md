@@ -1,6 +1,6 @@
 # RPS ARENA — Project Status & Product Roadmap
 
-**Last reconciled:** 2026-12-14  
+**Last reconciled:** 2026-12-14; Online MVP scope decisions added 2026-12-16  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Product direction:** Hybrid — Computer Mode + Online Multiplayer  
 **Current milestone:** Online Private Room MVP merged into `main`
@@ -35,8 +35,9 @@
 - **Facebook Login:** not implemented. Google is the current Online sign-in provider.
 - **Global Leaderboard:** not implemented. WS-08 Technical Design V1.0 and Implementation Plan V1.0 are PO-approved. Only WP-00 read-only inspection is authorized; all implementation and database/security operations remain gated.
 - **Facebook Sharing:** not implemented.
-- **Quick Match / public matchmaking:** not implemented; deferred.
-- **Best of 3, rematch, timeout/forfeit and presence:** excluded from the current single-round Online MVP.
+- **Quick Match:** in the approved Online MVP scope (PO 2026-12-16); not implemented.
+- **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16; not implemented.
+- **Best of 3, rematch, voluntary forfeit and presence:** not part of the single-round milestone above; delivered in later work packages (see [Architecture Status](ARCHITECTURE_STATUS.md)).
 
 ## 2. Current MVP boundary
 
@@ -45,14 +46,20 @@
 - Keep the existing Computer game engine, rules, AI and lifecycle independent.
 - No account, network or database dependency for Computer Mode.
 
-### Online Private Room MVP
+### Online Private Room MVP — first delivered milestone
 - Exactly two authenticated human players.
 - Private Room is the entry point.
 - One round per match: each player submits one Rock/Paper/Scissors move.
 - Moves remain hidden until both players submit.
 - Server/database is authoritative for result calculation and completion.
 - Refresh/re-entry restores the persisted match state.
-- No timeout, automatic forfeit, presence system, rematch, leaderboard or public matchmaking in this MVP.
+- No timeout, automatic forfeit, presence system, rematch, leaderboard or public matchmaking in this milestone.
+
+### Approved Online MVP scope (PO 2026-12-16)
+- Two ways to play: Play with Friend (Private Room) and Quick Match.
+- Both share one Online Match system; only entry and opponent matching differ. Private Room supports Best of 3 and Best of 5; Quick Match is Best of 3 only, without rematch.
+- Time limits: 10-second Move Timeout, 15-second pre-match reconnect, 3-minute Private Room waiting period, 3-minute Quick Match search and 3-minute completed-room retention.
+- Rules: [Product Decision Register](PRODUCT_DECISION_REGISTER.md), PO-ON-01 to PO-ON-13.
 
 The original broader Online product direction remains valid, but the implemented first playable slice is deliberately narrower than the earlier Best-of-3 proposal. Do not silently treat deferred features as implemented.
 
@@ -62,7 +69,7 @@ The original broader Online product direction remains valid, but the implemented
 - Online accounts are required; Computer Mode remains Guest.
 - Facebook and Google are the intended Online login providers; Google is currently implemented. Facebook remains a future integration.
 - Account linking must be explicit; no automatic account merge.
-- Initial matchmaking direction: private-room-first. Quick Match is deferred until after the private-room experience is stable.
+- Online MVP supports both Private Room and Quick Match (PO 2026-12-16; supersedes the earlier private-room-first deferral of Quick Match).
 - Global Leaderboard display metric: Win Rate = Wins / (Wins + Losses) × 100%; Draws are excluded from the denominator and Win Rate is display-only.
 - WS-08 PO-approved ranking: Wins DESC → Draws DESC → Losses ASC; at least 10 eligible completed Online matches for an official rank; qualified all-Draw players are ranked. Competition ranking; all-time period.
 - Facebook sharing is user-initiated and separate from Facebook Login. Planned share types: Match Result and public Gamer Profile; public fields/privacy boundary must be defined before implementation.
@@ -100,9 +107,18 @@ The original broader Online product direction remains valid, but the implemented
 
 - Add Facebook Login alongside Google, following the approved provider-independent internal RPS identity model.
 - Complete explicit account-linking UX and collision handling; never auto-merge accounts.
-- Review the current single-round match experience and decide whether/when to introduce Best of 3 and mutual-consent rematch.
-- Define room lifecycle, idle-room cleanup and reconnect/disconnect policy before implementing those behaviors.
-- Keep Private Room as the stable baseline; do not add Quick Match until the private-room flow is reliable and the scope is explicitly approved.
+- Best of 3, Best of 5 and mutual-consent rematch are decided (PD-01, PD-09); this supersedes the earlier item to review whether to introduce them. For delivery status, see [Architecture Status](ARCHITECTURE_STATUS.md).
+- Keep Private Room as the stable baseline while completing the Online MVP.
+
+**Online MVP completion (scope approved 2026-12-16; implementation not authorized).** Proposed order, by dependency:
+
+| Order | Delivery item | Depends on |
+|---|---|---|
+| 1 | Shared match lifecycle: 10-second Move Timeout, round retry, timeout loss, cancelled match | Technical design of the round start and server deadlines |
+| 2 | Private Room lifecycle: 3-minute waiting expiration, 15-second pre-match reconnect, Host transfer, 3-minute completed-room retention, new room and Room Code on retry | Item 1 for closing the room of a cancelled match |
+| 3 | Quick Match: matchmaking queue, 3-minute search, server-side pairing, 15-second pre-match reconnect, then the shared match lifecycle (Best of 3, no rematch) | Item 1 |
+
+The product rules for these items are decided. Each item still needs a technical design that answers its open design questions (see Architecture Status) and separate implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
 
 ### Phase 4 — Global Leaderboard
 
@@ -134,6 +150,7 @@ The original broader Online product direction remains valid, but the implemented
 3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
 4. Decide whether to authorize a production deployment. Do not deploy automatically.
 5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
+6. Plan the Online MVP completion items in Phase 3, starting with the shared match lifecycle. Implementation needs separate authorization.
 
 ## 6. Working rules
 

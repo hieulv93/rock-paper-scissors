@@ -27,7 +27,8 @@
 - Product approval is not architecture approval or implementation authorization.
 - Hybrid Architecture Proposal v1.3 and P2-D01 v0.2 are not approved implementation baselines.
 - Do not implement Online auth, rooms, APIs, DB schema, RLS, Realtime, leaderboard or Facebook sharing until architecture baseline and task are explicitly approved.
-- Do not guess PD-03, PD-04, PD-12 or PD-14.
+- Online MVP scope, timeouts and room lifecycle follow PO-ON-01 to PO-ON-13 in the Product Decision Register. They are approved but not implemented, and do not authorize implementation.
+- Do not guess PD-12, PD-14, the invitation token design (AD-16–18) or the open design questions in Architecture Status.
 - Supabase is a POC candidate; do not assume it is configured.
 
 ## Change control

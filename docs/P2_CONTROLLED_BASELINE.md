@@ -26,8 +26,8 @@
 - POC Plan v1.0.5 supersedes v1.0.4 and references Architecture v1.6, Domain v0.3.1, API v1.2 and Matrix v0.3.4.
 
 ## Open decisions retained
-- PD-03 room expiration/cleanup.
-- PD-04 disconnect/reconnect/timeout and exceptional match outcome.
+- PD-03 room expiration/cleanup — closed by PO 2026-12-16; see the [Product Decision Register](PRODUCT_DECISION_REGISTER.md).
+- PD-04 disconnect/reconnect/timeout and exceptional match outcome — closed by PO 2026-12-16; see the Product Decision Register.
 - PD-14 public share fields/privacy.
 - AD-01–04 provider, broker, database, realtime and runtime selection.
 - AD-15 technical identity linking design.

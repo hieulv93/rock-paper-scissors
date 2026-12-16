@@ -35,7 +35,7 @@ Demonstrate the end-to-end Online game loop with two independent authenticated h
 - Numeric production latency, throughput, concurrency, availability or scale thresholds.
 - Global Leaderboard UI and ranking/query optimization. Preserve approved product semantics; validate only data representability if needed.
 - Facebook Sharing, public Gamer Profile and OG metadata.
-- Quick Match, tournaments, chat, friends/social graph, spectators and all other post-MVP features.
+- Quick Match (in the Online MVP since PO decision 2026-12-16, but outside this POC), tournaments, chat, friends/social graph, spectators and all other post-MVP features.
 - Production deployment, production data and production credentials.
 
 No money-related target or numeric performance threshold is a POC pass/fail condition. Actual provider charges must nevertheless remain within a separately approved spend cap; do not create paid resources without explicit budget authorization.

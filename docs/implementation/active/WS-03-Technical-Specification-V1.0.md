@@ -8,6 +8,8 @@
 
 > This specification records the agreed MVP scope and implementation contract. Keep implementation focused on a playable two-person Online match. Do not create additional review/documentation cycles unless an actual blocking ambiguity or security issue is found.
 
+> **Amendment 2026-12-16 (PO decisions PO-ON-01 to PO-ON-13).** The statements below about unlimited waiting and no timeout (Sections 2, 6, 11, 13 and 15) describe the original WS-03 delivery and are superseded for the approved Online MVP. The approved Online MVP now includes a 10-second Move Timeout that also applies to a player who disconnects during a match, pre-match disconnect handling, Private Room waiting expiration, completed-room retention and Quick Match. These are later work, not implemented by WS-03; see the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md).
+
 ## 1. Objective
 
 Implement the first playable Online Multiplayer flow: two authenticated human players enter a match from an existing full Private Room, each submits one Rock/Paper/Scissors move, moves remain hidden until both have submitted, and the server/database resolves and reveals the result.

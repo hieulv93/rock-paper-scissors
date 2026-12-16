@@ -56,7 +56,7 @@ Important:
 - A player can belong to several rooms that are not closed, each with an unfinished match, and may return to any of them. No "current room" is inferred; `joined_at` does not change when a room is reopened.
 - A completed match is never In Match. The result page is still a room page, so it shows In Room until the player returns to the Lobby.
 - Online is not matchmaking availability: a player may have left a waiting room or an unfinished match open.
-- These are display rules only. They end, time out or change no room or match.
+- These are display rules only. They end, time out or change no room or match. (2026-12-16: PD-03 and PD-04, open when this was written, are now decided but not implemented. Presence alone must not decide a timeout, disconnect or match eligibility, PO-ON-05.)
 - Client-supplied metadata must never be authoritative for another player's match status.
 - Offline players are not shown in the online list.
 

@@ -144,6 +144,8 @@ A forfeit can complete a match that was still in `ready`; the existing flow fill
 
 Do not introduce timeout or inactivity forfeits as part of WS-08.
 
+**Note 2026-12-16 (PO-ON-03, PO-ON-04):** Move Timeout and cancelled matches are approved for later work. A match lost through timeouts counts as a normal Win and Loss. A cancelled match must never count in W/D/L, Win Rate or eligibility. The ranking rules in this document are unchanged and also apply to Quick Match.
+
 ## 5. Match Eligibility and Aggregation
 
 ### 5.1 Eligible match conditions

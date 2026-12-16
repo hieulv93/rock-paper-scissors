@@ -1,7 +1,7 @@
 # RPS ARENA — Product Decision Register
 
 **Product baseline:** Product Scope Revision v1.3 — PO-approved; PD-11 and PD-12 synchronized.  
-**Decision sync:** 2026-12-07.  
+**Decision sync:** 2026-12-16 (Online MVP scope, Move Timeout and room lifecycle).  
 **Detailed P2 version register:** [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md).
 
 ## Approved product decisions
@@ -13,11 +13,35 @@
 | PD-06 | Eligibility | At least 10 eligible completed Online matches for an official rank; completed Draws count toward threshold. A qualified all-Draw player is ranked; Win Rate is undefined and displayed as `—`. |
 | PD-07 | Ranking order | Wins DESC → Draws DESC → Losses ASC. Win Rate is display-only and is not a ranking or tie-break criterion (PO-WS08-08, approved 2026-12-14). |
 | PD-08 | Leaderboard period | All-time initially. |
-| PD-09 | Rematch | Both players consent; rematch creates a new match record. |
-| PD-10 | Quick Match | Deferred to Post-MVP, excluded from Hybrid MVP. |
+| PD-09 | Rematch | Both players consent; rematch creates a new match record. Applies to Private Room, within the 3-minute retention after a match (PO-ON-13). Quick Match has no rematch in the MVP (PO-ON-12). |
+| PD-03 | Private Room expiration | Decided by PO 2026-12-16; previously open. Waiting room: 3 minutes (PO-ON-06 to PO-ON-08). Completed room: 3 minutes after match completion (PO-ON-13). Not implemented. |
+| PD-04 | Move Timeout and disconnect | Decided by PO 2026-12-16; previously open. 10-second Move Timeout and disconnect during a match (PO-ON-03), cancelled match (PO-ON-04), 15-second pre-match reconnect (PO-ON-05, PO-ON-11) and Host transfer (PO-ON-09). Not implemented. |
+| PD-10 | Quick Match | Changed by PO 2026-12-16: included in the Online MVP (PO-ON-01, PO-ON-02, PO-ON-10 to PO-ON-12). Supersedes "Deferred to Post-MVP, excluded from Hybrid MVP". Not implemented. |
 | PD-11 | Login providers | Facebook and Google are approved Online login providers at MVP launch. Computer Mode remains Guest. Facebook Login and Facebook Sharing are separate integrations. |
 | PD-12 | Account linking | Explicit account linking only; no automatic merge. Stable internal RPS User ID; provider + subject identity is unique. Matching email does not auto-link. Collision rejects without reassignment/merge. No account merge in MVP. Unlink only if at least one valid provider remains; unlink does not delete match history/statistics. |
 | PD-13 | Sharing | User-initiated sharing. Approved share types are Match Result and public Gamer Profile; public fields remain subject to PD-14. |
+
+## Online MVP scope, timeout and room lifecycle decisions — PO approved 2026-12-16
+
+These are product decisions. They are not implemented and do not authorize implementation, migrations, merge or deployment.
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| PO-ON-01 | Two ways to play Online | The Online MVP supports both **Play with Friend (Private Room)** and **Quick Match**. Private Room: a player creates a room, the system generates a Room Code, and a specific friend joins with the Room Code or an invitation link; Best of 3 and Best of 5 are supported. The existing Single Round option is not changed by this decision. Quick Match: the server automatically pairs two available players from a separate matchmaking queue; Best of 3 only in the MVP; no Room Code, manual room creation or code exchange. A player must never be matched into more than one match at a time. |
+| PO-ON-02 | Shared Online Match system | After pairing, both modes use the same game rules and Online rules engine, server-authoritative round and match resolution, Move Timeout, match lifecycle, result calculation, W/D/L statistics, and leaderboard eligibility and ranking rules. No second game engine or duplicated rules. Entry and opponent matching stay separate. Computer Mode and its frozen engine are not affected. |
+| PO-ON-03 | Move Timeout | **10 seconds** per round, for Single Round, Best of 3 and Best of 5. Replaces the 15 seconds discussed earlier.<br>**Start:** when the server opens the round and both players are able to submit; never while the previous result is still shown or a player still has to press Next Round. The server sets one authoritative deadline for both players; client clocks are display-only.<br>**One player has no valid move in time:** that player loses the round. The same player times out in two consecutive resolved rounds: that player loses the match.<br>**Both players time out:** the same round is retried once. Both time out again in that retry: the match is cancelled (PO-ON-04). A mutual timeout is not an individual timeout for either player; it neither increases nor resets an individual streak. The streak counts consecutive resolved rounds, not attempts within one round.<br>**Example:** A times out alone in round 1; both time out in round 2; A times out alone in the retry of round 2. A has timed out in two consecutive resolved rounds and loses the match.<br>**Disconnect during a match:** the player has only the time left in the current round. No grace period is added, and the deadline is neither paused nor extended. Without a valid move before the deadline, the rules above apply. |
+| PO-ON-04 | Cancelled match | Happens only when both players time out again in the retry of the same round. No winner or loser; no effect on W/D/L, Win Rate or leaderboard eligibility; no rematch. A Private Room is closed immediately. |
+| PO-ON-05 | Pre-match disconnect (Private Room) | If a player disconnects before the match starts, wait up to **15 seconds**. Reconnected in time: revalidate both players and start automatically when both are active. Not reconnected: create no match, remove the disconnected player and release that slot, keep the connected player in the waiting room, and let another player join with the Room Code. There is no Ready step. Presence alone is not authoritative proof of connection. If the Host is removed, see PO-ON-09. |
+| PO-ON-06 | Private Room waiting expiration | **3 minutes**, counted from room creation. An unmatched room is then closed/expired; no match or W/D/L is recorded, and the waiting player is told that the session expired and a new room is required. Polling, heartbeat, automated status checks and automatic reconnect never extend the time. |
+| PO-ON-07 | Retry after expiration | Continuing creates a **new Private Room with a new Room Code**. The expired room is not reset and its Room Code is never reused. |
+| PO-ON-08 | Waiting expiration and pre-match reconnect | The earlier deadline applies. Match starts before the 3 minutes end: the waiting expiration no longer applies. Room expires first: close the room, end the reconnect wait and create no match. The 15 seconds end first: remove the disconnected player; the room keeps only the rest of its original 3 minutes. Both end at exactly the same time: **room expiration takes priority**. Reconnecting never extends the room expiration. |
+| PO-ON-09 | Host disconnect before the match | If the Host is removed after the 15-second wait, the remaining connected player becomes Host. The room and its Room Code stay the same if the room has not expired, and the new Host keeps waiting for another player. A Host change alone never creates a new room. |
+| PO-ON-10 | Quick Match search timeout | **3 minutes** for each matchmaking request. No opponent found: the request expires, with no match and no W/D/L. The player may choose Search Again, which creates a new request; an expired request is never reused. No Room Code is generated. |
+| PO-ON-11 | Pre-match disconnect (Quick Match) | If an opponent disconnects before the match starts, wait up to **15 seconds**. Not reconnected: create no match, record no W/D/L and remove the unavailable player from the pairing; the connected player remains in matchmaking and continues searching. Never use a Room Code or a Private Room as a workaround. |
+| PO-ON-12 | Quick Match rematch | Not supported in the MVP. After a completed match, players return to the appropriate post-match or Online screen, and either may start a new matchmaking request. The previous pairing is never reused. Private Room rematch behaviour is unchanged. |
+| PO-ON-13 | Completed Private Room retention | **3 minutes** from the server-recorded `completed_at`. Both players can view the result during this time, and a rematch can start only if both agree within it. A match started by an accepted rematch stops the retention. Otherwise the room is closed when the time ends. Polling, viewing the result or reloading never extends it. |
+
+Unchanged: PD-01 Best of 3 / Best of 5 and Tie-break rules, PD-05 to PD-08 ranking rules, how both players consent to a Private Room rematch (PD-09), and voluntary departure (WS-06: leaving an active match is a forfeit; leaving closes the room).
 
 ## WS-08 Leaderboard decisions — PO approved 2026-12-14
 
@@ -38,7 +62,7 @@ The authoritative technical contract is [WS-08 Leaderboard Technical Design V1.0
 | Ref. | Decision | Compatibility boundary |
 |---|---|---|
 | PO-01 / DOM-OPEN-01 | Online Best of 3 is a distinct, versioned Online ruleset. | Preserve Computer Best of 3 exactly under frozen S1.1 v1.0.1. |
-| DOM-OPEN-02 | Canonical Online Match Outcome is WIN or DRAW. | WIN identifies winning Match Participant ID; DRAW has no winner ID; final score keyed by participant ID; participant-relative outcome derived. |
+| DOM-OPEN-02 | Canonical Online Match Outcome is WIN or DRAW. | WIN identifies winning Match Participant ID; DRAW has no winner ID; final score keyed by participant ID; participant-relative outcome derived. A cancelled match (PO-ON-04) has no outcome and is not a DRAW. |
 | DOM-OPEN-03 | Online Match, Round, Submission and Outcome are separate concepts/types. | Do not generalize/refactor Computer Engine solely to force type reuse. |
 
 These domain decisions were closed by explicit Project Owner instruction recorded in Architecture Proposal v1.6 §24. They close the listed questions only; they do not approve the full P2 Architecture Baseline.
@@ -46,12 +70,11 @@ These domain decisions were closed by explicit Project Owner instruction recorde
 ## Open decisions
 | ID | Decision | Required gate |
 |---|---|---|
-| PD-03 | Room idle expiration and cleanup | Before P3 room lifecycle implementation. |
-| PD-04 | Reconnect grace period, timeout and disconnect outcome | Before P4 gameplay/disconnect implementation. |
 | PD-14 | Exact public share result/profile fields and OG privacy boundary | Before P5 sharing implementation. |
 | AD-01–04 | Technology/provider/runtime/database/realtime selection | P2 architecture decision. |
 | AD-15 | Technical identity broker, provider mapping and account-linking design | Before P3 account/profile implementation. |
-| AD-16–18 | Public sharing strategy and invitation token security | Before sharing/invitation implementation. |
+| AD-16–18 | Public sharing strategy and invitation token security. The Private Room invitation link is an approved capability (PO-ON-01); its token design is open. The technical design must evaluate: unpredictable tokens; validation and expiration; whether the link exposes the Room Code or uses a separate token; authorization and room membership checks; replay and abuse protection. A choice that materially changes product behaviour or security exposure needs separate PO review. | Before sharing/invitation implementation. |
+| Online MVP design | Questions left by PO-ON-01 to PO-ON-13, listed under "Open design questions" in [Architecture Status](ARCHITECTURE_STATUS.md). They do not reopen the approved rules. | In the technical design, before implementation of the affected part. |
 
 ## Mandatory interpretation
 1. Approved product/domain decisions do not prove implementation.
@@ -59,7 +82,7 @@ These domain decisions were closed by explicit Project Owner instruction recorde
 3. Do not add deferred features to MVP.
 4. Facebook and Google Login do not grant permission for automatic timeline publishing.
 5. Never expose provider identifiers/tokens as public gamer IDs.
-6. Do not expose private room state, hidden moves, personal match data, room codes or reusable room identifiers in public URLs/metadata.
+6. Do not expose private room state, hidden moves, personal match data, room codes or reusable room identifiers in public URLs/metadata. The invitation link (PO-ON-01) must follow the AD-16–18 design once approved.
 7. Computer Mode must remain usable without authentication, network, database or realtime services.
 8. Online is server-authoritative. Client-supplied identity, score, winner and timestamps are not trusted.
 9. POC approval, P2 Architecture Baseline approval, implementation authorization and production release are separate gates.
