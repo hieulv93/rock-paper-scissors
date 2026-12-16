@@ -1,7 +1,7 @@
 # Online MVP Phase 2 – Private Room Lifecycle: Implementation
 
 **Implementation:** authorized by the PO on 2026-12-16; on branch `feat/online-mvp-phase2-room-lifecycle`, not merged  
-**Released:** no. The migration has not run on Supabase, and the switch `room_lifecycle` is off  
+**Released:** no. The migration is on the shared Supabase project (seen 2026-12-16), and the switch `room_lifecycle` is off  
 **Details and reasons:** [Technical Design](ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), Sections 4, 7, 8, 9 and 12
 
 ## Scope
@@ -56,7 +56,7 @@ Players' requests settle overdue rooms at once; the existing one-minute job does
 - Rooms created before the migration are marked `lifecycle_managed = false` and have no expiry. The new code never expires, empties or cancels them. No expiry is invented for them.
 - **While the switch is on they still count as an activity.** Their players cannot create or join another room until they return to or leave the old one. Leaving a running match is a forfeit and counts as a loss.
 - `select public.rps_online_health();` reports them as `legacyActiveMatches` and `legacyOpenRooms`.
-- **Before activation on the shared project:** run the inventory of Technical Design Section 15.3 and decide PO-Q10.
+- **Before activation on the shared project:** run `supabase/operations/phase2_legacy_inventory.sql`, then end the confirmed test records with `phase2_legacy_cleanup.sql`.
 
 ## Acceptance criteria and tests
 

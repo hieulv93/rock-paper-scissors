@@ -279,9 +279,23 @@ export function getMyActivity(supabase: ServerSupabase) {
   return callOptionalRpc<{ roomLifecycle: boolean; activity: OnlineActivityView | null }>(supabase, "rps_get_my_activity", {});
 }
 
-/** WS-03A: start, or idempotently retrieve, the active match of a full Private Room the caller belongs to. */
-export function startOnlineMatch(supabase: ServerSupabase, roomId: string) {
-  return callRpc<MatchStateView>(supabase, "rps_start_match", { p_room_id: roomId });
+/** Answers of rps_start_match that also undo what it had recorded or settled in a room with a lifecycle. */
+const START_UNDONE = new Set<OnlineErrorCode>(["OPPONENT_AWAY", "ROOM_NOT_FULL", "ROOM_CLOSED"]);
+
+/**
+ * WS-03A: start, or idempotently retrieve, the active match of a full Private Room the caller belongs to.
+ *
+ * Phase 2: pages loaded before the release know only this request. When it is refused, the database also undoes the
+ * caller's contact, so two such players could never both count as connected. The room sync then records the contact (and
+ * applies what is overdue) for good, and starts the match if both are connected. It only reads while the switch is off.
+ */
+export async function startOnlineMatch(supabase: ServerSupabase, roomId: string): Promise<OnlineResult<MatchStateView>> {
+  const started = await callRpc<MatchStateView>(supabase, "rps_start_match", { p_room_id: roomId });
+  if (started.ok || !START_UNDONE.has(started.code)) return started;
+  const synced = await syncRoom(supabase, roomId);
+  if (!synced.ok) return started;
+  if (synced.data.removed) return { ok: false, code: "ROOM_NOT_FOUND" };
+  return synced.data.match ? { ok: true, data: synced.data.match } : started;
 }
 
 /** WS-03A: participant-only, viewer-specific match state; moves are returned only once the match is completed. */
