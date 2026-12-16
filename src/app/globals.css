@@ -9,6 +9,12 @@
   --brand-yellow: #ffc400;
   --brand-ink: #0b1e4b;
   --brand-white: #ffffff;
+  /* Result titles (WIN / LOSE / DRAW, round and match) of Computer Mode and Online. */
+  --font-result: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
+  --result-win: #16a34a;
+  --result-lose: #dc2626;
+  --result-draw: #f97316;
+  --result-shadow: 0 0.04em 0 rgb(7 29 80 / 0.6);
 }
 
 @theme inline {
@@ -1318,7 +1324,7 @@ body {
   white-space: nowrap;
 }
 /* The match result uses the result slot's size but a slightly smaller face, so "MATCH LOST" fits narrow phones. */
-.quick-play-result__label--match { font-size: calc(var(--rps-result-size) * 0.8); }
+.quick-play-result__label.quick-play-result__label--match { font-size: calc(var(--rps-result-size) * 0.85); }
 
 .quick-play__stage {
   display: flex;
@@ -1431,17 +1437,20 @@ body {
   height: var(--rps-result-size);
 }
 
+/* About 7% above the slot's size: the capitals are lower than those of Bangers. The line still fits the slot. */
 .quick-play-result__label {
-  font-family: var(--font-display);
-  font-size: var(--rps-result-size);
-  font-weight: 400;
-  line-height: 1;
+  font-family: var(--font-result);
+  font-size: calc(var(--rps-result-size) * 1.06);
+  font-style: normal;
+  font-weight: 700;
+  line-height: 0.94;
   letter-spacing: 0.05em;
+  text-shadow: var(--result-shadow);
   white-space: nowrap;
 }
-.quick-play-result__label--win { color: #1d4ed8; }
-.quick-play-result__label--lose { color: #b91c1c; }
-.quick-play-result__label--draw { color: #0f172a; }
+.quick-play-result__label--win { color: var(--result-win); }
+.quick-play-result__label--lose { color: var(--result-lose); }
+.quick-play-result__label--draw { color: var(--result-draw); }
 /* A light fade-in inside the reserved slot (opacity / scale only: no layout change). */
 @media (prefers-reduced-motion: no-preference) {
   .quick-play-result__label { animation: rps-result-in 280ms ease-out both; }

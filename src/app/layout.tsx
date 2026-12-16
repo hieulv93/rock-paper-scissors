@@ -12,6 +12,16 @@ const bangers = localFont({
   variable: "--font-bangers",
 });
 
+// Barlow Condensed Bold 700, SIL OFL 1.1 (licence: ./fonts/BarlowCondensed-OFL.txt). Upright: the result titles of every
+// game (--font-result in globals.css) and the headings of the Online screens (--online-title in online.css).
+const barlowCondensed = localFont({
+  src: "./fonts/BarlowCondensed-Bold.ttf",
+  weight: "700",
+  style: "normal",
+  display: "swap",
+  variable: "--font-barlow-condensed",
+});
+
 export const metadata: Metadata = {
   title: "RPS ARENA",
   applicationName: "RPS ARENA",
@@ -24,7 +34,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${bangers.variable} h-full antialiased`}
+      className={`${bangers.variable} ${barlowCondensed.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

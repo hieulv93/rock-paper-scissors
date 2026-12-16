@@ -1328,8 +1328,7 @@
 
 /* Result: Computer Mode's result presentation — its light blue → white → red gameplay plate (.quick-play__panel) and
    its result label (.quick-play-result__label: same visual size, spacing and fade-in) in the Online heading type, with the
-   outcome colours of its session badges: win green, lose bright red, draw orange (orange-600 rather than the badge's
-   orange-500, which is too light for text on the near-white plate). */
+   outcome colours and shadow shared by every game (--result-* in globals.css). */
 .online-match__result {
   display: grid;
   place-items: center;
@@ -1348,9 +1347,9 @@
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
-.online-match__result-label--win { color: #15803d; }
-.online-match__result-label--lose { color: #dc2626; }
-.online-match__result-label--draw { color: #ea580c; }
+.online-match__result-label--win { color: var(--result-win); text-shadow: var(--result-shadow); }
+.online-match__result-label--lose { color: var(--result-lose); text-shadow: var(--result-shadow); }
+.online-match__result-label--draw { color: var(--result-draw); text-shadow: var(--result-shadow); }
 @media (prefers-reduced-motion: no-preference) {
   .online-match__result-label { animation: rps-result-in 280ms ease-out both; }
 }
