@@ -32,7 +32,6 @@ test("Computer Mode never contacts Supabase or the Online area", async ({ page }
 test.describe("Multiplayer Entry", () => {
   test("PLAY ONLINE sits directly below PLAY NOW as a secondary action; PLAY NOW keeps its prominence", async ({ page }) => {
     await openLanding(page);
-    const viewport = page.viewportSize()!;
     const play = await boxOf(landing.playNow(page));
     const online = await boxOf(landing.playOnline(page));
     const options = await boxOf(landing.gameOptions(page));
@@ -46,16 +45,9 @@ test.describe("Multiplayer Entry", () => {
     expect(online.width).toBeLessThan(play.width);
     expect(Math.abs(online.width - options.width)).toBeLessThanOrEqual(1);
 
-    if (viewport.width >= 768 && viewport.width > viewport.height) {
-      // Desktop: one row, PLAY ONLINE left of GAME OPTIONS, same top.
-      expect(right(online)).toBeLessThanOrEqual(options.x);
-      expect(Math.abs(online.y - options.y)).toBeLessThanOrEqual(2);
-    } else {
-      // Mobile 390 × 844: stacked, PLAY ONLINE above GAME OPTIONS, equal painted gaps.
-      expect(bottom(online)).toBeLessThanOrEqual(options.y);
-      const gaps = [online.y - bottom(play), options.y - bottom(online), strip.y - bottom(options)];
-      expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThanOrEqual(2);
-    }
+    // One row at every size, PLAY ONLINE left of GAME OPTIONS, same top.
+    expect(right(online)).toBeLessThanOrEqual(options.x);
+    expect(Math.abs(online.y - options.y)).toBeLessThanOrEqual(2);
 
     const metrics = await scrollMetrics(page);
     expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);

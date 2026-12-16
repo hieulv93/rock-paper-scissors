@@ -1,22 +1,7 @@
-import { computerHandWebP, landingAssets, playerHandWebP } from "./landing-assets";
-import { ResponsiveWebPArtDirectedImage } from "./responsive-webp-image";
+import { homepageV3 } from "./landing-assets";
+import { ArtDirectedImage } from "./art-directed-image";
 
-/** Decorative Player (blue scissors, A-03) and Computer (red rock, A-04) characters (RPS-010 E5, E6). */
+/** Decorative Player (blue scissors) and Computer (red rock) characters, each with its desktop and portrait drawing. */
 export function CharacterHand({ side }: { side: "player" | "computer" }) {
-  const art =
-    side === "player"
-      ? { desktop: landingAssets.playerHandDesktop, portrait: landingAssets.playerHandMobile, variants: playerHandWebP }
-      : { desktop: landingAssets.computerHandDesktop, portrait: landingAssets.computerHandMobile, variants: computerHandWebP };
-
-  // RPS-017. SVG rollback: <ArtDirectedImage desktop={art.desktop} portrait={art.portrait} ... /> from
-  // "./art-directed-image", with the same alt / eager / testId / className props.
-  return (
-    <ResponsiveWebPArtDirectedImage
-      {...art}
-      alt=""
-      eager
-      testId={`${side}-hand`}
-      className={`landing-hand landing-hand--${side}`}
-    />
-  );
+  return <ArtDirectedImage {...homepageV3[side]} alt="" eager testId={`${side}-hand`} className={`landing-hand landing-hand--${side}`} />;
 }

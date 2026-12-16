@@ -1,6 +1,4 @@
 import type { Ref } from "react";
-import { helpWebP, landingAssets } from "./landing-assets";
-import { ResponsiveWebPImage } from "./responsive-webp-image";
 
 interface HelpButtonProps {
   onClick: () => void;
@@ -8,21 +6,19 @@ interface HelpButtonProps {
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** The single Landing utility control (RPS-010 Q4, CI-01). */
+/** Opens Help; one of the icons of the top navigation. */
 export function HelpButton({ onClick, expanded, ref }: HelpButtonProps) {
   return (
     <button
       ref={ref}
       type="button"
-      className="landing-control landing-help"
+      className="landing-control landing-nav__button"
       aria-label="Help"
       aria-haspopup="dialog"
       aria-expanded={expanded}
       onClick={onClick}
     >
-      {/* RPS-017. SVG rollback: <Image {...landingAssets.help} alt="" aria-hidden="true" loading="eager" /> */}
-      <ResponsiveWebPImage variants={helpWebP} width={landingAssets.help.width} height={landingAssets.help.height} ariaHidden />
-      <span className="landing-help__glyph" aria-hidden="true">
+      <span className="landing-nav__glyph" aria-hidden="true">
         ?
       </span>
     </button>

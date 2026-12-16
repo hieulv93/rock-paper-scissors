@@ -103,32 +103,55 @@ body {
   flex-direction: column;
 }
 
+
 .landing-header {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   display: flex;
   align-items: center;
-  justify-content: flex-end; /* Help only: the banner carries the logo */
-  gap: 12px;
-  padding: calc(33 * var(--u)) max(12px, calc(28 * var(--u))) 0;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(32 * var(--u)) max(10px, calc(28 * var(--u))) 0;
 }
 
 .landing-brand {
-  position: relative;
-  container-type: inline-size;
   flex: 0 1 auto;
-  width: max(120px, calc(340 * var(--u)));
+  width: max(118px, calc(372 * var(--u)));
   min-width: 0;
-  line-height: 0;
 }
 
-.landing-brand img,
-.landing-logo img,
-.landing-hand,
-.landing-hand img {
-  display: block;
-  width: 100%;
-  height: auto;
+.landing-brand img { display: block; width: 100%; height: auto; }
+
+/* Top navigation: Ranking, Help and Settings as square icon buttons. */
+.landing-nav {
+  display: flex;
+  flex: none;
+  gap: max(5px, calc(17 * var(--u)));
+}
+
+.landing-nav__button {
+  display: grid;
+  place-items: center;
+  width: max(44px, calc(95 * var(--u)));
+  height: max(44px, calc(95 * var(--u)));
+  padding: 0;
+  border: max(2px, calc(5 * var(--u))) solid var(--landing-white);
+  border-radius: 24%;
+  background: linear-gradient(180deg, #1b3472, var(--landing-navy) 60%);
+  box-shadow: 0 0 0 max(1px, calc(4 * var(--u))) var(--landing-ink);
+  color: var(--landing-white);
+  transition: filter 120ms ease;
+}
+
+.landing-nav__button:hover { filter: brightness(1.25); }
+.landing-nav__button > svg,
+.landing-nav__button > img { width: 84%; height: auto; }
+
+.landing-nav__glyph {
+  font-family: var(--font-display);
+  font-size: max(1.75rem, calc(66 * var(--u)));
+  font-weight: 700;
+  line-height: 1;
 }
 
 .landing-main {
@@ -138,162 +161,33 @@ body {
   flex-direction: column;
   align-items: center;
   width: 100%;
-  padding-bottom: calc(70 * var(--u));
+  padding-bottom: calc(76 * var(--u));
 }
 
+/* Title artwork (790 : 520) and the two characters, whose arms run to the edges of the screen. Spare height goes above and
+   below the characters and under the mode strip. */
 .landing-logo {
   position: relative;
   z-index: 1;
-  margin: calc(18 * var(--u)) 0 0;
-  /* M-03: about 70% of the frame width when the height allows it; never smaller than the contain-fitted size. */
-  width: clamp(calc(477 * var(--u)), calc((100dvh - 1177 * var(--u) - 8px) * 479 / 470), calc(659 * var(--u)));
-  line-height: 0;
-  container-type: inline-size;
+  width: calc(800 * var(--u));
+  margin: calc(8 * var(--u)) 0 0;
 }
 
-/* Homepage banner (3 : 1), scaled as a whole and never cropped. Its edges fade into the page background (mask in
-   landing-banner.tsx). Portrait: across the screen, a fixed gap above PLAY NOW; the spare height is shared above the banner
-   and under the mode strip. Desktop: see the composition below. */
-.landing-banner {
-  position: relative;
-  z-index: 1;
-  width: min(100%, calc(1300 * var(--u)));
-  margin: auto 0 calc(40 * var(--u));
-  line-height: 0;
-}
-
-.landing-banner img {
-  display: block;
-  width: 100%;
-  height: auto;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-}
-
-.landing-banner__lettering {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-/* ------------------------------------------------------------------------
-   Artwork lettering (typography refactor). The lettering that A-02, A-05 and
-   A-06 used to carry as outlined paths / SVG <text> is HTML text laid over the
-   "-artwork" image. Every value is the artwork's own, in its viewBox units
-   (--vb = one viewBox unit, from the host's container width), so the text
-   scales exactly with the image:
-     A-02  Bangers 81.9 / 81.9 / 75.1, #111 outline 11 painted under the fill
-     A-05  Bangers 70, white, #111 outline 5 painted under the fill
-     A-06  Arial Black 900, 330, white, #111 outline 15, centred on x 256
-   The ::before strut is a zero-width box as tall as the baseline's distance
-   from the viewBox top; with line-height 0 it puts the text baseline exactly
-   at the original baseline, independent of font ascent/descent metrics.
-   A-02 and A-05 words are anchored at their horizontal centre (--cx = the
-   centre of the word's Bangers advance box), so a fallback face of another
-   width, shown until Bangers loads or if it fails, stays centred on the
-   same axis instead of growing to the right. A-06 is centred by text-align.
-   ------------------------------------------------------------------------ */
-.landing-logo__word,
-.landing-brand__text,
-.landing-help__glyph {
-  position: absolute;
-  top: 0;
-  font-style: normal;
-  font-kerning: normal;
-  line-height: 0;
-  letter-spacing: normal;
-  white-space: nowrap;
-  paint-order: stroke fill;
-  pointer-events: none;
-}
-
-.landing-logo__word::before,
-.landing-brand__text::before,
-.landing-help__glyph::before {
-  content: "";
-  display: inline-block;
-  height: calc(var(--baseline) * var(--vb));
-}
-
-/* Fallback for the A-02 / A-05 lettering only (PO-approved, 2026-12-09): the same local Arial as
-   next/font's "bangers Fallback", at size-adjust 66% instead of 83.35%, so text shown before Bangers
-   loads (or if it fails) stays inside the logo plate and clear of the badge star. Bangers is unaffected. */
-@font-face {
-  font-family: "RPS Lettering Fallback";
-  src: local("Arial");
-  size-adjust: 66%;
-}
-
-/* A-05 only (PO-approved, 2026-12-09): 60% so the upright fallback R clears the badge crown. */
-@font-face {
-  font-family: "RPS Badge Fallback";
-  src: local("Arial");
-  size-adjust: 60%;
-}
-
-.landing-logo__word,
-.landing-brand__text {
-  left: calc(var(--offset-x, 0px) + var(--cx) * var(--vb));
-  translate: -50% 0;
-  /* "bangers" is the next/font family name (from the localFont const in app/layout.tsx); listing it
-     directly skips next/font's wider "bangers Fallback". */
-  font-family: bangers, "RPS Lettering Fallback", Impact, "Arial Black", sans-serif;
-  font-weight: 400;
-  font-size: calc(var(--size) * var(--vb));
-}
-
-/* A-02: viewBox 24 0 461 452, width-bound in the 479 × 470 box (0.17 px vertical letterbox). */
-.landing-logo__word {
-  --vb: calc(100cqw / 461);
-  top: calc((470 / 479 - 452 / 461) * 50cqw);
-  text-transform: uppercase;
-  -webkit-text-stroke: calc(8 * var(--vb)) var(--landing-ink-main);
-}
-
-.landing-logo__word--rock { --cx: 226.06; --baseline: 200.85; --size: 81.9; color: #ed1526; }
-.landing-logo__word--paper { --cx: 229.31; --baseline: 276.87; --size: 81.9; color: #ffcf00; }
-.landing-logo__word--scissors { --cx: 228.13; --baseline: 348.08; --size: 75.1; color: #00c9ed; }
-
-/* A-05: viewBox 0 22 586 171, height-bound in the 326 × 95 box (0.22 px horizontal letterbox). */
-.landing-brand__text {
-  --vb: calc(100cqw * 95 / 171 / 326);
-  --offset-x: calc((1 - 586 * 95 / 171 / 326) * 50cqw);
-  --cx: 329.99;
-  --baseline: 112.09;
-  --size: 70;
-  font-family: bangers, "RPS Badge Fallback", Impact, "Arial Black", sans-serif;
-  color: var(--landing-white);
-  -webkit-text-stroke: calc(4 * var(--vb)) var(--landing-ink-soft);
-}
-
-/* A-06: viewBox 0 0 512 512; text-anchor="middle" at x 256 is the centred line box. */
-.landing-help__glyph {
-  --vb: calc(100cqw / 512);
-  --baseline: 365;
-  right: 0;
-  left: 0;
-  color: var(--landing-white);
-  font-family: "Arial Black", Arial, sans-serif;
-  font-weight: 900;
-  font-size: calc(330 * var(--vb));
-  text-align: center;
-  -webkit-text-stroke: calc(10 * var(--vb)) var(--landing-navy);
-}
+.landing-logo img { display: block; width: 100%; height: auto; }
 
 .landing-hands {
-  display: flex;
-  flex: 1 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  width: min(100%, calc(1100 * var(--u)));
-  padding: calc(10 * var(--u)) calc(10 * var(--u)) 0;
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: calc(338 * var(--u));
+  margin: auto 0;
   pointer-events: none;
 }
 
-.landing-hand--player { width: calc(419 * var(--u)); }
-.landing-hand--computer { width: calc(412 * var(--u)); }
+.landing-hand { position: absolute; }
+.landing-hand img { display: block; width: 100%; height: auto; }
+.landing-hand--player { top: calc(-28 * var(--u)); left: 0; width: calc(483 * var(--u)); }
+.landing-hand--computer { top: calc(-8 * var(--u)); right: 0; width: calc(444 * var(--u)); }
 
 .landing-decor {
   position: absolute;
@@ -302,22 +196,17 @@ body {
   pointer-events: none;
 }
 
-.landing-decor img {
-  position: absolute;
-  display: block;
-  height: auto;
-}
-
-.landing-decor__star-a { left: calc(50% - 400 * var(--u)); top: calc(60 * var(--u)); width: calc(80 * var(--u)); }
-.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(90 * var(--u)); width: calc(70 * var(--u)); }
-.landing-decor__cloud-a { left: calc(50% - 400 * var(--u)); top: calc(170 * var(--u)); width: calc(90 * var(--u)); }
-.landing-decor__cloud-b { left: calc(50% + 250 * var(--u)); top: calc(190 * var(--u)); width: calc(90 * var(--u)); }
+.landing-decor img { position: absolute; height: auto; }
+.landing-decor__star-a { left: calc(50% - 368 * var(--u)); top: calc(66 * var(--u)); width: calc(100 * var(--u)); }
+.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(160 * var(--u)); width: calc(80 * var(--u)); }
+.landing-decor__cloud-a { left: calc(50% - 438 * var(--u)); top: calc(330 * var(--u)); width: calc(82 * var(--u)); }
+.landing-decor__cloud-b { left: calc(50% + 366 * var(--u)); top: calc(330 * var(--u)); width: calc(82 * var(--u)); }
 
 /* Shared control treatment and a two-tone focus ring (white inside black) that
    keeps >= 3:1 against blue, red, yellow and navy (AX-06). */
 .landing-control {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -336,23 +225,6 @@ body {
   pointer-events: none;
 }
 
-.landing-help {
-  flex: none;
-  width: max(44px, calc(90 * var(--u)));
-  height: max(44px, calc(90 * var(--u)));
-  padding: 0;
-  border: 0;
-  border-radius: 24%;
-  background: transparent;
-  container-type: inline-size;
-}
-
-.landing-help img {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
 .landing-play,
 .landing-online,
 .landing-leaderboard,
@@ -361,7 +233,7 @@ body {
   align-items: center;
   justify-content: center;
   border-style: solid;
-  border-color: var(--landing-ink-soft);
+  border-color: var(--landing-ink);
   border-radius: 9999px;
   font-family: var(--font-display);
   font-weight: 700;
@@ -369,7 +241,9 @@ body {
   line-height: 1;
   letter-spacing: 0.01em;
   text-align: center;
+  text-decoration: none;
   text-transform: uppercase;
+  white-space: nowrap;
   transition: filter 120ms ease;
 }
 
@@ -378,101 +252,94 @@ body {
 .landing-leaderboard:hover,
 .landing-options:hover { filter: brightness(1.08); }
 
+/* PLAY NOW: glossy yellow with an orange lower lip and two highlights. */
+.landing-play-wrap {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.landing-play-wrap__burst { display: none; }
+
 .landing-play {
-  margin-top: calc(20 * var(--u));
-  width: min(100% - 24px, max(calc(771 * var(--u)), 14rem));
-  min-height: max(44px, calc(160 * var(--u)));
-  gap: calc(28 * var(--u));
-  padding: calc(8 * var(--u)) calc(40 * var(--u));
-  border-width: max(2px, calc(7 * var(--u)));
-  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  width: min(100% - 24px, max(calc(758 * var(--u)), 14rem));
+  min-height: max(52px, calc(172 * var(--u)));
+  gap: calc(34 * var(--u));
+  padding: calc(8 * var(--u)) calc(30 * var(--u));
+  border-width: max(2px, calc(8 * var(--u)));
+  background:
+    radial-gradient(ellipse 5% 12% at 7.5% 24%, rgb(255 255 255 / 0.95) 60%, transparent 66%),
+    radial-gradient(ellipse 1.6% 6% at 12% 16%, rgb(255 255 255 / 0.95) 60%, transparent 70%),
+    linear-gradient(180deg, #ffef3a, #ffdc0f 45%, #ffc800 80%, #ff9d00 81%, #f97a00);
   color: var(--landing-navy);
-  font-size: max(1.75rem, calc(106 * var(--u)));
-  text-shadow: 0 2px 0 rgb(255 255 255 / 0.6);
+  font-size: max(1.875rem, calc(112 * var(--u)));
   box-shadow:
-    inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.45),
+    inset 0 max(1px, calc(5 * var(--u))) 0 rgb(255 255 255 / 0.75),
     0 0 0 max(2px, calc(7 * var(--u))) var(--landing-white),
-    0 max(4px, calc(14 * var(--u))) 0 max(2px, calc(7 * var(--u))) rgb(7 29 80 / 0.5);
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(7 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
 .landing-play__icon {
   flex: none;
-  width: max(1.75rem, calc(100 * var(--u)));
+  width: max(1.75rem, calc(106 * var(--u)));
   height: auto;
 }
 
-.landing-options {
-  margin-top: calc(35 * var(--u));
-  width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
-  min-height: max(44px, calc(100 * var(--u)));
-  gap: calc(20 * var(--u));
-  padding: calc(6 * var(--u)) calc(30 * var(--u));
-  border-width: max(2px, calc(8 * var(--u)));
-  background: var(--landing-navy);
-  color: var(--landing-white);
-  font-size: max(1.125rem, calc(60 * var(--u)));
-  box-shadow:
-    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
-    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
-}
-
-.landing-options__icon {
-  flex: none;
-  width: max(1.25rem, calc(60 * var(--u)));
-  height: auto;
-}
-
-/* Multiplayer Entry UX: PLAY ONLINE directly below PLAY NOW, with GAME OPTIONS, as the secondary actions. PLAY ONLINE
-   takes the GAME OPTIONS treatment and size (secondary, never competing with PLAY NOW) and the margin GAME OPTIONS had
-   below PLAY NOW; GAME OPTIONS keeps the spacing the mode strip had below it, so every stacked gap stays equal. */
+/* PLAY ONLINE, RPS RANKING and GAME OPTIONS: one row of navy pills. In portrait RPS RANKING is the trophy of the top
+   navigation, so the two others keep readable labels. */
 .landing-secondary {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
+  justify-content: center;
+  gap: max(12px, calc(28 * var(--u)));
+  width: min(100% - 24px, max(calc(800 * var(--u)), 17.5rem));
+  margin-top: calc(34 * var(--u));
 }
 
 .landing-online,
-.landing-leaderboard {
-  margin-top: calc(35 * var(--u));
-  width: min(100% - 24px, max(calc(565 * var(--u)), 11rem));
-  min-height: max(44px, calc(100 * var(--u)));
-  padding: calc(6 * var(--u)) calc(30 * var(--u));
-  border-width: max(2px, calc(8 * var(--u)));
-  background: var(--landing-navy);
+.landing-leaderboard,
+.landing-options {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: max(44px, calc(94 * var(--u)));
+  gap: max(5px, calc(14 * var(--u)));
+  padding: calc(6 * var(--u)) max(5px, calc(16 * var(--u)));
+  border-width: max(2px, calc(5 * var(--u)));
+  background: linear-gradient(180deg, #1b3472, var(--landing-navy) 55%);
   color: var(--landing-white);
-  font-size: max(1.125rem, calc(60 * var(--u)));
-  text-decoration: none;
+  font-size: max(1rem, calc(49 * var(--u)));
   box-shadow:
-    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
-    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
+    0 0 0 max(2px, calc(5 * var(--u))) var(--landing-white),
+    0 max(3px, calc(8 * var(--u))) 0 max(2px, calc(5 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
-/* WS-08 WP-05: LEADERBOARD takes the PLAY ONLINE treatment, with a trophy like GAME OPTIONS' gear. */
-.landing-leaderboard { gap: calc(20 * var(--u)); }
+.landing-leaderboard { display: none; }
 
+.landing-options__icon,
 .landing-leaderboard__icon {
   flex: none;
-  width: max(1.25rem, calc(60 * var(--u)));
+  width: max(1.125rem, calc(54 * var(--u)));
   height: auto;
 }
 
 .landing-strip {
   position: relative;
-  z-index: 1;
+  z-index: 3;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: calc(35 * var(--u)) 0 auto;
-  width: min(100% - 24px, max(calc(829 * var(--u)), 18rem));
-  padding: calc(14 * var(--u)) calc(10 * var(--u));
-  border: max(2px, calc(8 * var(--u))) solid var(--landing-gold);
-  border-radius: calc(36 * var(--u));
-  background: var(--landing-navy);
+  width: min(100% - 24px, max(calc(808 * var(--u)), 17.5rem));
+  min-height: calc(168 * var(--u));
+  margin: calc(34 * var(--u)) 0 auto;
+  padding: calc(14 * var(--u)) calc(8 * var(--u));
+  border: max(2px, calc(5 * var(--u))) solid #ffe04a;
+  border-radius: calc(40 * var(--u));
+  background: linear-gradient(180deg, #14296a, var(--landing-navy) 50%);
   box-shadow:
-    0 0 0 max(2px, calc(6 * var(--u))) rgb(255 255 255 / 0.92),
-    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.45);
+    0 0 0 max(1px, calc(4 * var(--u))) var(--landing-white),
+    0 max(3px, calc(9 * var(--u))) 0 max(1px, calc(4 * var(--u))) rgb(7 29 80 / 0.5);
   list-style: none;
 }
 
@@ -483,216 +350,31 @@ body {
   justify-content: center;
   gap: calc(8 * var(--u));
   min-width: 0;
-  padding: 0 calc(8 * var(--u));
+  padding: 0 calc(6 * var(--u));
   text-align: center;
 }
 
 .landing-strip__item + .landing-strip__item {
-  border-left: max(1px, calc(4 * var(--u))) solid rgb(255 255 255 / 0.35);
+  border-left: max(1px, calc(3 * var(--u))) solid rgb(255 255 255 / 0.65);
 }
 
 .landing-strip__icon {
   flex: none;
-  width: max(1.5rem, calc(72 * var(--u)));
+  width: max(1.5rem, calc(84 * var(--u)));
   height: auto;
 }
 
 .landing-strip__label {
   color: var(--landing-white);
   font-family: var(--font-display);
-  font-size: max(0.9375rem, calc(42 * var(--u)));
+  font-size: max(0.9375rem, calc(38 * var(--u)));
   font-weight: 700;
   font-style: normal;
-  line-height: 1.05;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+  max-width: 4.3em; /* two lines, as in the reference */
+  line-height: 0.95;
 }
 
-/* RPS-016: phone portrait spacing between PLAY NOW, GAME OPTIONS and the mode strip. Two empty spacers
-   (the ::before / ::after flex items of .landing-main, placed between the controls by `order`) take the
-   frame's spare height ahead of the hands area and stop at --landing-control-gap of visible background
-   between adjacent controls. The visible gap is a margin minus the outer box-shadows that overhang it
-   (the upper control's drop shadow and the lower control's outline ring); the spacer adds what is missing.
-   Spacers only use existing spare height, so a phone without any keeps the previous spacing and never
-   scrolls because of them. Margins, sizes and the tablet / desktop composition are unchanged. */
-@media (max-width: 767px) and (orientation: portrait) {
-  .landing-main { --landing-control-gap: 22px; }
-
-  .landing-main::before,
-  .landing-main::after {
-    content: "";
-    flex: 1000 0 0;
-    pointer-events: none;
-  }
-
-  .landing-main::before {
-    order: 1;
-    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u)))));
-  }
-
-  /* The secondary wrapper's children join the main stack so a third spacer (the wrapper's ::before) can keep the
-     PLAY ONLINE → GAME OPTIONS gap equal to the others. Same shadow terms as GAME OPTIONS → mode strip. */
-  .landing-secondary { display: contents; }
-
-  .landing-online { order: 2; }
-
-  .landing-secondary::before {
-    content: "";
-    order: 3;
-    flex: 1000 0 0;
-    pointer-events: none;
-    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
-  }
-
-  .landing-options { order: 4; }
-
-  .landing-main::after {
-    order: 5;
-    max-height: max(0px, calc(var(--landing-control-gap) - 35 * var(--u) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u)))));
-  }
-
-  .landing-strip { order: 6; }
-
-  /* WS-08 WP-05: LEADERBOARD joins the PLAY ONLINE line as a compact trophy button just right of it, so the stack keeps
-     its two secondary rows (no extra height) and the approved RPS-010 geometry: PLAY ONLINE and GAME OPTIONS keep their
-     width and stay centred. Its label stays in the accessible name (visually hidden here, as on short phones). */
-  .landing-secondary {
-    display: grid;
-    grid-template-columns: 1fr min(100% - 24px, max(calc(565 * var(--u)), 11rem)) 1fr;
-    column-gap: 10px;
-    row-gap: var(--landing-control-gap);
-    order: 2;
-    margin-top: calc(35 * var(--u));
-  }
-
-  .landing-secondary::before { content: none; }
-
-  .landing-online,
-  .landing-options {
-    grid-column: 2;
-    order: 0;
-    width: 100%;
-    margin-top: 0;
-  }
-
-  .landing-online { grid-row: 1; }
-
-  .landing-options { grid-row: 2; }
-
-  .landing-leaderboard {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: start;
-    order: 0;
-    width: max(48px, calc(100 * var(--u)));
-    margin-top: 0;
-    padding-inline: 0;
-  }
-
-  .landing-leaderboard > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* Multiplayer Entry UX: portrait screens too short to stack a fourth control (measured: stacking fits only up to a
-   width/height ratio of about 0.46 – 0.48) put the two secondary actions in one row in the former GAME OPTIONS row,
-   as on desktop, instead of scrolling or shrinking PLAY NOW or the approved artwork. Taller phones keep the stack. */
-@media (orientation: portrait) and (min-aspect-ratio: 47/100),
-  (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
-  .landing-secondary {
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    order: 2;
-    width: min(100% - 24px, max(calc(860 * var(--u)), 18rem));
-    margin-top: calc(35 * var(--u));
-    gap: max(12px, calc(30 * var(--u)));
-  }
-
-  .landing-secondary::before { content: none; }
-
-  .landing-strip { order: 6; }
-
-  /* Desktop row proportions (400u buttons, 42u text, 50u icon) so both labels stay on one line. */
-  .landing-online,
-  .landing-leaderboard,
-  .landing-options {
-    flex: 0 1 calc(400 * var(--u));
-    min-width: 0;
-    margin-top: 0;
-    width: auto;
-    min-height: max(44px, calc(75 * var(--u)));
-    padding-inline: max(6px, calc(20 * var(--u)));
-    font-size: max(0.9375rem, calc(42 * var(--u)));
-    white-space: nowrap;
-  }
-
-  .landing-options__icon { width: max(1rem, calc(50 * var(--u))); }
-
-  .landing-leaderboard__icon { width: max(1rem, calc(50 * var(--u))); }
-}
-
-/* WS-08 WP-05: short phones (the single-row layout above, below tablet width) have no room for another row or a third
-   label, so LEADERBOARD joins the row as a compact trophy button between PLAY ONLINE and GAME OPTIONS. Its label stays
-   in the accessible name (visually hidden here). Tablets in portrait keep three labelled buttons. */
-@media (orientation: portrait) and (max-width: 767px) and (min-aspect-ratio: 47/100),
-  (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
-  .landing-secondary {
-    flex-wrap: nowrap;
-    gap: max(10px, calc(24 * var(--u)));
-  }
-
-  .landing-online,
-  .landing-options { flex: 1 1 0; }
-
-  .landing-leaderboard {
-    flex: none;
-    width: max(48px, calc(90 * var(--u)));
-    padding-inline: 0;
-  }
-
-  .landing-leaderboard > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .landing-leaderboard__icon { width: max(1.5rem, calc(56 * var(--u))); }
-}
-
-/* Very narrow phones: smaller gaps leave GAME OPTIONS room for its gear and label inside the outline. */
-@media (orientation: portrait) and (max-width: 359px) and (min-aspect-ratio: 45/100) {
-  .landing-secondary { gap: 6px; }
-}
-
-/* WS-08 WP-05: tablets in portrait keep three labelled buttons, with the desktop row's three-button proportions (330u
-   buttons, 40u labels, 46u icons), and the row is widened to fit them so no label is clipped. */
-@media (orientation: portrait) and (min-width: 768px) and (min-aspect-ratio: 47/100) {
-  .landing-secondary {
-    width: min(100% - 24px, max(calc(1060 * var(--u)), 18rem));
-  }
-
-  .landing-online,
-  .landing-leaderboard,
-  .landing-options {
-    flex: 0 1 calc(330 * var(--u));
-    padding-inline: max(6px, calc(18 * var(--u)));
-    font-size: max(1rem, calc(40 * var(--u)));
-  }
-
-  .landing-options__icon,
-  .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
-}
-
-/* Desktop composition: >= 768px wide and landscape (RPS-010 §5). */
+/* Desktop composition: >= 768px wide and landscape (RPS-010 §5). Offsets are the reference's own (1672 × 941). */
 @media (min-width: 768px) and (orientation: landscape) {
   .landing {
     --u: min(calc(100cqw / 1672), calc(100dvh / 941), 1px);
@@ -706,132 +388,110 @@ body {
     width: calc(1672 * var(--u));
     transform: translateX(-50%);
     align-items: flex-start;
-    padding: calc(38 * var(--u)) calc(84 * var(--u)) 0;
+    padding: calc(28 * var(--u)) calc(38 * var(--u)) 0 calc(76 * var(--u));
     pointer-events: none;
   }
 
   .landing-header > * { pointer-events: auto; }
+  .landing-brand { width: max(120px, calc(418 * var(--u))); }
+  .landing-nav { gap: max(6px, calc(20 * var(--u))); padding-top: calc(6 * var(--u)); }
 
-  .landing-brand { width: max(120px, calc(360 * var(--u))); }
-
-  /* PO review: the RPS ARENA logo sits a little higher and further left, clear of the player hand's burst lines.
-     Same size, artwork and effects; desktop composition only. */
-  .landing-brand { translate: calc(-36 * var(--u)) calc(-18 * var(--u)); }
-
-  .landing-help {
-    width: max(44px, calc(84 * var(--u)));
-    height: max(44px, calc(84 * var(--u)));
+  .landing-nav__button {
+    width: max(44px, calc(80 * var(--u)));
+    height: max(44px, calc(80 * var(--u)));
   }
 
-  /* RPS-017: desktop spacing between the logo, PLAY NOW, GAME OPTIONS and the mode strip. Each control's
-     margin is the shared visible gap plus the outer box-shadows that overhang it (the upper control's drop
-     shadow and the lower control's outline ring, same max() terms as the shadows), so the painted gaps are
-     equal instead of 41.5u / -7u / -2u. Above PLAY NOW the ring (7u) and the logo artwork's transparent
-     bottom (6.5u) cancel out, so the margin is the gap itself. The height comes from the former logo gap and
-     8u of top padding; the stack is 2u shorter than before, so the 941u frame still fits. */
+  .landing-nav__glyph { font-size: max(1.75rem, calc(56 * var(--u))); }
+
   .landing-main {
-    --landing-control-gap: calc(13 * var(--u));
     flex: none;
     width: calc(1672 * var(--u));
     min-height: calc(941 * var(--u));
     margin: auto;
-    padding: calc(20 * var(--u)) 0 calc(30 * var(--u));
+    padding: calc(18 * var(--u)) 0 0;
   }
 
   .landing-logo {
-    margin-top: 0;
-    width: calc(479 * var(--u));
-  }
-
-  /* Banner and gap take exactly the 470u of the former logo, so every control below keeps its place. */
-  .landing-banner {
-    width: calc(1350 * var(--u));
-    margin: 0 0 calc(470 * var(--u) - 1350 * var(--u) * 718 / 2172);
+    width: calc(790 * var(--u));
+    margin: 0;
   }
 
   .landing-hands {
     position: absolute;
-    inset: 0;
+    top: 0;
+    /* The whole screen, not the frame: on wider screens the arms still start at the edges. */
+    left: calc((1672 * var(--u) - 100cqw) / 2);
+    width: 100cqw;
+    height: calc(700 * var(--u));
+    margin: 0;
+  }
+
+  .landing-hand--player { top: calc(183 * var(--u)); width: calc(578 * var(--u)); }
+  .landing-hand--computer { top: calc(193 * var(--u)); width: calc(535 * var(--u)); }
+
+  .landing-decor__star-a { left: calc(522 * var(--u)); top: calc(92 * var(--u)); width: calc(84 * var(--u)); }
+  .landing-decor .landing-decor__star-b,
+  .landing-decor .landing-decor__cloud-a { display: none; }
+  .landing-decor__cloud-b { left: calc(1145 * var(--u)); top: calc(118 * var(--u)); width: calc(88 * var(--u)); }
+
+  .landing-play-wrap { margin-top: calc(8 * var(--u)); }
+
+  .landing-play-wrap__burst {
     display: block;
-    width: auto;
-    padding: 0;
-  }
-
-  .landing-hand--player {
     position: absolute;
-    top: calc(150 * var(--u));
-    left: calc(17 * var(--u));
-    width: calc(413 * var(--u));
+    top: 50%;
+    left: 50%;
+    z-index: -1;
+    width: calc(1060 * var(--u));
+    max-width: none;
+    height: auto;
+    translate: -50% -50%;
+    pointer-events: none;
   }
-
-  .landing-hand--computer {
-    position: absolute;
-    top: calc(207 * var(--u));
-    right: calc(17 * var(--u));
-    width: calc(363 * var(--u));
-  }
-
-  /* Approved concept: no stars, one cloud below each outer hand. */
-  .landing-decor__star-a,
-  .landing-decor__star-b { display: none; }
-  .landing-decor__cloud-a { left: calc(132 * var(--u)); top: calc(460 * var(--u)); width: calc(106 * var(--u)); }
-  .landing-decor__cloud-b { left: calc(1446 * var(--u)); top: calc(470 * var(--u)); width: calc(94 * var(--u)); }
 
   .landing-play {
-    margin-top: var(--landing-control-gap);
-    width: min(100% - 24px, max(calc(670 * var(--u)), 14rem));
-    min-height: max(44px, calc(140 * var(--u)));
-    border-width: max(3px, calc(9 * var(--u)));
-    font-size: max(1.75rem, calc(96 * var(--u)));
+    width: max(calc(756 * var(--u)), 14rem);
+    min-height: max(48px, calc(138 * var(--u)));
+    border-width: max(2px, calc(7 * var(--u)));
+    font-size: max(1.75rem, calc(94 * var(--u)));
   }
 
-  .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
+  .landing-play__icon { width: max(1.5rem, calc(88 * var(--u))); }
 
-  /* Secondary actions share the former GAME OPTIONS row: PLAY ONLINE left, GAME OPTIONS right, between the hands. */
   .landing-secondary {
-    flex-direction: row;
-    justify-content: center;
-    /* visible gap 2 × control gap + both outline rings */
-    column-gap: calc(2 * var(--landing-control-gap) + 2 * max(2px, calc(6 * var(--u))));
-    /* gap + PLAY NOW drop shadow (offset + spread) + secondary outline ring */
-    margin-top: calc(var(--landing-control-gap) + max(4px, calc(14 * var(--u))) + max(2px, calc(7 * var(--u))) + max(2px, calc(6 * var(--u))));
+    gap: max(12px, calc(30 * var(--u)));
+    width: max(calc(1040 * var(--u)), 29rem);
+    margin-top: calc(28 * var(--u));
   }
 
-  /* WS-08 WP-05: three secondary actions (PLAY ONLINE, LEADERBOARD, GAME OPTIONS) share the row, as wide together as
-     the mode strip below; slightly smaller labels keep each on one line. */
   .landing-online,
   .landing-leaderboard,
   .landing-options {
-    margin-top: 0;
-    width: max(calc(330 * var(--u)), 9.5rem);
-    min-height: max(44px, calc(75 * var(--u)));
-    padding-inline: calc(18 * var(--u));
+    min-height: max(44px, calc(68 * var(--u)));
     font-size: max(1rem, calc(40 * var(--u)));
-    white-space: nowrap;
   }
+
+  .landing-leaderboard { display: flex; }
 
   .landing-options__icon,
   .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
 
   .landing-strip {
-    /* gap + GAME OPTIONS drop shadow (offset + spread) + mode strip outline ring */
-    margin-top: calc(var(--landing-control-gap) + max(3px, calc(10 * var(--u))) + max(2px, calc(6 * var(--u))) + max(2px, calc(6 * var(--u))));
-    width: min(100% - 24px, max(calc(1070 * var(--u)), 18rem));
-    padding: calc(14 * var(--u)) calc(16 * var(--u));
-    border-radius: calc(30 * var(--u));
+    width: max(calc(1052 * var(--u)), 29rem);
+    min-height: calc(84 * var(--u));
+    margin: calc(25 * var(--u)) 0 0;
+    padding: calc(8 * var(--u)) calc(34 * var(--u));
+    border-width: max(2px, calc(4 * var(--u)));
+    border-radius: 9999px;
   }
 
   .landing-strip__item {
     flex-direction: row;
-    gap: calc(16 * var(--u));
+    gap: calc(20 * var(--u));
   }
 
-  .landing-strip__icon { width: max(1.5rem, calc(64 * var(--u))); }
-
-  .landing-strip__label {
-    font-size: max(1rem, calc(30 * var(--u)));
-    text-align: left;
-  }
+  .landing-strip__icon { width: max(1.5rem, calc(72 * var(--u))); }
+  .landing-strip__label { font-size: max(0.9375rem, calc(31 * var(--u))); }
 }
 
 /* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font. */
@@ -863,6 +523,7 @@ body {
   .landing-play,
   .landing-online,
   .landing-leaderboard,
+  .landing-nav__button,
   .landing-options { transition: none; }
 }
 

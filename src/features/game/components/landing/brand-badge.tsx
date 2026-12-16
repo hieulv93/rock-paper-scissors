@@ -1,21 +1,12 @@
-import Image from "next/image";
-import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
+import { BRAND_NAME } from "@/features/brand/brand-assets";
+import { homepageV3 } from "./landing-assets";
 
-/** Rendered width of .landing-brand (globals.css): 360u in the desktop composition, 340u otherwise, at least 120px. */
-const SIZES =
-  "(min-width: 768px) and (orientation: landscape) max(120px, min(360px, 21.6vw, 38.3vh)), max(120px, min(36.2vw, 20.4vh))";
-
-/**
- * Static "RPS ARENA" brand mark in the Landing header. Not interactive (RPS-010 Q8). The official horizontal logo
- * (PNG Master v1) at the header's existing box width and its own 3:1 aspect ratio. The lettering is part of the
- * artwork; the whole mark keeps its single accessible image named "RPS ARENA".
- */
+/** Static "RPS ARENA" crown badge in the Landing header (approved Landing Screen V3). Not interactive (RPS-010 Q8). */
 export function BrandBadge() {
   return (
-    <div className="landing-brand" role="img" aria-label={BRAND_NAME}>
-      {/* A-05 rollback: <ResponsiveWebPImage variants={brandBadgeWebP} width={landingAssets.brandBadge.width} height={landingAssets.brandBadge.height} />
-          followed by <span className="landing-brand__text" aria-hidden="true">RPS ARENA</span> */}
-      <Image {...brandAssets.horizontal} alt="" sizes={SIZES} loading="eager" />
+    <div className="landing-brand">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img {...homepageV3.badge} alt={BRAND_NAME} decoding="async" loading="eager" />
     </div>
   );
 }

@@ -28,11 +28,16 @@ export const landing = {
   gameOptions: (page: Page) => page.getByRole("button", { name: /game options/i }),
   playOnline: (page: Page) => page.getByRole("link", { name: /play online/i }),
   leaderboard: (page: Page) => page.getByRole("link", { name: /rps ranking/i }),
+  /** The trophy of the top navigation: the same page, at every size (in portrait the only Ranking entry). */
+  ranking: (page: Page) => page.getByRole("link", { name: "Ranking", exact: true }),
+  settings: (page: Page) => page.getByRole("button", { name: "Settings" }),
   brand: (page: Page) => page.getByRole("img", { name: "RPS ARENA" }),
-  banner: (page: Page) => page.locator(".landing-banner"),
+  logo: (page: Page) => page.locator(".landing-logo"),
+  playerHand: (page: Page) => page.getByTestId("player-hand"),
+  computerHand: (page: Page) => page.getByTestId("computer-hand"),
   strip: (page: Page) => page.getByTestId("mode-strip"),
   /** Decorative layers that sit near the controls (A-09). The full-bleed A-01 background is behind everything by design. */
-  decorative: (page: Page) => page.locator(".landing-decor img"),
+  decorative: (page: Page) => page.locator(".landing-decor img:visible"),
 };
 
 export async function openLanding(page: Page) {
@@ -54,10 +59,11 @@ export async function scrollMetrics(page: Page) {
 export async function expectLandingControlsClear(page: Page) {
   const viewport = page.viewportSize()!;
   const controls = [
+    landing.ranking(page),
     landing.help(page),
+    landing.settings(page),
     landing.playNow(page),
     landing.playOnline(page),
-    landing.leaderboard(page),
     landing.gameOptions(page),
   ];
   const decorations = await landing.decorative(page).all();
@@ -102,25 +108,37 @@ export async function expectOneClickStart(page: Page) {
 
 /** AC-17(a): tablet-portrait / mobile vertical stacking. */
 export async function expectPortraitStacking(page: Page) {
-  const banner = await boxOf(landing.banner(page));
+  const logo = await boxOf(landing.logo(page));
+  const player = await boxOf(landing.playerHand(page));
+  const computer = await boxOf(landing.computerHand(page));
   const play = await boxOf(landing.playNow(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
-  expect(bottom(banner)).toBeLessThanOrEqual(play.y);
+  expect(bottom(logo)).toBeLessThanOrEqual(play.y);
+  // The characters stand between the title and PLAY NOW; their arms may reach behind the button's ends.
+  for (const hand of [player, computer]) {
+    expect(hand.y + hand.height / 2).toBeGreaterThan(bottom(logo));
+    expect(hand.y + hand.height / 2).toBeLessThan(play.y);
+  }
+  expect(centreX(player)).toBeLessThan(centreX(computer));
   expect(bottom(play)).toBeLessThanOrEqual(options.y);
   expect(bottom(options)).toBeLessThanOrEqual(strip.y);
-  return { banner, play, options, strip };
+  return { logo, play, options, strip };
 }
 
-/** AC-02 / AC-17(b): desktop composition — order banner → PLAY NOW → GAME OPTIONS → strip. */
+/** AC-02 / AC-17(b): desktop composition — characters on both sides of the title; order title → PLAY NOW → GAME OPTIONS → strip. */
 export async function expectDesktopComposition(page: Page) {
-  const banner = await boxOf(landing.banner(page));
+  const logo = await boxOf(landing.logo(page));
+  const player = await boxOf(landing.playerHand(page));
+  const computer = await boxOf(landing.computerHand(page));
   const play = await boxOf(landing.playNow(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
-  expect(bottom(banner)).toBeLessThanOrEqual(play.y);
+  expect(centreX(player)).toBeLessThan(logo.x);
+  expect(centreX(computer)).toBeGreaterThan(right(logo));
+  expect(bottom(logo)).toBeLessThanOrEqual(play.y);
   expect(bottom(play)).toBeLessThanOrEqual(options.y);
   expect(bottom(options)).toBeLessThanOrEqual(strip.y);
 

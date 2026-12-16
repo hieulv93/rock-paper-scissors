@@ -71,18 +71,23 @@ export const computerHandWebP = {
 } as const;
 
 /**
- * Homepage banner (PO-approved artwork: Rock, Scissors and Paper hands around the RPS ARENA title), in place of the A-02
- * lockup and the A-03 / A-04 hands. The supplied 2172 × 724 artwork without its last 6 rows, a stray white edge.
+ * Homepage artwork: the separate layers of the approved Landing Screen V3 references
+ * (docs/design/approved/landing-screen-v3), traced to vectors and rendered with transparency at twice (desktop) or three
+ * times (phones) the size they are shown at. Width and height are the layer's size in the reference.
  */
-export const homepageBanner = { width: 2172, height: 718 } as const;
-export const homepageBannerWebP = {
-  full: `${raster}/homepage-rps-banner-2172px.webp`,
-  mobile: `${raster}/homepage-rps-banner-1290px.webp`, // 430px wide phones at 3x
-  /** Opacity only, for CSS `mask`: hands, title and ribbon stay whole, the artwork's own background fades out to its edges. */
-  mask: `${raster}/homepage-rps-banner-mask.webp`,
+export const homepageV3 = {
+  logo: { small: `${raster}/homepage-v3-logo-1100px.webp`, large: `${raster}/homepage-v3-logo-1580px.webp`, width: 790, height: 520 },
+  badge: { src: `${raster}/homepage-v3-badge-860px.webp`, width: 860, height: 253 },
+  player: {
+    desktop: { src: `${raster}/homepage-v3-player-desktop-1160px.webp`, width: 1160, height: 977 },
+    portrait: { src: `${raster}/homepage-v3-player-portrait-700px.webp`, width: 700, height: 648 },
+  },
+  computer: {
+    desktop: { src: `${raster}/homepage-v3-computer-desktop-1080px.webp`, width: 1080, height: 1054 },
+    portrait: { src: `${raster}/homepage-v3-computer-portrait-640px.webp`, width: 640, height: 659 },
+  },
+  playBurst: { src: `${base}/homepage-play-burst.svg`, width: 1120, height: 300 },
 } as const;
-/** The RPS ARENA lettering as vectors, in the banner's frame: covers the artwork's own lettering, which is blurry. */
-export const homepageBannerLettering = `${base}/homepage-rps-arena-lettering.svg`;
 
 /** RPS-010 §5.1: the desktop composition applies at >= 768px wide in landscape; otherwise portrait artwork. */
 export const DESKTOP_COMPOSITION_MEDIA = "(min-width: 768px) and (orientation: landscape)";

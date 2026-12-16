@@ -15,6 +15,15 @@ export function LeaderboardLink() {
   );
 }
 
+/** The trophy of the top navigation: the same page. In portrait it is the only Ranking entry (globals.css). */
+export function RankingNavLink() {
+  return (
+    <Link href="/online/leaderboard" prefetch={false} className="landing-control landing-nav__button" aria-label="Ranking">
+      <TrophyIcon className="landing-nav__icon" />
+    </Link>
+  );
+}
+
 /** Decorative trophy in the Landing's comic style (gold cup, navy outline). Also used by the Online Lobby's RPS RANKING. */
 export function TrophyIcon({ className = "landing-leaderboard__icon" }: { className?: string }) {
   return (

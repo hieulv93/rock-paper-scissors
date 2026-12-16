@@ -69,7 +69,7 @@ const leaderboard = () => screen.getByRole("link", { name: /rps ranking/i });
 const helpButton = () => screen.getByRole("button", { name: "Help" });
 
 describe("RPS-010 Landing", () => {
-  it("AC-01: opens on Landing with the brand and exactly one utility control (Help)", () => {
+  it("AC-01: opens on Landing with the brand and the top navigation (Ranking, Help, Settings)", () => {
     render(<GameScreen />);
 
     expect(landingHeading()).toBeInTheDocument();
@@ -77,13 +77,22 @@ describe("RPS-010 Landing", () => {
     expect(screen.getByRole("img", { name: /^RPS ARENA/ })).toBeInTheDocument();
 
     const header = screen.getByRole("banner");
-    expect(within(header).getAllByRole("button")).toHaveLength(1);
-    expect(within(header).getByRole("button", { name: "Help" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /trophy|leaderboard|statistic|stats|settings/i })).toBeNull();
+    expect(within(header).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Help", "Settings"]);
+    expect(within(header).getByRole("link", { name: "Ranking" })).toHaveAttribute("href", "/online/leaderboard");
+    // No statistics feature exists, so its icon in the reference is not shown.
+    expect(screen.queryByRole("button", { name: /statistic|stats/i })).toBeNull();
     expect(screen.getByRole("main")).toBeInTheDocument();
   });
 
-  it("AX-03 / AX-05: decorative layers are hidden; focus order is Help, PLAY NOW, PLAY ONLINE, LEADERBOARD, GAME OPTIONS with no auto-focus", async () => {
+  it("Settings (the gear) opens the same Game Options as GAME OPTIONS", async () => {
+    const user = userEvent.setup();
+    render(<GameScreen />);
+    await user.click(screen.getByRole("button", { name: "Settings" }));
+    expect(screen.getByRole("heading", { level: 1, name: "Game Options" })).toBeInTheDocument();
+    expect(landingHeading()).toBeNull();
+  });
+
+  it("AX-03 / AX-05: decorative layers are hidden; focus order is Ranking, Help, Settings, PLAY NOW, PLAY ONLINE, LEADERBOARD, GAME OPTIONS with no auto-focus", async () => {
     const user = userEvent.setup();
     const { container } = render(<GameScreen />);
 
@@ -94,7 +103,11 @@ describe("RPS-010 Landing", () => {
     }
 
     await user.tab();
+    expect(screen.getByRole("link", { name: "Ranking" })).toHaveFocus();
+    await user.tab();
     expect(helpButton()).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("button", { name: "Settings" })).toHaveFocus();
     await user.tab();
     expect(playNow()).toHaveFocus();
     await user.tab();
@@ -553,8 +566,7 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const user = setupWithFakeTimers();
     render(<GameScreen />);
 
-    await user.tab();
-    await user.tab();
+    for (let i = 0; i < 4; i += 1) await user.tab(); // after Ranking, Help and Settings
     expect(playNow()).toHaveFocus();
     await user.keyboard("{Enter}");
 
@@ -569,12 +581,8 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const user = setupWithFakeTimers();
     render(<GameScreen />);
 
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    await user.tab();
-    // WS-08 WP-05: LEADERBOARD sits between PLAY ONLINE and GAME OPTIONS.
-    await user.tab();
+    // Ranking, Help, Settings, PLAY NOW, PLAY ONLINE, RPS RANKING, GAME OPTIONS.
+    for (let i = 0; i < 7; i += 1) await user.tab();
     expect(gameOptions()).toHaveFocus();
     await user.keyboard("{Enter}");
 
@@ -593,6 +601,7 @@ describe("RPS-010 keyboard paths (AC-10)", () => {
     const user = userEvent.setup();
     render(<GameScreen />);
 
+    await user.tab();
     await user.tab();
     expect(helpButton()).toHaveFocus();
     await user.keyboard("{Enter}");

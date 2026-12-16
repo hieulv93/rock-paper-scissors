@@ -31,11 +31,11 @@ for (const viewport of [
       expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);
       expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
 
-      // T-03: header spans the viewport — brand in the left 10 %, Help in the right 10 %.
+      // T-03: header spans the viewport — brand in the left 10 %, Settings, the last icon, in the right 10 %.
       const brand = await boxOf(landing.brand(page));
-      const help = await boxOf(landing.help(page));
+      const settings = await boxOf(landing.settings(page));
       expect(brand.x).toBeLessThanOrEqual(viewport.width * 0.1);
-      expect(right(help)).toBeGreaterThanOrEqual(viewport.width * 0.9);
+      expect(right(settings)).toBeGreaterThanOrEqual(viewport.width * 0.9);
 
       // T-05: PLAY NOW is not a full-width bar.
       expect(play.width).toBeLessThanOrEqual(viewport.width * 0.82);
