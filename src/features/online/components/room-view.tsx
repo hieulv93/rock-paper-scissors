@@ -7,7 +7,6 @@ import type { MatchStateView, RoomStateView, RoomSyncView } from "../server-api"
 import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom, useLeaveToLobby } from "./leave-room";
 import { roomErrorMessage } from "./messages";
-import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { OnlineMatch } from "./online-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
@@ -256,7 +255,6 @@ export function RoomView({
     return (
       <section aria-label="Disconnected from room" className="online-card online-card--room" data-testid="room-removed">
         <h2 className="online-subheading">Disconnected</h2>
-        <NoFooterPageStyle />
         <p className="online-note" role="status">
           You were away for too long and lost your seat in this room. You can rejoin while the room is open and has a free seat.
         </p>
@@ -278,7 +276,6 @@ export function RoomView({
     return (
       <section aria-label="Room closed" className="online-card online-card--room" data-testid="room-closed">
         <h2 className="online-subheading">Room closed</h2>
-        <NoFooterPageStyle />
         <p className="online-note" role="status" data-testid="room-closed-reason">
           {room.closeReason === "match_cancelled"
             ? "The match was cancelled because nobody played."
@@ -302,7 +299,6 @@ export function RoomView({
   return (
     <section aria-label="Room state" className="online-card online-card--room" data-testid="room-state">
       <h2 className="online-subheading">Private room</h2>
-      <NoFooterPageStyle />
       <dl className="online-facts">
         <dt>Room code</dt>
         <dd>

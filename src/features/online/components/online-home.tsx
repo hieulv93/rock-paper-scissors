@@ -11,6 +11,8 @@ import { LoginScreen } from "./login-screen";
 import { ProfileSummary } from "./profile-summary";
 import { RoomLobby } from "./room-lobby";
 
+type OnlineHomeProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
 function SignOutForm({ className }: { className?: string }) {
   return (
     <form method="post" action="/auth/sign-out" className={className}>
@@ -22,13 +24,38 @@ function SignOutForm({ className }: { className?: string }) {
 }
 
 /**
+ * The way out of Online, at /online only (Lobby, or Login when signed out). Rendered here and not in the shared /online
+ * layout, so no other Online screen and no loading state can show it; those lead back to the Lobby (BackToLobby).
+ */
+function BackToComputerMode() {
+  return (
+    <footer className="online-footer">
+      <Link href="/" prefetch={false} className="online-action online-action--nav">
+        Back to Computer Mode
+      </Link>
+    </footer>
+  );
+}
+
+/**
  * Online entry (approved Multiplayer Entry UX): signed out → Login Screen; signed in → the Online Lobby directly
  * (no dashboard or profile step). WS-07A.3: the Lobby shows the player's avatar and Display Name with EDIT PROFILE,
  * which opens Profile Settings. The session is validated with the Auth server (getUser), never trusted from client
  * storage alone. No email address, provider profile data or RPS User ID is displayed: the RPS User ID is internal
  * application data. It is still resolved here so a session without a valid RPS identity never reaches the Lobby.
  */
-export async function OnlineHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export async function OnlineHome(props: OnlineHomeProps) {
+  // Both appear together, once the session is known.
+  const screen = await onlineHomeScreen(props);
+  return (
+    <>
+      {screen}
+      <BackToComputerMode />
+    </>
+  );
+}
+
+async function onlineHomeScreen({ searchParams }: OnlineHomeProps) {
   const params = await searchParams;
   const authError = parseAuthErrorCode(typeof params.auth_error === "string" ? params.auth_error : null);
   const next = safeNextPath(typeof params.next === "string" ? params.next : null);

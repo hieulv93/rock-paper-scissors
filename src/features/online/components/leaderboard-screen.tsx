@@ -15,7 +15,7 @@ import { Leaderboard } from "./leaderboard";
  */
 export async function LeaderboardScreen() {
   const supabase = await createServerSupabase();
-  if (!supabase) return <p className="online-card online-note">{authErrorMessages.not_configured}</p>;
+  if (!supabase) return <OnlineErrorScreen message={authErrorMessages.not_configured} />;
 
   const {
     data: { user },

@@ -29,8 +29,17 @@ vi.mock("@/features/online/server-api", () => ({
   getCurrentRpsUserId: async () => ({ ok: true, data: fake.rpsUserId }),
 }));
 
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "font" }) }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: fake.push }) }));
 
+import OnlineLayout from "@/app/online/layout";
+import LeaderboardPage from "@/app/online/leaderboard/page";
+import OnlinePage from "@/app/online/page";
+import ProfilePage from "@/app/online/profile/page";
+import RoomPage from "@/app/online/room/[roomId]/page";
+import { LeaderboardScreen } from "@/features/online/components/leaderboard-screen";
+import { ProfileScreen } from "@/features/online/components/profile-screen";
+import { RoomScreen } from "@/features/online/components/room-screen";
 import { GoogleSignInButton } from "@/features/online/components/google-sign-in-button";
 import { LoginScreen } from "@/features/online/components/login-screen";
 import { OnlineHome } from "@/features/online/components/online-home";
@@ -200,6 +209,52 @@ describe("Online entry navigation", () => {
     await renderOnlineHome();
     expect(screen.getByTestId("online-identity-problem")).toBeVisible();
     expect(screen.queryByTestId("online-lobby")).toBeNull();
+  });
+});
+
+describe("Back to Computer Mode", () => {
+  const link = () => screen.queryByRole("link", { name: "Back to Computer Mode" });
+  const params = Promise.resolve({ roomId: "11111111-2222-4333-8444-555555555555" });
+
+  it("is in the Online Lobby", async () => {
+    fake.user = { id: "auth-user-1" };
+    await renderOnlineHome();
+    expect(screen.getByTestId("online-lobby")).toBeVisible();
+    expect(link()).toHaveAttribute("href", "/");
+  });
+
+  it("is on the Login screen, the only way back for a guest", async () => {
+    await renderOnlineHome();
+    expect(link()).toHaveAttribute("href", "/");
+  });
+
+  it("is not in the layout shared by every Online screen", () => {
+    render(<OnlineLayout params={Promise.resolve({})}>{"page"}</OnlineLayout>);
+    expect(screen.getByText("page")).toBeVisible();
+    expect(link()).toBeNull();
+  });
+
+  it.each([
+    ["Lobby", () => OnlinePage({ params: Promise.resolve({}), searchParams: Promise.resolve({}) })],
+    ["Ranking", () => LeaderboardPage()],
+    ["Profile", () => ProfilePage()],
+    ["room", () => RoomPage({ params, searchParams: Promise.resolve({}) })],
+  ])("is not in the loading state of the %s", (_name, page) => {
+    render(page().props.fallback);
+    expect(screen.getByText(/^Loading/)).toBeVisible();
+    expect(link()).toBeNull();
+  });
+
+  it.each([
+    ["Ranking", () => LeaderboardScreen()],
+    ["Profile", () => ProfileScreen()],
+    ["room", () => RoomScreen({ params })],
+  ])("is not on the error of the %s, which leads to the Lobby", async (_name, page) => {
+    fake.serverConfigured = false;
+    render(await page());
+    expect(screen.getByRole("alert")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Back to Lobby" })).toHaveAttribute("href", "/online");
+    expect(link()).toBeNull();
   });
 });
 

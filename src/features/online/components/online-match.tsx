@@ -17,7 +17,6 @@ import type { MatchStateView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom, useLeaveToLobby } from "./leave-room";
 import { matchErrorMessage } from "./messages";
-import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
@@ -493,7 +492,6 @@ export function OnlineMatch({
       data-stage={view.stage}
       data-state-version={match.stateVersion}
     >
-      <NoFooterPageStyle />
       <h2 className="online-subheading online-match__title">{MATCH_FORMAT_LABEL[view.format]}</h2>
 
       {view.multiRound ? (

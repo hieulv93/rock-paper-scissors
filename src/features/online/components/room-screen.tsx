@@ -3,7 +3,6 @@ import { LandingBackground } from "@/features/game/components/landing/landing-ba
 import { createServerSupabase } from "../supabase/server";
 import { getRoomMatch, getRoomState, isRoomId } from "../server-api";
 import { authErrorMessages, roomErrorMessage } from "./messages";
-import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { RoomView } from "./room-view";
 
@@ -12,7 +11,7 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
   const { roomId } = await params;
 
   const supabase = await createServerSupabase();
-  if (!supabase) return <p className="online-card online-note">{authErrorMessages.not_configured}</p>;
+  if (!supabase) return <OnlineErrorScreen message={authErrorMessages.not_configured} />;
 
   const {
     data: { user },
@@ -23,7 +22,6 @@ export async function RoomScreen({ params }: { params: Promise<{ roomId: string 
     const signInHref = isRoomId(roomId) ? `/online?next=${encodeURIComponent(`/online/room/${roomId}`)}` : "/online";
     return (
       <p className="online-card online-note" data-testid="room-sign-in-required">
-        <NoFooterPageStyle />
         Please{" "}
         <Link href={signInHref} prefetch={false}>
           sign in

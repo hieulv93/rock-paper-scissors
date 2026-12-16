@@ -540,12 +540,10 @@ function NoticeLine({ notice, testId, hideErrorWhen = false }: { notice: Notice;
 }
 
 /**
- * Desktop Profile Settings page width (34rem → 56rem), and no "Back to Computer Mode" footer: the card has its own BACK
- * TO LOBBY. See ProfileWidePageStyle.
+ * Desktop Profile Settings page width (34rem → 56rem). See ProfileWidePageStyle.
  */
 export const PROFILE_WIDE_PAGE_CSS =
-  "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } } " +
-  ".online-page:has(> .profile-settings) > .online-footer { display: none; }";
+  "@media (min-width: 1024px) { .online-page:has(> .profile-settings) { width: min(100%, 56rem); } }";
 
 /**
  * Page-level width rule for Profile Settings, owned by this component. With Cache Components, BACK TO LOBBY keeps this

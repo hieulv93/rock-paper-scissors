@@ -97,9 +97,8 @@ async function tick(ms: number) {
   });
 }
 
-/** "Back to Computer Mode" (the /online layout's footer) belongs to the Lobby only. */
-const hidesFooter = () =>
-  screen.queryByTestId("no-footer-page-style")?.textContent === ".online-page > .online-footer { display: none; }";
+/** "Back to Computer Mode" belongs to the Lobby only (OnlineHome). */
+const noComputerModeLink = () => screen.queryByText("Back to Computer Mode") === null;
 
 const handSources = (testId: string) =>
   Array.from(screen.getByTestId(testId).querySelectorAll("img")).map((img) => img.getAttribute("src"));
@@ -266,7 +265,7 @@ describe("Back to Computer Mode outside the Lobby", () => {
   it("is hidden in a waiting and in a closed room, which keep their own way out", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => json({ match: null })));
     render(<RoomView initialRoom={roomIn("waiting")} />);
-    expect(hidesFooter()).toBe(true);
+    expect(noComputerModeLink()).toBe(true);
     // Two different ways out: plain navigation keeps the room, only Leave room ends it.
     const back = screen.getByRole("link", { name: "Back to Lobby" });
     expect(back).toHaveAttribute("href", "/online");
@@ -281,7 +280,7 @@ describe("Back to Computer Mode outside the Lobby", () => {
     expect(vi.mocked(fetch)).not.toHaveBeenCalled();
     cleanup();
     render(<RoomView initialRoom={roomIn("closed")} />);
-    expect(hidesFooter()).toBe(true);
+    expect(noComputerModeLink()).toBe(true);
     expect(screen.getByTestId("room-back-to-lobby")).toHaveAttribute("href", "/online");
     await tick(0);
   });
@@ -292,7 +291,7 @@ describe("Back to Computer Mode outside the Lobby", () => {
     await tick(3000);
     expect(screen.getByRole("alert")).toBeVisible();
     expect(screen.getByRole("link", { name: "Back to Lobby" })).toHaveAttribute("href", "/online");
-    expect(hidesFooter()).toBe(true);
+    expect(noComputerModeLink()).toBe(true);
   });
 });
 
@@ -1073,18 +1072,18 @@ describe("WS-06 Room lifecycle and player departure", () => {
       expect(screen.getByTestId("match-back-to-lobby")).toHaveTextContent(/^Back to Lobby$/);
     });
 
-    it("REMATCH and Close Room & Back to Lobby are the only actions; the page footer is hidden", async () => {
+    it("REMATCH and Close Room & Back to Lobby are the only actions; no Back to Computer Mode", async () => {
       const { fetchMock } = resultServer(rematchState());
       renderResult();
       await tick(0);
       const actions = [...screen.getByTestId("online-match").querySelectorAll("a, button")].map((el) => el.getAttribute("data-testid"));
       expect(actions).toEqual(["rematch-request", "match-back-to-lobby"]);
-      expect(hidesFooter()).toBe(true);
+      expect(noComputerModeLink()).toBe(true);
       await tick(5000);
       expect(posts(fetchMock)).toEqual([]);
       cleanup();
       render(<OnlineMatch initialMatch={state()} />);
-      expect(hidesFooter()).toBe(true); // also while playing
+      expect(noComputerModeLink()).toBe(true); // also while playing
     });
 
     it("closes the room once, then opens the Lobby; the completed result stays and polling stops", async () => {

@@ -504,13 +504,11 @@ function ResultBadge({ outcome, className }: { outcome: Outcome; className: stri
 
 /**
  * Page width for the standings table (34rem → 52rem from 768px → 75% of the window from 1024px, at least 58rem so
- * the player summary keeps its single row, at most 1350px), and no "Back to Computer Mode" footer: the card
- * has its own BACK TO LOBBY. See LeaderboardWidePageStyle.
+ * the player summary keeps its single row, at most 1350px). See LeaderboardWidePageStyle.
  */
 export const LEADERBOARD_WIDE_PAGE_CSS =
   "@media (min-width: 768px) { .online-page:has(> .leaderboard) { width: min(100%, 52rem); } } " +
-  "@media (min-width: 1024px) { .online-page:has(> .leaderboard) { width: min(100%, clamp(58rem, 75vw, 84.375rem)); } } " +
-  ".online-page:has(> .leaderboard) > .online-footer { display: none; }";
+  "@media (min-width: 1024px) { .online-page:has(> .leaderboard) { width: min(100%, clamp(58rem, 75vw, 84.375rem)); } }";
 
 /**
  * Page-level width rule owned by the Leaderboard, as for Profile Settings: with Cache Components, BACK TO LOBBY keeps
