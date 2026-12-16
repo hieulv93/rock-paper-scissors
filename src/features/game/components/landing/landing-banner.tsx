@@ -1,4 +1,4 @@
-import { DESKTOP_COMPOSITION_MEDIA, homepageBanner, homepageBannerWebP } from "./landing-assets";
+import { DESKTOP_COMPOSITION_MEDIA, homepageBanner, homepageBannerLettering, homepageBannerWebP } from "./landing-assets";
 
 const mask = `url("${homepageBannerWebP.mask}")`;
 
@@ -25,6 +25,18 @@ export function LandingBanner() {
           style={{ maskImage: mask, WebkitMaskImage: mask }}
         />
       </picture>
+      {/* Plain <img>: a static SVG, laid exactly over the banner. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={homepageBannerLettering}
+        width={homepageBanner.width}
+        height={homepageBanner.height}
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        loading="eager"
+        className="landing-banner__lettering"
+      />
     </h1>
   );
 }

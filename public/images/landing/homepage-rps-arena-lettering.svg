@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2172" height="718" viewBox="0 0 2172 718">
+  <!-- RPS ARENA lettering of the homepage banner, redrawn as vectors in the banner's own pixel coordinates. -->
+  <defs>
+    <path id="r" fill-rule="evenodd" clip-rule="evenodd" d="M923.5 292.6L975 288.7C1008 286.5 1029 292 1028.7 312C1028.4 331 1013 343 990.5 351.3L1015.8 385.7L971.5 389L951 357.8L946.2 357.3L937.2 390.8L895.3 394.8ZM957.3 312.3L951.2 336.8L967 335.3C979 334 986.9 327 986.9 319.5C986.9 313.5 982 311.2 975.5 311.3Z
+      M1051.6 285.4L1106.5 282C1140 280 1155 290 1154.3 308C1153.2 333 1130 350 1098 352.2L1073.3 353.7L1065.8 383.4L1025.8 386.3ZM1085.2 305.3L1079 331L1092 330C1106 328.6 1114.2 321 1114.2 313.5C1114.2 307.5 1109.5 304.4 1102 304.5Z
+      M1263.8 280C1251 275.5 1238 273.3 1222 273.8C1187 275 1163 292 1162.5 313C1162.3 325 1173 330.5 1186 334L1207 339.3C1212.5 340.8 1215.4 343 1215.4 346.3C1215.4 352 1207 355 1195.5 355C1183 354.8 1172.5 350.5 1163 344.2L1145 369.3C1159 375.7 1175 379.2 1194 379.2C1230 379 1257.3 361 1257.3 337.5C1257.3 325 1248 319.5 1233 315.6L1210.5 311.3C1205.5 310.2 1203.3 308.5 1203.3 305.5C1203.3 300 1210 297.3 1219.5 297.4C1231 297.6 1240.5 300 1249.3 303.5Z"/>
+    <path id="a" fill-rule="evenodd" clip-rule="evenodd" d="M852.3 411.5L898.3 408.3L912.6 513.4L873.5 516.4L871 498.5L830.5 501.3L820 520L774.5 522.8ZM867 439.5L845.8 475.9L870.2 474Z
+      M942.3 406.2L996 402.6C1024 401.3 1039.3 410.5 1039.2 428C1039 446 1024.5 459.5 1004 466.8L1028.8 506.6L985.5 509L967.6 472.8L963 473.5L954.6 511.2L916 513.5ZM974.4 427.4L968.7 451.2L981 450.7C993.5 450 1001 443.3 1001 435.8C1001 429.3 996 426.6 989 426.8Z
+      M1057.3 400.5L1137.8 396.3L1132 420.6L1088 423.3L1084.5 438.4L1123.3 436.2L1117.5 459.2L1079.3 461.5L1075.2 478.4L1120 475.8L1114.3 501.6L1033 506Z
+      M1148.3 395.5L1182.3 393.7L1204.9 445.5L1215.3 392L1249.5 390L1226.3 496.3L1193.5 498.5L1170 446L1158.8 500L1124 501.9Z
+      M1293.3 387.4L1338 385.2L1358.2 491L1320 493.4L1316.8 474.3L1277.2 476.6L1267.6 494.8L1229.5 497ZM1309.2 415.8L1291 451.1L1313.5 449.8Z"/>
+    <clipPath id="rc"><use href="#r"/></clipPath>
+    <clipPath id="ac"><use href="#a"/></clipPath>
+    <clipPath id="as"><use href="#a" x="-1" y="-1.8"/></clipPath>
+    <linearGradient id="rf" gradientUnits="userSpaceOnUse" x1="1075.4" y1="267.6" x2="1084.6" y2="407.4">
+      <stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#fafdff"/>
+      <stop offset=".506" stop-color="#b9dff8"/><stop offset=".85" stop-color="#a3dcfd"/>
+    </linearGradient>
+    <linearGradient id="rr" gradientUnits="userSpaceOnUse" x1="1075.4" y1="267.6" x2="1084.6" y2="407.4">
+      <stop offset=".1" stop-color="#35b4f5"/><stop offset=".55" stop-color="#1583dc"/><stop offset=".8" stop-color="#0a50bd"/>
+    </linearGradient>
+    <linearGradient id="af" gradientUnits="userSpaceOnUse" x1="1079.3" y1="390" x2="1086.7" y2="522">
+      <stop offset="0" stop-color="#ffe500"/><stop offset=".5" stop-color="#ffd800"/>
+      <stop offset=".506" stop-color="#ffc400"/><stop offset=".9" stop-color="#ffa800"/>
+    </linearGradient>
+    <linearGradient id="ah" gradientUnits="userSpaceOnUse" x1="1079.3" y1="390" x2="1086.7" y2="522">
+      <stop offset=".1" stop-color="#fffdf0"/><stop offset=".45" stop-color="#fff6c4"/><stop offset=".7" stop-color="#ffe640"/>
+    </linearGradient>
+  </defs>
+  <g stroke-width="14" stroke-linejoin="round"><use href="#a" fill="#0b0814" stroke="#0b0814"/><use href="#r" fill="#020a1c" stroke="#020a1c"/></g>
+  <use href="#r" fill="none" stroke="url(#rr)" stroke-width="4.6" stroke-linejoin="miter"/>
+  <use href="#r" fill="url(#rf)"/>
+  <g clip-path="url(#rc)"><use href="#r" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="3"/></g>
+  <use href="#a" fill="#f08c00"/>
+  <g clip-path="url(#ac)">
+    <use href="#a" x="-1" y="-1.8" fill="url(#ah)"/>
+    <g clip-path="url(#as)"><use href="#a" x="2.2" y="3" fill="url(#af)"/></g>
+  </g>
+</svg>

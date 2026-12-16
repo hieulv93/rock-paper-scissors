@@ -172,6 +172,12 @@ body {
   mask-size: 100% 100%;
 }
 
+.landing-banner__lettering {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 /* ------------------------------------------------------------------------
    Artwork lettering (typography refactor). The lettering that A-02, A-05 and
    A-06 used to carry as outlined paths / SVG <text> is HTML text laid over the

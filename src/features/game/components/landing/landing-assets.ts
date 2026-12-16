@@ -81,6 +81,8 @@ export const homepageBannerWebP = {
   /** Opacity only, for CSS `mask`: hands, title and ribbon stay whole, the artwork's own background fades out to its edges. */
   mask: `${raster}/homepage-rps-banner-mask.webp`,
 } as const;
+/** The RPS ARENA lettering as vectors, in the banner's frame: covers the artwork's own lettering, which is blurry. */
+export const homepageBannerLettering = `${base}/homepage-rps-arena-lettering.svg`;
 
 /** RPS-010 §5.1: the desktop composition applies at >= 768px wide in landscape; otherwise portrait artwork. */
 export const DESKTOP_COMPOSITION_MEDIA = "(min-width: 768px) and (orientation: landscape)";
