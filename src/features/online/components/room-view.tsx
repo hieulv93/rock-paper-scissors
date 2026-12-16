@@ -309,54 +309,67 @@ export function RoomView({
         <dt>Format</dt>
         <dd data-testid="room-format">{MATCH_FORMAT_LABEL[room.matchFormat ?? "single"]}</dd>
         <dt>Status</dt>
-        <dd data-testid="room-status">{full ? "Ready: 2 of 2 players" : "Waiting for opponent (1\u00a0of\u00a02)"}</dd>
+        <dd>
+          <span className="online-state-badge" data-testid="room-status">
+            {full ? "Ready: 2 of 2 players" : "Waiting (1\u00a0of\u00a02)"}
+          </span>
+        </dd>
         {closesIn ? (
           <>
             <dt>Room closes in</dt>
-            <dd role="timer" aria-live="off" data-testid="room-expiry">
+            <dd role="timer" aria-live="off" className="online-room__countdown" data-testid="room-expiry">
               {closesIn}
             </dd>
           </>
         ) : null}
         <dt>Your seat</dt>
         <dd data-testid="room-seat">Player {room.viewerSeat}</dd>
-        <dt>State version</dt>
-        <dd data-testid="room-version">{room.stateVersion}</dd>
       </dl>
-      <ul className="flex flex-col gap-1" data-testid="room-members">
-        {room.members.map((member) => (
-          <li key={member.seat}>
-            Player {member.seat}
-            {member.isViewer ? " (you)" : " (opponent)"}
-          </li>
-        ))}
-      </ul>
-      <div className="online-room__guide">
-        {opponentDropped ? (
-          <p className="online-room__hint" role="status" data-testid="room-opponent-dropped">
-            Your opponent was disconnected and lost the seat. You are the Host now, and the room code stays the same.
+      {/* Alone, "Your seat" already says it. */}
+      {full ? (
+        <ul className="flex flex-col gap-1" data-testid="room-members">
+          {room.members.map((member) => (
+            <li key={member.seat}>
+              Player {member.seat}
+              {member.isViewer ? " (you)" : " (opponent)"}
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {opponentDropped ? (
+        <div className="online-room__host" role="status" data-testid="room-opponent-dropped">
+          <svg viewBox="0 0 32 26" aria-hidden="true" className="online-room__crown">
+            <path d="M3 7l7 6 6-11 6 11 7-6-3 13H6z" />
+            <path d="M6 24h20" />
+          </svg>
+          <div>
+            <p className="online-room__host-title">You are the Host</p>
+            <p>Opponent disconnected. Share room code to invite them back.</p>
+          </div>
+        </div>
+      ) : (
+        <div className="online-room__guide">
+          <p role="status" data-testid="room-match-status">
+            {opponentAway
+              ? "Your opponent is reconnecting…"
+              : full
+                ? "Starting match…"
+                : "Share the room code with your opponent."}
           </p>
-        ) : null}
-        <p role="status" data-testid="room-match-status">
-          {opponentAway
-            ? "Your opponent is reconnecting…"
-            : full
-              ? "Starting match…"
-              : "Share the room code with your opponent."}
-        </p>
-        {opponentAway ? (
-          <p className="online-room__hint" data-testid="room-opponent-away">
-            The match starts as soon as they are back. They lose the seat in {timeLeft(room.opponentReconnectBy, now) ?? "15 seconds"}.
-          </p>
-        ) : null}
-        {full ? null : (
-          <p className="online-room__hint" data-testid="room-rejoin-hint">
-            {timed
-              ? "You can return to this room from the Lobby until it closes."
-              : "You can return to the Lobby and rejoin this room using its Room Code."}
-          </p>
-        )}
-      </div>
+          {opponentAway ? (
+            <p className="online-room__hint" data-testid="room-opponent-away">
+              The match starts as soon as they are back. They lose the seat in {timeLeft(room.opponentReconnectBy, now) ?? "15 seconds"}.
+            </p>
+          ) : null}
+          {full ? null : (
+            <p className="online-room__hint" data-testid="room-rejoin-hint">
+              {timed
+                ? "You can return to this room from the Lobby until it closes."
+                : "You can return to the Lobby and rejoin this room using its Room Code."}
+            </p>
+          )}
+        </div>
+      )}
       <div className="online-match__exits">
         {/* Keeps the room: a member comes back with the room code (joining again returns the same room). */}
         <BackToLobby testId="room-back-to-lobby" />

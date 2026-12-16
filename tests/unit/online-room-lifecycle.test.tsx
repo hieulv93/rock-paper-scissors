@@ -89,8 +89,9 @@ describe("Phase 2 room page", () => {
     expect(screen.getByTestId("room-opponent-away")).toHaveTextContent("They lose the seat in 0:12");
     value = room({ stateVersion: 3 });
     await tick(1000);
-    expect(screen.getByTestId("room-opponent-dropped")).toHaveTextContent("You are the Host now");
-    expect(screen.getByTestId("room-match-status")).toHaveTextContent("Share the room code");
+    expect(screen.getByTestId("room-opponent-dropped")).toHaveTextContent(
+      "You are the HostOpponent disconnected. Share room code to invite them back.",
+    );
     expect(count(`${ROOM}/match`)).toBe(0);
   });
 
@@ -201,6 +202,8 @@ describe("Phase 2 Lobby: one activity at a time", () => {
     expect(screen.getByTestId("activity-return")).toHaveAttribute("href", `/online/room/${ROOM_ID}`);
     expect(screen.getByTestId("create-room")).toBeDisabled();
     expect(screen.getByTestId("join-private-room")).toBeDisabled();
+
+    expect(screen.getByTestId("online-activity")).toHaveTextContent(/^In matchReturn to matchLeave match$/);
 
     fireEvent.click(screen.getByTestId("leave-room"));
     expect(screen.getByTestId("leave-room-confirm")).toHaveTextContent("you lose by forfeit");

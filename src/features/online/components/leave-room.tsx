@@ -18,6 +18,7 @@ export function LeaveRoom({
   forfeit,
   expectedMatchId,
   onLeft,
+  label = "Leave room",
 }: {
   roomId: string;
   /** An active match: leaving ends it by forfeit (the opponent wins). */
@@ -28,6 +29,8 @@ export function LeaveRoom({
    */
   expectedMatchId: string | null;
   onLeft: (result: LeaveRoomView) => void;
+  /** Text of the first button; the confirmation always says what leaving does. */
+  label?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -64,7 +67,7 @@ export function LeaveRoom({
         onClick={() => setConfirming(true)}
         data-testid="leave-room"
       >
-        Leave room
+        {label}
       </button>
     );
   }
