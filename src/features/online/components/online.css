@@ -1457,6 +1457,33 @@
   gap: 0.5rem 1.25rem;
 }
 
+/* Phase 2: the room or match the player is already in, above the disabled Lobby actions. */
+.online-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--online-gold);
+  border-radius: 0.75rem;
+}
+
+.online-activity .online-button {
+  text-decoration: none;
+}
+
+/* The result card is dark: the muted hint colour of the light cards is not readable there. */
+.online-match__expiry.online-room__hint {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.online-activity__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
+}
+
 .online-leave {
   display: flex;
   flex-direction: column;

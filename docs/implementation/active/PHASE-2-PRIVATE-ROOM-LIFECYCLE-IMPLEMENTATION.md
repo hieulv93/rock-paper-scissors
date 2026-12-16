@@ -65,7 +65,9 @@ Players' requests settle overdue rooms at once; the existing one-minute job does
 | Every rule above, including ties, late requests, old records, and the switch off and on | `supabase/tests/phase2_room_lifecycle_verification.sql` (rolled back) |
 | Concurrent joins, starts, expiry, removal, rematch and sweeps | `supabase/tests/local/phase2_local.sh` (disposable local PostgreSQL only) |
 | Phase 1 unchanged with this migration applied | `supabase/tests/local/phase1_local.sh` |
-| Screens and routes | `tests/unit/online-room-lifecycle.test.tsx` |
+| Screens and routes | `tests/unit/online-room-lifecycle.test.tsx`, `tests/unit/online-room-lifecycle-api.test.ts` |
+
+**Two-client test, 2026-12-16: passed, locally only.** Two browsers used the production build with a local database and a stand-in for Supabase sign-in and API. It covered automatic start, reconnect, removal, Host transfer, Rejoin, both expiries in real time, both browsers closed, rematch while the inviter is away, and Return or Leave in the Lobby. Not covered: real Google sign-in, Realtime, `pg_cron` itself, and real phones.
 
 ## Environment
 

@@ -203,12 +203,19 @@ describe("Online entry navigation", () => {
   });
 });
 
+/** Phase 2: the Lobby also reads the player's current activity (none here); the tests look at the other requests. */
+function stubLobbyFetch(fetchMock: (url: string, init?: RequestInit) => Promise<Response>) {
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) =>
+    url === "/api/online/activity" ? new Response(JSON.stringify({ activity: null })) : fetchMock(url, init),
+  );
+}
+
 describe("WS-02 Online Lobby", () => {
   it("CREATE PRIVATE ROOM creates a room and opens it", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ room: { roomId: "room-1" } }), { status: 201 }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
     await userEvent.click(screen.getByRole("button", { name: "Create private room" }));
@@ -219,7 +226,7 @@ describe("WS-02 Online Lobby", () => {
 
   it("WS-04: the creator chooses the match format; Single Round is the default", async () => {
     const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ room: { roomId: "room-3" } }), { status: 201 }));
-    vi.stubGlobal("fetch", fetchMock);
+    stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
     const group = screen.getByRole("group", { name: "Match format" });
@@ -239,7 +246,7 @@ describe("WS-02 Online Lobby", () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ room: { roomId: "room-2" } }), { status: 200 }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
     const joinToggle = screen.getByRole("button", { name: "Join private room" });
@@ -263,7 +270,7 @@ describe("WS-02 Online Lobby", () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ error: { code: "ROOM_FULL" } }), { status: 409 }),
     );
-    vi.stubGlobal("fetch", fetchMock);
+    stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
     await userEvent.click(screen.getByRole("button", { name: "Join private room" }));
 

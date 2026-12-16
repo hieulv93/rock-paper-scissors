@@ -1,13 +1,52 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MATCH_FORMAT_LABEL } from "../match-result";
 import { MATCH_FORMATS, normalizeJoinCode, type MatchFormat } from "../room-code";
-import type { RoomStateView } from "../server-api";
+import type { OnlineActivityView, RoomStateView } from "../server-api";
+import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
 
 type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
+
+/** While a room or match is shown as open, it is checked again this often: it can end by itself. */
+const ACTIVITY_POLL_MS = 5000;
+
+/**
+ * Online MVP Phase 2: the room or match this player is already in (one activity at a time). Read when the Lobby opens,
+ * is shown again, or the server refused a second activity; always null while the room lifecycle is off.
+ */
+function useOnlineActivity() {
+  const [activity, setActivity] = useState<OnlineActivityView | null>(null);
+  const refresh = useCallback(async () => {
+    try {
+      const response = await fetch("/api/online/activity", { cache: "no-store" });
+      const payload = (await response.json().catch(() => ({}))) as { activity?: OnlineActivityView | null };
+      if (response.ok) setActivity(payload.activity ?? null);
+    } catch {
+      // The server still refuses a second activity; nothing else depends on this read.
+    }
+  }, []);
+
+  useEffect(() => {
+    const load = () => {
+      if (document.visibilityState === "visible") void refresh();
+    };
+    load();
+    document.addEventListener("visibilitychange", load);
+    return () => document.removeEventListener("visibilitychange", load);
+  }, [refresh]);
+  const active = activity !== null;
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => void refresh(), ACTIVITY_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [active, refresh]);
+
+  return { activity, refresh };
+}
 
 /**
  * Online Lobby (approved Multiplayer Entry UX): the first screen after login, with two actions — CREATE PRIVATE ROOM and
@@ -24,6 +63,8 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
   // WS-04: the format of the room's match, chosen by the creator (Single Round keeps the previous behaviour).
   const [format, setFormat] = useState<MatchFormat>("single");
   const [error, setError] = useState<string | null>(null);
+  const { activity, refresh: refreshActivity } = useOnlineActivity();
+  const blocked = pending !== null || activity !== null;
   const codeRef = useRef<HTMLInputElement>(null);
   // Set when this Lobby has opened a room. With Cache Components, Next.js keeps the /online route mounted but hidden
   // (React <Activity>) while the room is open, and shows it again with its state when the player comes back ("Back to
@@ -61,6 +102,7 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
       if (!response.ok || !payload.room) {
         setError(roomErrorMessage(payload.error?.code));
         setPending(null);
+        if (payload.error?.code === "ALREADY_ACTIVE") void refreshActivity();
         return;
       }
       resetOnHide.current = true;
@@ -87,7 +129,30 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
         Lobby
       </h2>
       {header}
-      <fieldset className="online-format" disabled={pending !== null} data-testid="match-format">
+      {activity ? (
+        <div className="online-activity" role="status" data-testid="online-activity" data-kind={activity.kind}>
+          <p className="online-note">
+            {activity.kind === "match" ? "You are in a match." : "You are in an open room."} Return to it, or leave it to start
+            something new.
+          </p>
+          <div className="online-activity__actions">
+            <Link href={`/online/room/${activity.roomId}`} prefetch={false} className="online-button" data-testid="activity-return">
+              {activity.kind === "match" ? "Return to match" : "Return to room"}
+            </Link>
+            <LeaveRoom
+              key={activity.matchId ?? activity.roomId}
+              roomId={activity.roomId}
+              forfeit={activity.kind === "match"}
+              expectedMatchId={activity.matchId}
+              onLeft={() => {
+                setError(null);
+                void refreshActivity();
+              }}
+            />
+          </div>
+        </div>
+      ) : null}
+      <fieldset className="online-format" disabled={blocked} data-testid="match-format">
         <legend className="online-format__legend">Match format</legend>
         <div className="online-format__options">
           {MATCH_FORMATS.map((option) => (
@@ -109,7 +174,7 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
         <button
           type="button"
           className="online-button"
-          disabled={pending !== null}
+          disabled={blocked}
           onClick={() => void submit("create", "/api/online/rooms", { matchFormat: format })}
           data-testid="create-room"
         >
@@ -120,7 +185,7 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
           className="online-button online-button--secondary"
           aria-expanded={joining}
           aria-controls="join-room-form"
-          disabled={pending !== null}
+          disabled={blocked}
           onClick={() => {
             setJoining((open) => !open);
             setError(null);
@@ -146,7 +211,7 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
               data-testid="join-code"
             />
           </label>
-          <button type="submit" className="online-button" disabled={pending !== null} data-testid="join-room">
+          <button type="submit" className="online-button" disabled={blocked} data-testid="join-room">
             {pending === "join" ? "Joining…" : "Join room"}
           </button>
         </form>

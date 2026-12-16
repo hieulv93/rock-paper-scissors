@@ -3,7 +3,7 @@
 **Last reconciled:** 2026-12-14; Online MVP scope decisions, Phase 1 Production release and Phase 2 readiness added 2026-12-16  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Product direction:** Hybrid — Computer Mode + Online Multiplayer  
-**Current milestone:** Online MVP Phase 1 (shared match clock) released to Production; Phase 2 in preparation
+**Current milestone:** Online MVP Phase 1 (shared match clock) released to Production; Phase 2 implemented on a feature branch, not released
 
 ## 1. Current project status
 
@@ -37,7 +37,7 @@
 - **Quick Match:** in the approved Online MVP scope (PO 2026-12-16); not implemented.
 - **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16; not implemented, except Move Timeout (next item).
 - **Online MVP Phase 1, shared match clock (Get Ready, Next Round, Move Timeout, cancelled match):** **IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS)**, 2026-12-16. Merged into `main` with merge commit `04ca9ba`; the Vercel Production deployment of that commit is Ready. The migration is applied on Supabase, `match_clock` is on, and the one-minute background sweep job is active. Verified on Supabase and in manual two-device tests, first on Preview (including timeouts) and then on Production (one Best of 3 match). Domain and DNS integration is deferred. Evidence: [Phase 1 Runbook, Section 8](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md#8-verification-record-2026-12-16).
-- **Online MVP Phase 2 – Private Room Lifecycle:** **PREPARATION**. Implementation **NOT STARTED – NOT AUTHORIZED**. See the readiness checklist in Section 4, roadmap Phase 3.
+- **Online MVP Phase 2 – Private Room Lifecycle:** **IMPLEMENTED ON A FEATURE BRANCH – NOT RELEASED**. PO authorized 2026-12-16; branch `feat/online-mvp-phase2-room-lifecycle`. Tested only on a local database; the migration has not run on Supabase and the switch `room_lifecycle` is off. See [Phase 2 Implementation](implementation/active/PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md) and the checklist in Section 4, roadmap Phase 3.
 - **Best of 3, rematch, voluntary forfeit and presence:** not part of the single-round milestone above; delivered in later work packages (see [Architecture Status](ARCHITECTURE_STATUS.md)).
 
 ## 2. Current MVP boundary
@@ -111,7 +111,7 @@ The original broader Online product direction remains valid, but the implemented
 - Best of 3, Best of 5 and mutual-consent rematch are decided (PD-01, PD-09); this supersedes the earlier item to review whether to introduce them. For delivery status, see [Architecture Status](ARCHITECTURE_STATUS.md).
 - Keep Private Room as the stable baseline while completing the Online MVP.
 
-**Online MVP completion (scope approved 2026-12-16; item 1 is complete; items 2 and 3 are not authorized for implementation).** Proposed order, by dependency:
+**Online MVP completion (scope approved 2026-12-16; item 1 is complete; item 2 is implemented on a feature branch; item 3 is not authorized for implementation).** Proposed order, by dependency:
 
 | Order | Delivery item | Depends on |
 |---|---|---|
@@ -119,22 +119,22 @@ The original broader Online product direction remains valid, but the implemented
 | 2 | Private Room lifecycle: 3-minute waiting expiration, 15-second pre-match reconnect, Host transfer, 3-minute completed-room retention, new room and Room Code on retry | Item 1 for closing the room of a cancelled match |
 | 3 | Quick Match: matchmaking queue, 3-minute search, server-side pairing, 15-second pre-match reconnect, then the shared match lifecycle (Best of 3, no rematch) | Item 1 |
 
-The product rules for these items are decided, and the technical design is approved (PO-ON-14). The PO decisions for developing item 2 are made (PO-ON-20 to PO-ON-24); item 3 still needs those that the design leaves open. Both need separate implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
+The product rules for these items are decided, and the technical design is approved (PO-ON-14). The PO decisions for developing item 2 are made (PO-ON-20 to PO-ON-24); item 3 still needs those that the design leaves open. Item 2 was authorized on 2026-12-16; item 3 needs its own implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
 
 #### Online MVP status, 2026-12-16
 
 | Phase | Status |
 |---|---|
 | **Phase 1 – Shared Match Clock** (item 1) | **IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS)** |
-| **Phase 2 – Private Room Lifecycle** (item 2) | **PREPARATION**; readiness **BLOCKED** (see below). Implementation: **NOT STARTED – NOT AUTHORIZED** |
+| **Phase 2 – Private Room Lifecycle** (item 2) | **IMPLEMENTED ON A FEATURE BRANCH – NOT RELEASED**; activation on the shared project **BLOCKED** (see below) |
 
 These are the phases of the [Online MVP Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), Section 15.4. They are not the roadmap phases with the same numbers in this document.
 
-#### Phase 2 – Private Room Lifecycle: implementation readiness
+#### Phase 2 – Private Room Lifecycle: release readiness
 
 **Scope** (PO-ON-05 to PO-ON-09 and PO-ON-13; design Sections 4.1, 4.4, 7 and 8): 3-minute room expiry, server-side connection evidence, 15-second reconnect before the match, removal and Host transfer, automatic start, 3-minute retention after a match, one activity at a time, and "Return" in the Lobby. Quick Match (Phase 3) and the invitation link (Phase 4) are not included.
 
-**Readiness, 2026-12-16: BLOCKED.** The five product decisions are made. What is missing is the PO-Q10 inventory, proof of a recoverable backup, a place to test, and the implementation authorization.
+**Readiness to activate, 2026-12-16: BLOCKED.** The implementation is done and tested locally. What is missing is the PO-Q10 inventory and decision, proof of a recoverable backup, a separate place to test with real sign-in, and the release approval.
 
 **PO decisions.** Full text in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md).
 
@@ -146,7 +146,7 @@ These are the phases of the [Online MVP Technical Design](implementation/active/
 | PO-Q7 | A removed player may join again while the room is open and a seat is free | **APPROVED** (PO-ON-23) |
 | PO-Q9 | No rematch acceptance while the inviter is disconnected | **APPROVED** (PO-ON-24) |
 | PO-Q10 | Old unfinished matches and open rooms. They would block their players under the one-activity rule | **OPEN – inventory BLOCKED / NOT VERIFIED.** Needed before activation |
-| Sweep scope | PO-ON-19 covers only the Phase 1 match sweep. The design uses the same function, `rps_sweep_games()`, also to expire rooms, so the running job would start closing rooms | **OPEN.** Needed before activation |
+| Sweep scope | PO-ON-19 covers only the Phase 1 match sweep. The design uses the same function, `rps_sweep_games()`, also to expire rooms, so the running job would start closing rooms | **AUTHORIZED** with the Phase 2 implementation, 2026-12-16. The job closes rooms only while `room_lifecycle` is on |
 
 **Checklist**
 
@@ -157,8 +157,9 @@ These are the phases of the [Online MVP Technical Design](implementation/active/
 - [ ] Run the PO-Q10 inventory (below).
 - [ ] Confirm that a Supabase backup exists and can be restored (below).
 - [ ] Decide where to test. With one shared database, Phase 2 tests on Preview act on Production data. The design recommends a separate test project (R-7), which needs approval.
-- [ ] PO authorizes the Phase 2 implementation.
-- [ ] Before activation: PO decides PO-Q10 and the sweep scope.
+- [x] PO authorized the Phase 2 implementation, including the sweep for rooms (2026-12-16).
+- [ ] Before activation: PO decides PO-Q10.
+- [ ] PO approves the merge, the migration on Supabase and the activation.
 
 **PO-Q10 inventory: BLOCKED / NOT VERIFIED**
 
@@ -245,7 +246,7 @@ Highest risks: a Host on a phone loses the seat while sharing the Room Code in a
 3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
 4. Done 2026-12-16: Online MVP Phase 1 is deployed to Production and verified.
 5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
-6. Online MVP Phase 2 – Private Room Lifecycle: PO-Q3, Q4, Q6, Q7 and Q9 are decided. Next: run the PO-Q10 inventory, confirm the Supabase backup, choose where to test, then authorize the implementation. See the readiness checklist in Section 4, roadmap Phase 3.
+6. Online MVP Phase 2 – Private Room Lifecycle: PO-Q3, Q4, Q6, Q7 and Q9 are decided. The implementation is on a feature branch. Next: choose where to play-test it, run the PO-Q10 inventory, confirm the Supabase backup, then decide on the release. See the readiness checklist in Section 4, roadmap Phase 3.
 
 ## 6. Working rules
 
