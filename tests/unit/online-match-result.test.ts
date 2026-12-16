@@ -231,7 +231,7 @@ describe("WS-04 Online Best of 3 / Best of 5 rules: Main Rounds + Tie-break", ()
       rounds: [{ round: 1, roundType: "main", typeRound: 1, winnerSeat: 1, moves: [{ seat: 1, move: "rock" }, { seat: 2, move: "scissors" }] }],
     });
     expect(view).toMatchObject({ format: "best_of_3", multiRound: true, currentRound: 2, maxRounds: 3, stage: "main", tiebreakRound: null, viewerWins: 0, opponentWins: 1, opponentMove: null });
-    expect(view.lastRound).toEqual({ round: 1, type: "main", typeRound: 1, outcome: "lose", viewerMove: "scissors", opponentMove: "rock" });
+    expect(view.lastRound).toEqual({ round: 1, type: "main", typeRound: 1, outcome: "lose", viewerMove: "scissors", opponentMove: "rock", timedOut: null });
   });
 
   it("view model: Tie-break stage, Tie-break round number and round identities from the server", () => {

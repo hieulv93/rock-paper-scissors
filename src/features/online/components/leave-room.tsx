@@ -16,11 +16,17 @@ type LeaveResponse = Partial<LeaveRoomView> & { error?: { code?: string } };
 export function LeaveRoom({
   roomId,
   forfeit,
+  expectedMatchId,
   onLeft,
 }: {
   roomId: string;
   /** An active match: leaving ends it by forfeit (the opponent wins). */
   forfeit: boolean;
+  /**
+   * The match on this screen, or null for a room without one. If another match is running by now, the server changes
+   * nothing and answers with that match (onLeft then shows it).
+   */
+  expectedMatchId: string | null;
   onLeft: (result: LeaveRoomView) => void;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -35,11 +41,11 @@ export function LeaveRoom({
       const response = await fetch(`/api/online/rooms/${roomId}/leave`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        body: JSON.stringify({ expectedMatchId }),
       });
       const payload = (await response.json().catch(() => ({}))) as LeaveResponse;
       if (response.ok && payload.room) {
-        onLeft({ room: payload.room, match: payload.match ?? null });
+        onLeft({ room: payload.room, match: payload.match ?? null, accepted: payload.accepted });
         return;
       }
       setError(roomErrorMessage(payload.error?.code));

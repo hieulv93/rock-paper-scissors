@@ -4,9 +4,10 @@
 **Revision:** 3  
 **Approval date:** 2026-12-16  
 **Implementation status:** NOT AUTHORIZED. The approval does not authorize implementation, migrations, deployment or configuration changes.  
-**Open items:** PO-Q1 to PO-Q13 remain undecided. T-1 to T-7 remain open.  
+**Decided after the baseline approval (2026-12-16):** PO-Q1, PO-Q2 and PO-Q13 approved; PO-Q12a authorized, read-only (PO-ON-15 to PO-ON-18).  
+**Open items:** PO-Q3 to PO-Q11 and PO-Q12b remain undecided. T-1 to T-7 remain open.  
 **Baseline inspected:** `main` at `0684a4d0f45a37c064c9c88c436afb5ee8e53cd1`  
-**Product authority:** PO-ON-01 to PO-ON-13 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
+**Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-18 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
 
 **Labels**
 
@@ -34,7 +35,7 @@ The current Online code is a sound base: every rule already runs in PostgreSQL f
 
 | # | Question | Recommendation | Label |
 |---|---|---|---|
-| 1 | A player never presses Next Round | The next round opens when both press it, or automatically 8 seconds after the result. The 10 seconds start only when the round opens | PO-Q1 |
+| 1 | A player never presses Next Round | The next round opens when both press it, or automatically 8 seconds after the result. The 10 seconds start only when the round opens | APPROVED (PO-Q1, PO-ON-15) |
 | 2 | Proof of connection | Each player's own signed-in room or search request is the evidence. Realtime Presence stays display-only | PROPOSED; PO-Q3 |
 | 3 | Both players absent before a match | Private Room: the player whose 15 seconds end first is removed; the other keeps the room until its original expiry. Quick Match: both searches end | PO-Q4 |
 | 4 | Does the 15-second wait count towards the 3-minute search? | Yes. The search deadline never moves and wins if it ends first | PO-Q5 |
@@ -351,7 +352,7 @@ Time until the match is cancelled, counted from the opening of the round: 10 s r
 
 ## 6. Round Progression and Next Round Design
 
-### 6.1 Recommendation (D-04) — PO APPROVAL REQUIRED (PO-Q1)
+### 6.1 Next Round (D-04) — PO APPROVED (PO-Q1, PO-ON-15)
 
 **Keep the button. The server opens the next round when both players press it, or automatically after a maximum pause.**
 
@@ -362,7 +363,7 @@ Time until the match is cancelled, counted from the opening of the round: 10 s r
 | Both are ready | `round_opens_at = least(round_opens_at, now + 2 s)`; the deadline moves with it. It can only become earlier |
 | `round_opens_at` is reached | The result closes on both screens and the moves become available. Nobody still has to press anything |
 | Move before `round_opens_at` | Refused with `ROUND_NOT_OPEN`. The client enables the buttons from server time, so this is rare |
-| First round of any match, including a rematch | Opens 3 seconds after the match is created, so the second browser can load it (PO-Q2) |
+| First round of any match, including a rematch | Opens 3 seconds after the match is created, so the second browser can load it. Shown as a "Get Ready" countdown (PO-Q2, approved as PO-ON-16) |
 
 #### Exact timeline
 
@@ -417,9 +418,9 @@ Example: the request for round 2 arrives when round 2 is already open, or when t
 
 **Remaining limit.** If the first presser's connection fails during the 2-second lead, that player learns of the earlier opening late and loses part of the 10 seconds. This is the approved disconnect rule: no additional time (PO-ON-03). The server cannot distinguish it from any other connection loss.
 
-**Why 2 and 3 seconds.** During these phases clients sync every second. On a normal connection both players see the opening time before it arrives. **This is a target, not a guarantee:** a slow request, packet loss or a paused browser can take longer. What the server does guarantee is that no move or timeout counts before the opening, and that the deadline is 10 seconds after it. The value is checked against real delays in Phase 1 (T-7).
+**Why 2 and 3 seconds.** During these phases clients sync every second. On a normal connection both players see the opening time before it arrives. **This is a target, not a guarantee:** a slow request, packet loss or a paused browser can take longer. What the server does guarantee is that no move or timeout counts before the opening, and that the deadline is 10 seconds after it. The 2 seconds are checked against real delays in Phase 1 (T-7). The 8-second maximum is also validated in Phase 1 (PO-ON-15).
 
-**Compatibility with PO-ON-03.** The rule says the clock never runs "while the previous result is still shown or a player still has to press Next Round". With an automatic opening both conditions end at the same moment as the clock starts. The visible change is that the result screen can close by itself. That is why approval is needed.
+**Compatibility with PO-ON-03.** The rule says the clock never runs "while the previous result is still shown or a player still has to press Next Round". With an automatic opening both conditions end at the same moment as the clock starts. The visible change is that the result screen can close by itself. The PO approved this (PO-ON-15).
 
 | | Content |
 |---|---|
@@ -460,7 +461,7 @@ Run under the match lock when `clock_timestamp() >= round_deadline_at`:
 
 A normally resolved round also resets both streaks, because a streak counts consecutive resolved rounds. A mutual timeout never leaves a move row behind, so the existing move key (match, round, player) still works for the retry.
 
-**Direct consequences of the approved rules, for confirmation (PO-Q13):**
+**Direct consequences of the approved rules, confirmed by the PO (PO-Q13, PO-ON-17):**
 
 - A single timeout in a **Tie-break** round loses the match, because the first Tie-break win decides it.
 - A single timeout in **Single Round** loses the match.
@@ -681,7 +682,7 @@ A request keeps its creation time and its 3-minute deadline for its whole life. 
 | **Repository evidence** | No scheduler, no `vercel.json`, no use of cron or `pg_net`. The plans and the Postgres version are not recorded |
 | **Unknown environment facts** | Postgres and `pg_cron` versions; whether the extension is available or already enabled; existing jobs; plans; which database Production uses |
 
-#### Read-only verification — not executed, needs PO-Q12a
+#### Read-only verification — authorized (PO-Q12a, PO-ON-18); SQL not executed yet
 
 These statements only read. An authorized person runs them in the environment identified in Section 15.3.
 
@@ -1325,8 +1326,8 @@ V-3 needs a match created while `match_clock` is on. It should run on a separate
 
 | Moment | Decisions |
 |---|---|
-| Start Phase 1 development | PO-Q1, Q2, Q13 |
-| Read-only checks | PO-Q12a |
+| Start Phase 1 development | PO-Q1, Q2, Q13: approved. Implementation still needs its own authorization |
+| Read-only checks | PO-Q12a: authorized (PO-ON-18), including all of T-3 |
 | Start the sweep | PO-Q12b |
 | Activate one activity per player (Phase 2) | PO-Q10, because an old unfinished match would otherwise block its players |
 | Later phases | See each phase |
@@ -1339,7 +1340,7 @@ V-3 needs a match created while `match_clock` is on. It should run on a separate
 
 Before any query, an authorized person confirms which Supabase project the Production and Preview deployments use, and compares it with `rps-arena-dev`. Only project identifiers are compared; no keys are copied. If several environments are used, each gets its own inventory.
 
-#### Read-only inventory — not executed, needs PO-Q12a
+#### Read-only inventory — authorized (PO-Q12a, PO-ON-18); not executed yet
 
 The statements return only counts, no players.
 
@@ -1411,7 +1412,7 @@ Option A would only cover matches above an age limit chosen by the PO, for examp
 | | |
 |---|---|
 | Scope | Round scheduling, Next Round, Move Timeout, retry, cancelled match, sync routes, checked Leave, sweep, settings switch, events |
-| Depends on | Development: PO-Q1, Q2, Q13. Scheduler choice: PO-Q12a. Running the sweep: PO-Q12b or an approved fallback |
+| Depends on | Development: PO-Q1, Q2, Q13 (approved) and a separate implementation authorization. Scheduler choice: results of PO-Q12a (authorized). Running the sweep: PO-Q12b or an approved fallback |
 | Files | `online-match.tsx`, `match-result.ts`, `server-api.ts`, `errors.ts`, `messages.ts`, `leave-room.tsx`, `rematch-panel.tsx`, `rooms/[roomId]/leave`, `matches/[matchId]/**`, new `ready` and match `sync` routes |
 | Database | `rps_matches`, `rps_match_rounds`; minimal `rps_rooms` closing without a leaver; match functions; lock order in `rps_submit_move`; the scheduled job only after PO-Q12b |
 | Accepted when | All rows of 6.4 and the PO-ON-03 example produce the approved result. Two closed browsers end in a cancelled match. Leaderboard totals ignore cancelled matches. A stale Leave never forfeits a newer match, with the new and the legacy request. GET requests change no data. Computer Mode is unchanged |
@@ -1533,12 +1534,12 @@ T-1 to T-4 need read-only access that has not been used.
 
 ## 18. PO Approval Required
 
-Nothing in this section is approved. The recommended answer comes first.
+Only the rows marked APPROVED or AUTHORIZED are decided; all others are open. The recommended answer comes first.
 
 | ID | Decision | Recommendation | Alternative |
 |---|---|---|---|
-| **PO-Q1** | Next Round | Keep the button. The round opens when both press, or automatically 8 s after the result (2 s after both press) | Fixed pause without a button; another maximum between 5 and 10 s |
-| **PO-Q2** | Start of a match | A 3-second "Get ready" countdown before round 1 | Shorter countdown; risk that one player loads the match late |
+| **PO-Q1** | **APPROVED (PO-ON-15).** Next Round | Keep the button. The round opens when both press, or automatically 8 s after the result (2 s after both press) | Fixed pause without a button; another maximum between 5 and 10 s |
+| **PO-Q2** | **APPROVED (PO-ON-16).** Start of a match, including a rematch | A 3-second "Get ready" countdown before round 1 | Shorter countdown; risk that one player loads the match late |
 | **PO-Q3** | When the 15 seconds start | From the player's last contact, at the earliest when the second player joined. An app in the background counts as disconnected | None without changing PO-ON-05 |
 | **PO-Q4** | Both absent before the match | Remove the first one to reach 15 s. The other keeps the room until its original expiry. Quick Match: both searches end | Close the room at once |
 | **PO-Q5** | Search time and the 15-second wait | The wait counts. The search ends at exactly 3 minutes, also during the wait. No new pairing in the last 5 s | Pause the search clock during the wait |
@@ -1548,12 +1549,12 @@ Nothing in this section is approved. The recommended answer comes first.
 | **PO-Q9** | Accepting a rematch when the requester is away | Refuse until the requester is back | Start anyway; the absent player loses by timeout |
 | **PO-Q10** | Old unfinished matches. Decide after the inventory (15.3) | Cancel those above an agreed age without W/D/L and close old rooms | Leave them; or start their clocks, which can create wins and losses |
 | **PO-Q11** | Invitation link | Separate token, Room Code not in the link, sign-in required, reusable until the match starts, no Host details before joining | Show the Host's display name; one-time link |
-| **PO-Q12a** | Permission for **read-only verification** only | Allow the checks in 9.2 and 15.3. They change nothing | The PO runs them and shares the results |
+| **PO-Q12a** | **AUTHORIZED (PO-ON-18).** Permission for **read-only verification** only | Allow the checks in 9.2 and 15.3 and all of T-3. They change nothing | The PO runs them and shares the results |
 | **PO-Q12b** | Permission to **enable `pg_cron` and create the jobs** | Decide after Q12a. Every 10 s if supported, otherwise every minute | Vercel Cron, possibly with a paid plan |
-| **PO-Q13** | Confirm consequences of PO-ON-03 | One timeout in a Tie-break or in Single Round loses the match | An exception would change the approved rule |
+| **PO-Q13** | **APPROVED (PO-ON-17).** Confirm consequences of PO-ON-03 | One timeout in a Tie-break or in Single Round loses the match | An exception would change the approved rule |
 
 PO-Q12a and PO-Q12b are separate authorizations. Granting the first does not grant the second.
 
-**Needed first:** PO-Q1, Q2 and Q13 for Phase 1 development, and PO-Q12a for the checks. Section 15.2 shows when the others are needed. Answering these questions still does not authorize implementation.
+**Decided:** PO-Q1, Q2, Q13 and Q12a. Section 15.2 shows when the others are needed. Answering these questions still does not authorize implementation.
 
 After approval, the answers should be recorded in the Product Decision Register. This document does not change the register.

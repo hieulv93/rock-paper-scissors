@@ -36,6 +36,8 @@ Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for
 | WS-07A Player Profile Technical Design | Online Player Profile technical design | Design reference; implementation status tracked separately | [WS-07A-Player-Profile-Technical-Design.md](implementation/active/WS-07A-Player-Profile-Technical-Design.md) |
 | WS-08 Leaderboard Technical Design V1.0 | Online Leaderboard ranking, aggregation, API, avatar access, and verification contract | PO APPROVED 2026-12-14; official V1.0 design baseline; implementation not authorized | [WS-08-Leaderboard-Technical-Design-V1.0.md](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md) |
 | WS-08 Leaderboard Implementation Plan V1.0 | Work-package sequence, dependencies, approval gates, and execution rules | PO APPROVED 2026-12-14; WP-00 read-only inspection authorized only | [WS-08-Leaderboard-Implementation-Plan-V1.0.md](implementation/active/WS-08-Leaderboard-Implementation-Plan-V1.0.md) |
+| Online MVP Technical Design V1.0 | Private Room and Quick Match design, in phases | PO APPROVED design baseline; Phase 1 IMPLEMENTED – DEPLOYED TO PREVIEW – VERIFIED, see the [Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md) | [ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md) |
+| Phase 1 Match Clock Runbook | Manual migration, activation and background sweep steps; verification record | IMPLEMENTED – DEPLOYED TO PREVIEW – VERIFIED; not merged into `main` | [PHASE-1-MATCH-CLOCK-RUNBOOK.md](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md) |
 
 Approved artwork is in `design/approved/`.
 

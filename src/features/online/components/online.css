@@ -1392,6 +1392,61 @@
   }
 }
 
+/* Online MVP Phase 1: the match clock. One countdown line for Get Ready, the pause before a round and the move time, in
+   the colours of the score pill; the last seconds of a move turn red. */
+.online-match__clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.625rem;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+}
+
+.online-match__clock-label {
+  color: var(--landing-white);
+  font-size: 1rem;
+}
+
+.online-match__clock-seconds {
+  min-width: 3.25rem;
+  padding: 0.125rem 0.75rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 9999px;
+  background: var(--online-secondary);
+  font-size: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.online-match__clock.is-urgent .online-match__clock-seconds {
+  border-color: var(--landing-white);
+  background: #dc2626;
+}
+
+.online-match__get-ready {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.online-match__get-ready .online-match__clock-seconds {
+  min-width: 4.5rem;
+  font-size: 2.5rem;
+  line-height: 1.2;
+}
+
+.online-match__notice,
+.online-match__ready-note {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.online-match__notice { color: var(--online-gold); }
+.online-match__ready-note { color: var(--landing-white); }
+
 /* WS-06 Room lifecycle: the active match keeps "Back to Lobby" (resumable) beside an explicit "Leave room"
    (with a confirmation), and a forfeit result names the player who left. */
 .online-match__exits {

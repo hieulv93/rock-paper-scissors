@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ResultDirectionArrow } from "@/features/game/components/quick-play/result-direction-arrow";
 import type { Move } from "@/features/game/types/domain";
+import { MOVE_SAFETY_MS, matchPollMs, nextClockOffset, toMatchClock, type ClockOffset, type MatchClock } from "../match-clock";
 import {
   MATCH_FORMAT_LABEL,
   SEAT_ROLE_LABEL,
@@ -11,6 +12,7 @@ import {
   type RoundViewModel,
   type ViewerOutcome,
 } from "../match-result";
+import { CLIENT_VERSION, CLIENT_VERSION_HEADER } from "../room-code";
 import type { MatchStateView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom } from "./leave-room";
@@ -20,7 +22,10 @@ import { OnlineErrorScreen } from "./online-error-screen";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
 
-const POLL_MS = 2500;
+/** The countdown is re-read from the clock this often; the shown second never lags visibly. */
+const CLOCK_TICK_MS = 200;
+/** A move sent a moment before the server opens the round is sent once more after this time. */
+const NOT_OPEN_RETRY_MS = 500;
 
 const MOVES: { value: Move; label: string }[] = [
   { value: "rock", label: "Rock" },
@@ -96,6 +101,44 @@ function newest(current: MatchStateView, next: MatchStateView) {
   return next.stateVersion >= current.stateVersion ? next : current;
 }
 
+/**
+ * Estimated server time for the countdown (display only). `observe` takes every server answer; until the first one the
+ * time is the one the state was read at, so the server and the first browser render agree.
+ */
+function useServerTime(initialServerNow: string | undefined, running: boolean) {
+  const [now, setNow] = useState<number | null>(() => (initialServerNow ? Date.parse(initialServerNow) : null));
+  const offset = useRef<ClockOffset | null>(null);
+
+  const observe = useCallback((serverNow: string | undefined, sentAt: number | null) => {
+    if (!serverNow) return;
+    offset.current = nextClockOffset(offset.current, serverNow, sentAt, Date.now());
+    if (offset.current) setNow(Date.now() + offset.current.ms);
+  }, []);
+
+  useEffect(() => {
+    if (!running) return;
+    if (!offset.current && initialServerNow) offset.current = nextClockOffset(null, initialServerNow, null, Date.now());
+    const timer = window.setInterval(() => {
+      if (offset.current) setNow(Date.now() + offset.current.ms);
+    }, CLOCK_TICK_MS);
+    return () => window.clearInterval(timer);
+  }, [initialServerNow, running]);
+
+  return { now, observe };
+}
+
+/** The countdown and its label. Screen readers get the label once, not every second. */
+function Countdown({ label, seconds, urgent = false }: { label: string; seconds: number; urgent?: boolean }) {
+  return (
+    <p className={`online-match__clock${urgent ? " is-urgent" : ""}`} role="timer" aria-live="off" data-testid="match-clock">
+      <span className="online-match__clock-label">{label}</span>{" "}
+      <span className="online-match__clock-seconds" data-testid="match-clock-seconds">
+        {seconds}
+      </span>
+    </p>
+  );
+}
+
 function Hand({ side, move }: { side: "you" | "opponent"; move: Move | null }) {
   if (!move) {
     return (
@@ -140,11 +183,21 @@ function PlayerPanel({ side, seat, panel }: { side: "you" | "opponent"; seat: 1 
   );
 }
 
+const playedOrNot = (move: Move | null, timedOut: boolean) => (move ? MOVE_LABEL[move] : timedOut ? "Did not play" : "—");
+
 /**
  * The two panels' content. The opponent's move is shown only for a RESOLVED round (the round result, or the last
  * round of a completed match); it is never in the server payload for the round being played.
  */
-function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: PanelData; opponent: PanelData } {
+function panelsFor(
+  view: MatchViewModel,
+  showRoundResult: boolean,
+  clock: MatchClock | null,
+): { you: PanelData; opponent: PanelData } {
+  if (view.phase === "cancelled" || view.phase === "unsupported") {
+    const panel: PanelData = { move: null, status: "—", winner: false };
+    return { you: panel, opponent: panel };
+  }
   if (view.forfeit) {
     // WS-06: the round being played was never resolved; no hands are shown, only who left and who won.
     const left = (isYou: boolean) => view.forfeit?.byViewer === isYou;
@@ -158,16 +211,24 @@ function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: Panel
   if (view.phase === "completed") {
     const won = (isYou: boolean) => view.outcome !== null && view.outcome !== "draw" && (view.outcome === "win") === isYou;
     return {
-      you: { move: view.viewerMove, status: view.viewerMove ? MOVE_LABEL[view.viewerMove] : "—", winner: won(true) },
-      opponent: { move: view.opponentMove, status: view.opponentMove ? MOVE_LABEL[view.opponentMove] : "—", winner: won(false) },
+      you: { move: view.viewerMove, status: playedOrNot(view.viewerMove, view.lastRound?.timedOut === "viewer"), winner: won(true) },
+      opponent: {
+        move: view.opponentMove,
+        status: playedOrNot(view.opponentMove, view.lastRound?.timedOut === "opponent"),
+        winner: won(false),
+      },
     };
   }
   if (showRoundResult && view.lastRound) {
-    const { viewerMove, opponentMove, outcome } = view.lastRound;
+    const { viewerMove, opponentMove, outcome, timedOut } = view.lastRound;
     return {
-      you: { move: viewerMove, status: viewerMove ? MOVE_LABEL[viewerMove] : "—", winner: outcome === "win" },
-      opponent: { move: opponentMove, status: opponentMove ? MOVE_LABEL[opponentMove] : "—", winner: outcome === "lose" },
+      you: { move: viewerMove, status: playedOrNot(viewerMove, timedOut === "viewer"), winner: outcome === "win" },
+      opponent: { move: opponentMove, status: playedOrNot(opponentMove, timedOut === "opponent"), winner: outcome === "lose" },
     };
+  }
+  if (clock?.phase === "get-ready" || clock?.phase === "break") {
+    const status = clock.phase === "break" ? "Did not play" : "Get ready";
+    return { you: { move: null, status, winner: false }, opponent: { move: null, status, winner: false } };
   }
   const youStatus =
     view.phase === "waiting" ? (view.viewerMove ? `${MOVE_LABEL[view.viewerMove]} locked` : "Locked in") : "Your move";
@@ -186,6 +247,11 @@ function panelsFor(view: MatchViewModel, showRoundResult: boolean): { you: Panel
  * through transient network errors and ignores stale responses by stateVersion. A submitted move is locked: the
  * buttons disappear and the database rejects changes. Each move is sent with its round number, so a retry can never
  * land in a later round.
+ *
+ * Online MVP Phase 1: a match with a clock (`roundOpensAt` in the state) adds the Get Ready countdown, the pause after a
+ * result with Next Round, the move countdown, the replay after nobody played and the cancelled match. The page asks
+ * through the sync route and only displays the server's times: it opens the buttons at the opening time and closes them
+ * at the deadline, but the database alone decides what counts. A match without a clock behaves exactly as before.
  */
 export function OnlineMatch({
   initialMatch,
@@ -204,64 +270,151 @@ export function OnlineMatch({
   // count as seen; a round resolved while watching is presented until the player continues with "Next round".
   const [seenRounds, setSeenRounds] = useState(() => initialMatch.rounds?.length ?? 0);
   // A new round starts with no selection (React's derived-state pattern instead of an Effect).
-  const [roundShown, setRoundShown] = useState(initialMatch.currentRound);
-  if (match.currentRound !== roundShown) {
-    setRoundShown(match.currentRound);
+  const roundKey = `${match.currentRound}:${match.roundAttempt ?? 1}`;
+  const [roundShown, setRoundShown] = useState(roundKey);
+  if (roundKey !== roundShown) {
+    setRoundShown(roundKey);
     setLocalMove(null);
+    setError(null);
   }
   const matchId = initialMatch.matchId;
   const completed = match.status === "completed";
-  usePresencePlace(completed || lost ? "room" : "match");
+  const playing = match.status === "ready" || match.status === "in_progress";
+  usePresencePlace(!playing || lost ? "room" : "match");
   usePresenceActivity(`${matchId}:${match.status}`);
 
+  // Phase 1 match clock. `timed`: the server runs a clock for this match now. `versioned`: created with a clock, so the
+  // read route wants to know that this page understands it (also while the clock is switched off).
+  const timed = match.syncRequired === true;
+  const versioned = match.roundAttempt !== undefined;
+  const { now, observe } = useServerTime(initialMatch.serverNow, timed && playing && !lost);
+  const clock = toMatchClock(match, now);
+  const [pressing, setPressing] = useState(false);
+
+  const receive = useCallback(
+    (next: MatchStateView, sentAt: number) => {
+      observe(next.serverNow, sentAt);
+      setMatch((current) => newest(current, next));
+    },
+    [observe],
+  );
+
   const refresh = useCallback(async () => {
-    const response = await fetch(`/api/online/matches/${matchId}`, { cache: "no-store" });
+    const sentAt = Date.now();
+    const response = timed
+      ? await fetch(`/api/online/matches/${matchId}/sync`, { method: "POST", cache: "no-store" })
+      : await fetch(`/api/online/matches/${matchId}`, {
+          cache: "no-store",
+          ...(versioned ? { headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION } } : {}),
+        });
     const payload = (await response.json().catch(() => ({}))) as MatchResponse;
     if (response.ok && payload.match) {
-      const next = payload.match;
-      setMatch((current) => newest(current, next));
+      receive(payload.match, sentAt);
       return;
     }
     if (response.status === 401 || response.status === 404) setLost(matchErrorMessage(payload.error?.code));
-  }, [matchId]);
+  }, [matchId, receive, timed, versioned]);
 
+  const pollMs = matchPollMs(clock, match.viewerMoveSubmitted);
   useEffect(() => {
-    if (completed || lost) return;
+    if (!playing || lost) return;
     let cancelled = false;
     const timer = window.setInterval(() => {
       if (cancelled) return;
       refresh().catch(() => {
         // Transient network failure: keep the last persisted state and retry on the next tick.
       });
-    }, POLL_MS);
+    }, pollMs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [completed, lost, refresh]);
+  }, [playing, lost, pollMs, refresh]);
+
+  // A timed match asks at once when the page opens, becomes visible or is online again, and just after a deadline.
+  const checking = clock?.phase === "checking";
+  useEffect(() => {
+    if (!timed || !playing || lost) return;
+    const ask = () => {
+      if (document.visibilityState === "visible") refresh().catch(() => undefined);
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    window.addEventListener("online", ask);
+    return () => {
+      document.removeEventListener("visibilitychange", ask);
+      window.removeEventListener("online", ask);
+    };
+  }, [timed, playing, lost, refresh]);
+  useEffect(() => {
+    if (!checking || lost) return;
+    const timer = window.setTimeout(() => refresh().catch(() => undefined), MOVE_SAFETY_MS + 100);
+    return () => window.clearTimeout(timer);
+  }, [checking, lost, refresh]);
+
+  // Once a timed round is open, the results before it count as seen, also if the clock is switched off later.
+  const resolvedRounds = match.rounds?.length ?? 0;
+  if (clock && clock.phase !== "break" && seenRounds < resolvedRounds) setSeenRounds(resolvedRounds);
+
+  /** Next Round of a timed match: for exactly the round and attempt on screen; repeating it is safe. */
+  async function pressNextRound() {
+    if (pressing) return;
+    setPressing(true);
+    setError(null);
+    try {
+      const sentAt = Date.now();
+      const response = await fetch(`/api/online/matches/${matchId}/ready`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ round: match.currentRound, attempt: match.roundAttempt }),
+      });
+      const payload = (await response.json().catch(() => ({}))) as MatchResponse;
+      if (response.ok && payload.match) receive(payload.match, sentAt);
+      else if (response.status === 401 || response.status === 404) setLost(matchErrorMessage(payload.error?.code));
+      // Any other failure: the round still opens by itself.
+      else setError(matchErrorMessage(payload.error?.code));
+    } catch {
+      setError("Connection problem. The next round starts by itself.");
+    } finally {
+      setPressing(false);
+    }
+  }
 
   async function submit(move: Move) {
-    if (submitting || match.viewerMoveSubmitted || completed) return;
+    if (submitting || match.viewerMoveSubmitted || !playing) return;
     setSubmitting(move);
     setLocalMove(move);
     setError(null);
-    try {
+    const send = async () => {
+      const sentAt = Date.now();
       const response = await fetch(`/api/online/matches/${matchId}/moves`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         // `round` is omitted for a match without round numbers (before WS-04): the server then uses the current round.
-        body: JSON.stringify({ move, round: match.currentRound }),
+        // `attempt` exists only in a match with a clock; an older database does not know it.
+        body: JSON.stringify({ move, round: match.currentRound, attempt: match.roundAttempt }),
       });
-      const payload = (await response.json().catch(() => ({}))) as MatchResponse;
+      return { sentAt, response, payload: (await response.json().catch(() => ({}))) as MatchResponse };
+    };
+    try {
+      let sent = await send();
+      if (sent.payload.error?.code === "ROUND_NOT_OPEN") {
+        // This device's estimate was slightly early: the same move once more.
+        await new Promise((resolve) => window.setTimeout(resolve, NOT_OPEN_RETRY_MS));
+        sent = await send();
+      }
+      const { sentAt, response, payload } = sent;
       if (response.ok && payload.match) {
-        const next = payload.match;
-        setMatch((current) => newest(current, next));
+        // `accepted: false`: the time was up; the state in the answer shows what happened instead.
+        if (payload.match.accepted === false) setLocalMove(null);
+        receive(payload.match, sentAt);
       } else if (response.status === 401 || response.status === 404) {
         setLost(matchErrorMessage(payload.error?.code));
       } else if (
         payload.error?.code === "MOVE_ALREADY_SUBMITTED" ||
         payload.error?.code === "MATCH_NOT_ACTIVE" ||
-        payload.error?.code === "ROUND_NOT_ACTIVE"
+        payload.error?.code === "ROUND_NOT_ACTIVE" ||
+        payload.error?.code === "ROUND_NOT_OPEN"
       ) {
         // Another tab already locked a move or the match moved on: show the persisted state.
         setLocalMove(null);
@@ -283,9 +436,23 @@ export function OnlineMatch({
   }
 
   const view = toMatchViewModel(match, localMove);
-  const showRoundResult = view.multiRound && !completed && view.lastRound !== null && view.lastRound.round > seenRounds;
-  const panels = panelsFor(view, showRoundResult);
-  const phase = showRoundResult ? "round-result" : view.phase;
+  // With a clock the server decides how long a result stays, also after a refresh; without one, the player does.
+  const onBreak = clock?.phase === "break";
+  const showReplayNotice = onBreak && clock.replay;
+  const showRoundResult =
+    view.multiRound &&
+    playing &&
+    view.lastRound !== null &&
+    (clock ? onBreak && !clock.replay : view.lastRound.round > seenRounds);
+  const panels = panelsFor(view, showRoundResult, clock);
+  // The stage of play on screen; with a clock, moves are offered only while the round is open.
+  const phase = showRoundResult
+    ? "round-result"
+    : showReplayNotice
+      ? "replay"
+      : clock?.phase === "get-ready" || clock?.phase === "checking"
+        ? clock.phase
+        : view.phase;
   // The round on screen: the resolved round being presented, otherwise the round being played.
   const shownRound = showRoundResult ? view.lastRound : null;
   const shownStage = shownRound ? shownRound.type : view.stage;
@@ -301,6 +468,32 @@ export function OnlineMatch({
     : shownStage === "tiebreak"
       ? `Tie-break · Round ${shownRound ? shownRound.typeRound : view.tiebreakRound}`
       : null;
+
+  const upcoming = roundName({ type: view.stage, typeRound: view.tiebreakRound ?? view.currentRound });
+  /** The pause before a round: Next Round, then who is still missing, and the countdown to the opening. */
+  const nextRoundControls = clock ? (
+    <>
+      {clock.bothReady ? null : clock.viewerReady ? (
+        <p role="status" className="online-match__ready-note" data-testid="match-next-waiting">
+          Waiting for opponent…
+        </p>
+      ) : (
+        <button
+          type="button"
+          className="online-button online-match__next"
+          disabled={pressing}
+          onClick={() => void pressNextRound()}
+          data-testid="match-next-round"
+        >
+          {clock.replay ? "Replay round" : "Next round"}
+        </button>
+      )}
+      <Countdown
+        label={clock.bothReady ? `${upcoming} starts in` : clock.replay ? "Replay in" : "Next round in"}
+        seconds={clock.secondsLeft}
+      />
+    </>
+  ) : null;
 
   const lobbyLink = <BackToLobby testId="match-back-to-lobby" />;
 
@@ -347,6 +540,24 @@ export function OnlineMatch({
         <PlayerPanel side="opponent" seat={view.opponentSeat} panel={panels.opponent} />
       </div>
 
+      {phase === "get-ready" && clock ? (
+        <div className="online-match__get-ready" data-testid="match-get-ready">
+          <p role="status" className="online-match__banner">
+            Get Ready
+          </p>
+          <Countdown label={`${upcoming} starts in`} seconds={clock.secondsLeft} />
+        </div>
+      ) : null}
+
+      {showReplayNotice ? (
+        <div className="online-match__round-result" data-testid="match-replay">
+          <p role="status" className="online-match__notice">
+            Time&apos;s up! Nobody played, so this round is replayed. If nobody plays again, the match is cancelled.
+          </p>
+          {nextRoundControls}
+        </div>
+      ) : null}
+
       {shownRound ? (
         <div
           className="online-match__round-result"
@@ -363,6 +574,13 @@ export function OnlineMatch({
               {roundName(shownRound)} · {RESULT_TEXT[shownRound.outcome]}
             </p>
           </div>
+          {shownRound.timedOut ? (
+            <p className="online-match__notice" data-testid="round-timeout">
+              {shownRound.timedOut === "viewer"
+                ? "You did not play in time. Miss the next round too and you lose the match."
+                : "Your opponent did not play in time."}
+            </p>
+          ) : null}
           {view.stage === "tiebreak" ? (
             // The next round is a Tie-break round: after the last Main Round without a winner, or after a Tie-break Draw.
             <p className="online-match__tiebreak-note" data-testid="tiebreak-notice">
@@ -370,21 +588,33 @@ export function OnlineMatch({
               The first round win takes the match.
             </p>
           ) : null}
-          <button
-            type="button"
-            className="online-button online-match__next"
-            onClick={() => {
-              setSeenRounds(shownRound.round);
-              setLocalMove(null);
-            }}
-            data-testid="match-next-round"
-          >
-            Next round
-          </button>
+          {nextRoundControls ?? (
+            <button
+              type="button"
+              className="online-button online-match__next"
+              onClick={() => {
+                setSeenRounds(shownRound.round);
+                setLocalMove(null);
+              }}
+              data-testid="match-next-round"
+            >
+              Next round
+            </button>
+          )}
         </div>
       ) : null}
 
-      {!showRoundResult && view.phase === "choose" ? (
+      {clock?.phase === "open" ? (
+        <Countdown label="Time left" seconds={clock.secondsLeft} urgent={clock.secondsLeft <= 3} />
+      ) : null}
+
+      {phase === "checking" ? (
+        <p role="status" className="online-match__banner" data-testid="match-checking">
+          Time&apos;s up. Checking…
+        </p>
+      ) : null}
+
+      {phase === "choose" ? (
         <div role="group" aria-label="Choose your move" className="online-match__moves" data-testid="match-moves">
           {MOVES.map(({ value, label }) => (
             <button
@@ -404,7 +634,7 @@ export function OnlineMatch({
         </div>
       ) : null}
 
-      {!showRoundResult && view.phase === "waiting" ? (
+      {phase === "waiting" ? (
         <p role="status" className="online-match__banner" data-testid="match-waiting">
           {view.opponentSubmitted ? "Revealing…" : "Waiting for opponent…"}
         </p>
@@ -417,7 +647,7 @@ export function OnlineMatch({
             className={`online-match__result-label online-match__result-label--${view.outcome}`}
             data-testid="match-result"
             data-outcome={view.outcome}
-            data-end-reason={view.forfeit ? "forfeit" : "normal"}
+            data-end-reason={view.forfeit ? "forfeit" : view.lostByTimeouts ? "timeout" : "normal"}
           >
             {RESULT_TEXT[view.outcome]}
           </p>
@@ -430,6 +660,35 @@ export function OnlineMatch({
           {view.forfeit.byViewer
             ? "You left the room. You lose by forfeit."
             : `${SEAT_ROLE_LABEL[view.forfeit.leaverSeat]} left the room. You win by forfeit!`}
+        </p>
+      ) : null}
+
+      {completed && !view.forfeit && view.lastRound?.timedOut ? (
+        <p className="online-match__notice" data-testid="match-timeout">
+          {view.lostByTimeouts
+            ? view.lostByTimeouts === "viewer"
+              ? "You missed two rounds in a row and lose the match."
+              : "Your opponent missed two rounds in a row. You win the match!"
+            : view.lastRound.timedOut === "viewer"
+              ? "You did not play in time."
+              : "Your opponent did not play in time."}
+        </p>
+      ) : null}
+
+      {view.phase === "cancelled" ? (
+        <div className="online-match__round-result" data-testid="match-cancelled">
+          <p role="status" className="online-match__banner">
+            Match cancelled
+          </p>
+          <p className="online-match__notice">
+            Nobody played twice in a row. The match does not count as a win, draw or loss, and the room is closed.
+          </p>
+        </div>
+      ) : null}
+
+      {view.phase === "unsupported" ? (
+        <p role="alert" className="online-match__notice" data-testid="match-unsupported">
+          RPS ARENA was updated. Reload the page to see this match.
         </p>
       ) : null}
 
@@ -463,9 +722,9 @@ export function OnlineMatch({
         </p>
       ) : null}
 
-      {completed ? (
-        view.forfeit ? (
-          // WS-06: the room is closed; no rematch.
+      {!playing ? (
+        view.forfeit || !completed ? (
+          // WS-06: the room is closed; no rematch. Also after a cancelled match.
           lobbyLink
         ) : (
           // WS-05: REMATCH and Back to Lobby (which leaves the room), for every format.
@@ -485,9 +744,12 @@ export function OnlineMatch({
             <LeaveRoom
               roomId={match.roomId}
               forfeit
+              expectedMatchId={matchId}
               onLeft={(result) => {
                 const next = result.match;
                 if (next && next.matchId === matchId) setMatch((current) => newest(current, next));
+                // Nothing was left: another match of this room is running by now. Show that one.
+                else if (next && result.accepted === false && onOpenMatch) onOpenMatch(next);
                 else void refresh().catch(() => undefined);
               }}
             />

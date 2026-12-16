@@ -62,6 +62,30 @@ This approval accepts the document as the design baseline only:
 - It does not change PO-ON-01 to PO-ON-13 or any other approved decision.
 - It does not authorize SQL migrations, database changes, scheduler activation, configuration changes, source-code implementation, testing, deployment or production release. Each of the five implementation phases still needs its own authorization.
 
+## Online MVP Technical Design questions — PO decided 2026-12-16
+
+These records answer PO-Q1, PO-Q2, PO-Q13 and PO-Q12a of the approved design baseline (PO-ON-14), which were undecided when the baseline was approved.
+
+| ID | Question | Status | Decision |
+|---|---|---|---|
+| PO-ON-15 | PO-Q1 Next Round | APPROVED | Keep the Next Round button. If both players press it, the next round opens after 2 seconds. Otherwise it opens automatically after a maximum of 8 seconds from the result display. The safeguards and the protection against stale requests in Technical Design Section 6.1 stay as they are. 2 and 8 seconds are values to validate during Phase 1. |
+| PO-ON-16 | PO-Q2 Match start | APPROVED | A 3-second "Get Ready" countdown before Round 1, including rematches. |
+| PO-ON-17 | PO-Q13 Timeout consequence | APPROVED | One timeout in a Tie-break round or in Single Round loses the match. This confirms PO-ON-03 and PD-01; it adds no exception and changes no other rule. |
+| PO-ON-18 | PO-Q12a Read-only verification | AUTHORIZED, read-only | Scope and limits below. |
+| PO-ON-19 | PO-Q12b Background sweep, Phase 1 | APPROVED | `public.rps_sweep_games()` runs once every minute with Supabase `pg_cron`. The PO enables the extension and creates the job by hand. This decides PO-Q12b, listed as open below, for the Phase 1 match sweep only. |
+
+**PO-ON-18 allows only reading:**
+
+- which Supabase projects Production and Preview use, comparing project IDs only;
+- the PostgreSQL version, whether `pg_cron` is available or enabled, and the existing job list;
+- the Supabase and Vercel plans, usage and available backups;
+- the four inventory queries of Technical Design Section 15.3, as aggregate counts only;
+- which migrations are applied, and whether a push or merge to `main` deploys automatically and to which environment (T-3).
+
+**PO-ON-18 does not allow:** showing keys, secrets or personal or game records; enabling `pg_cron`; creating, changing or running jobs, including a test job; migrations; any change to data, schema, functions, policies, settings, plans or environment variables; cancelling matches or closing rooms; creating a test database; or any deployment.
+
+**Still open:** PO-Q3 to PO-Q11 and PO-Q12b. PO-Q12b (enabling `pg_cron` and creating jobs) needs its own PO approval. Collecting the PO-Q10 inventory does not authorize any cleanup. Implementation remains NOT AUTHORIZED, and each of the five phases needs separate authorization.
+
 ## WS-08 Leaderboard decisions — PO approved 2026-12-14
 
 | ID | Decision | Approved rule |

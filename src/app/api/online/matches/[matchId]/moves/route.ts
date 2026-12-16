@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { isMove } from "@/features/game/engine/rules";
 import { createServerSupabase } from "@/features/online/supabase/server";
-import { isMatchId, isRoundNumber, submitOnlineMove } from "@/features/online/server-api";
+import { isMatchId, isRoundAttempt, isRoundNumber, submitOnlineMove } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
 
 /**
@@ -28,11 +28,14 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   // any round that is not current.
   const round = (body as { round?: unknown } | null)?.round;
   if (round !== undefined && !isRoundNumber(round)) return jsonError("ROUND_NOT_ACTIVE");
+  // Phase 1: the attempt of a timed round, so a late move of the first attempt never counts in the replay.
+  const attempt = (body as { attempt?: unknown } | null)?.attempt;
+  if (attempt !== undefined && !isRoundAttempt(attempt)) return jsonError("ROUND_NOT_ACTIVE");
 
   const supabase = await createServerSupabase();
   if (!supabase) return jsonError("NOT_CONFIGURED");
 
-  const result = await submitOnlineMove(supabase, matchId, move, round);
+  const result = await submitOnlineMove(supabase, matchId, move, round, attempt);
   if (!result.ok) return jsonError(result.code);
   return jsonNoStore({ match: result.data });
 }
