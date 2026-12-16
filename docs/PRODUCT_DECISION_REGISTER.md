@@ -43,6 +43,25 @@ These are product decisions. They are not implemented and do not authorize imple
 
 Unchanged: PD-01 Best of 3 / Best of 5 and Tie-break rules, PD-05 to PD-08 ranking rules, how both players consent to a Private Room rematch (PD-09), and voluntary departure (WS-06: leaving an active match is a forfeit; leaving closes the room).
 
+## Online MVP Technical Design approval — PO approved 2026-12-16
+
+| Field | Value |
+|---|---|
+| ID | PO-ON-14 |
+| Decision | PO approval of Online MVP Technical Design V1.0 |
+| Document revision | Revision 3 |
+| Decision date | 2026-12-16 |
+| Status | PO APPROVED — DESIGN BASELINE |
+| Scope | Online MVP technical design |
+| Implementation authorization | NOT AUTHORIZED |
+| Reference | [`docs/implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md`](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md) |
+
+This approval accepts the document as the design baseline only:
+
+- PO-Q1 to PO-Q13 in the document remain undecided, and its technical questions T-1 to T-7 remain open. Its recommendations are not approved product rules.
+- It does not change PO-ON-01 to PO-ON-13 or any other approved decision.
+- It does not authorize SQL migrations, database changes, scheduler activation, configuration changes, source-code implementation, testing, deployment or production release. Each of the five implementation phases still needs its own authorization.
+
 ## WS-08 Leaderboard decisions — PO approved 2026-12-14
 
 | ID | Decision | Approved rule |
