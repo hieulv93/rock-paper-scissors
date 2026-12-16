@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { timeLeft } from "../match-clock";
 import { MATCH_FORMAT_LABEL, SEAT_ROLE_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView, RoomSyncView } from "../server-api";
@@ -19,6 +20,8 @@ const FAST_POLLS = 180;
 const START_RETRY_MS = 3000;
 /** Room sync (Phase 2) while the player waits alone; with two players it is POLL_MS. */
 const SYNC_ALONE_MS = 2000;
+/** How long "Room closed" stays when nobody joined in time, before the Lobby opens by itself. */
+const EXPIRED_NOTICE_MS = 2000;
 
 type MatchResponse = { match?: MatchStateView | null; error?: { code?: string } };
 type RoomResponse = { room?: RoomStateView; error?: { code?: string } };
@@ -243,6 +246,16 @@ export function RoomView({
     };
   }, [closed, match, lost, roomId]);
 
+  // Nobody joined in time (the server closed the room): back to the Lobby after a short notice. Leaving the page stops it;
+  // the room is replaced in the history, so Back does not lead to it again.
+  const router = useRouter();
+  const waitingExpired = closed && room.closeReason === "waiting_expired" && !match && !lost && !removed;
+  useEffect(() => {
+    if (!waitingExpired) return;
+    const timer = window.setTimeout(() => router.replace("/online"), EXPIRED_NOTICE_MS);
+    return () => window.clearTimeout(timer);
+  }, [waitingExpired, router]);
+
   if (lost) {
     return <OnlineErrorScreen message={lost} />;
   }
@@ -272,28 +285,33 @@ export function RoomView({
   }
 
   if (closed) {
-    const expired = room.closeReason === "waiting_expired" || room.closeReason === "retention_expired";
+    const expired = room.closeReason === "retention_expired";
     return (
       <section aria-label="Room closed" className="online-card online-card--room" data-testid="room-closed">
         <h2 className="online-subheading">Room closed</h2>
         <p className="online-note" role="status" data-testid="room-closed-reason">
-          {room.closeReason === "match_cancelled"
+          {waitingExpired
+            ? "Nobody joined in time."
+            : room.closeReason === "match_cancelled"
             ? "The match was cancelled because nobody played."
             : expired
             ? "The room's 3 minutes are over."
             : room.closedBySeat === room.viewerSeat
             ? "You left this room."
             : `${room.closedBySeat ? SEAT_ROLE_LABEL[room.closedBySeat] : "A player"} left this room.`}{" "}
-          {expired
+          {waitingExpired
+            ? "Returning to the Lobby…"
+            : expired
             ? "Create a new room in the Lobby to get a new room code."
             : "It is closed and cannot be played again."}
         </p>
-        <BackToLobby testId="room-back-to-lobby" />
+        {waitingExpired ? null : <BackToLobby testId="room-back-to-lobby" />}
       </section>
     );
   }
 
-  const closesIn = timed ? timeLeft(room.expiresAt, now) : null;
+  // The second player stops the waiting time.
+  const closesIn = timed && !full ? timeLeft(room.expiresAt, now) : null;
   const opponentAway = full && room.opponentConnection === "reconnecting";
 
   return (

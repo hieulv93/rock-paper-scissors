@@ -2,8 +2,8 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 
-const fake = vi.hoisted(() => ({ push: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: fake.push }) }));
+const fake = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
+vi.mock("next/navigation", () => ({ useRouter: () => fake }));
 vi.mock("next/link", () => ({
   default: ({ onNavigate, prefetch, ...props }: ComponentProps<"a"> & { prefetch?: boolean; onNavigate?: unknown }) => (
     <a {...props} data-prefetch={String(prefetch)} data-guarded={String(Boolean(onNavigate))} />
@@ -32,6 +32,7 @@ beforeEach(() => {
   calls = [];
   routes = {};
   fake.push.mockReset();
+  fake.replace.mockReset();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     calls.push({ url, method: init?.method ?? "GET", body: init?.body ? JSON.parse(String(init.body)) : undefined });
     return routes[url]?.() ?? json({}, 500);
@@ -138,10 +139,13 @@ describe("Phase 2 room page", () => {
     routes[`${ROOM}/match`] = () => json({ match: null });
     render(<RoomView initialRoom={room()} />);
     await tick(0);
-    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("The room's 3 minutes are over. Create a new room");
+    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("Nobody joined in time. Returning to the Lobby…");
+    expect(screen.queryByTestId("room-back-to-lobby")).toBeNull();
+    expect(fake.replace).not.toHaveBeenCalled();
     const before = calls.length;
     await tick(10_000);
     expect(calls).toHaveLength(before);
+    expect(fake.replace).toHaveBeenCalledExactlyOnceWith("/online");
   });
 });
 

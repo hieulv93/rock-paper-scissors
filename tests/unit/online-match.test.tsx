@@ -5,7 +5,7 @@ import { OnlineMatch } from "@/features/online/components/online-match";
 import { RoomView } from "@/features/online/components/room-view";
 import type { MatchStateView, RematchStateView, RoomStateView } from "@/features/online/server-api";
 
-const nav = vi.hoisted(() => ({ push: vi.fn() }));
+const nav = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 // Stand-in for the App Router Link, which only loads inside Next.js: a click calls onNavigate, then navigates unless
 // prevented (plain navigation is recorded as "link").
@@ -1232,7 +1232,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     fireEvent.click(screen.getByTestId("leave-room"));
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
-    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("The room's 3 minutes are over.");
+    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("Nobody joined in time.");
     expect(nav.push).not.toHaveBeenCalled();
   });
 
