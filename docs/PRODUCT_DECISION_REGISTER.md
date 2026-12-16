@@ -103,11 +103,13 @@ Details from the design that the approval does not repeat:
 - **PO-Q3:** the 15 seconds never start before the second player joined (Section 4.4). Without this, a Host who is sharing the Room Code would be removed the moment the friend joins.
 - **PO-Q4:** the approval is about rooms. The Quick Match part of the proposal (both searches end) belongs to Phase 3 and is not recorded as decided.
 
-**Still open:** PO-Q5, PO-Q8, PO-Q10 and PO-Q11, and PO-Q12b for everything beyond the Phase 1 match sweep (PO-ON-19) and the Phase 2 room sweep (authorized with the implementation, see below).
+**Still open:** PO-Q5, PO-Q8 and PO-Q11, and PO-Q12b for everything beyond the Phase 1 match sweep (PO-ON-19) and the Phase 2 room sweep (authorized with the implementation, see below).
 
-**PO-Q10 is OPEN.** On 2026-12-16 the PO authorized a read-only inventory with room and match IDs, without personal data; this extends the count-only limit of PO-ON-18 for the inventory. It is **BLOCKED / NOT VERIFIED**: no database access was available. The query is in Technical Design Section 15.3. No cleanup is approved.
+**PO-Q10 is DECIDED (2026-12-16).** The PO confirmed that the 8 open rooms and 2 unfinished matches from before the lifecycle were their own test data, and approved closing the rooms and cancelling the matches, without deleting rows and without W/D/L. The PO reported the cleanup as done.
 
-These decisions did not authorize the implementation. The PO authorized it separately on 2026-12-16, including the sweep for rooms. Merge, the migration on Supabase and activation still need their own approval.
+**One Supabase project (2026-12-16).** The PO decided to keep the current project for Preview and Production and not to create a second one.
+
+These decisions did not authorize the implementation. The PO authorized it separately on 2026-12-16, including the sweep for rooms. The PO approved the merge and the Production deployment on the same day (merge commit `7feae06`) and reported `room_lifecycle` as switched on. Phase 3 (Quick Match) needs its own authorization.
 
 ## WS-08 Leaderboard decisions — PO approved 2026-12-14
 

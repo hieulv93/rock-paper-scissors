@@ -7,8 +7,8 @@ For the PO, who runs every step here by hand. Design: [Technical Design V1.0](ON
 - The implementation is complete and merged into `main` with merge commit `04ca9ba`. Its Vercel Production deployment is Ready. Before that, commit `734fa72` was verified on Preview.
 - On Supabase, the migration is applied, `match_clock` is on and the background sweep job is active. The database verification passed.
 - The manual gameplay tests with two devices passed on Preview and on Production.
-- Online MVP Phase 2 is implemented on a feature branch and not released. Domain and DNS integration is deferred.
-- **Do not redeploy an application version older than `734fa72`.** It does not understand timed matches. If there is a problem, switch the clock off (Section 4).
+- Online MVP Phase 2 is in Production since 2026-12-16 (`7feae06`) and switched on; see [Phase 2 Implementation](PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md). Domain and DNS integration is deferred.
+- **Do not redeploy an application version older than `734fa72`.** It does not understand timed matches. While `room_lifecycle` is on, the limit is `7feae06`. If there is a problem, switch the clock off (Section 4).
 
 Sections 1 to 5 are done and stay here for reference.
 
@@ -235,7 +235,7 @@ There are no automated end-to-end tests on Production.
 
 **D3 values:** `matchClock` true, `overdueMatches` 0, `settlementFailures24h` 0, `timedOutRounds24h` 0, `activeTimedMatches` 0, `cancelledMatches24h` 1, `playersInTwoActiveMatches` 2.
 
-- `playersInTwoActiveMatches`: two legacy matches were found, `d71c0971-dde7-4eed-ad6b-e117841679c2` and `98b18504-1d69-42c6-bdf2-4828cc873b04`. Both are `in_progress` with `clock_managed = false` and `round_deadline_at = NULL`, so the match clock does not manage them. They were not changed or deleted.
+- `playersInTwoActiveMatches`: two legacy matches were found, `d71c0971-dde7-4eed-ad6b-e117841679c2` and `98b18504-1d69-42c6-bdf2-4828cc873b04`. Both are `in_progress` with `clock_managed = false` and `round_deadline_at = NULL`, so the match clock does not manage them. They were not changed or deleted at that time; the Phase 2 cleanup cancelled them later (reported by the PO).
 - `timedOutRounds24h`: this reading was taken before the individual timeout tests recorded below.
 - `cancelledMatches24h`: match `e2097fc8-a117-4936-941c-8bfcefdd1e77`, `mutual_timeout`, events `match_created (request), round_retried (request), match_cancelled (request)`. Player requests cancelled it, **not** the background sweep.
 

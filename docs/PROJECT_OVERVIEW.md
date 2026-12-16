@@ -28,15 +28,15 @@ PO approved 2026-12-16; full rules in the [Product Decision Register](PRODUCT_DE
 | Waiting limit | 3 minutes from room creation; then a new room with a new Room Code | 3 minutes per search; Search Again creates a new request |
 | Disconnect before the match | 15-second wait; then the player is removed and the room stays open for its remaining time. A removed Host is replaced by the remaining player | 15-second wait; then the connected player continues searching |
 | After a match | Result and rematch available for 3 minutes, then the room closes | No rematch; start a new search |
-| Status | Create/join by Room Code and rematch implemented; invitation link and the time limits above not implemented | Not implemented |
+| Status | Create/join by Room Code and rematch, and the time limits above, implemented; invitation link not implemented | Not implemented |
 
-Both modes use one shared Online Match system: the same game rules, 10-second Move Timeout per round (not implemented), server-side results, W/D/L and leaderboard rules. Disconnecting during a match adds no time. If both players time out twice in the same round, the match is cancelled and counts for nobody. Computer Mode is not affected.
+Both modes use one shared Online Match system: the same game rules, 10-second Move Timeout per round, server-side results, W/D/L and leaderboard rules. Disconnecting during a match adds no time. If both players time out twice in the same round, the match is cancelled and counts for nobody. Computer Mode is not affected.
 
 ## Current delivery status
 
 WS-03A through WS-03D are implemented. The Supabase migrations for match foundation, hidden move submission and server-side resolution were executed on `rps-arena-dev`. The 2-player flow was exercised on two devices, refresh recovery was verified, and tested unauthenticated/non-member access was rejected.
 
-PR #9 was merged to `main` at `9824375848438c0446264a46cafe51dc4d24d095`. Online MVP Phase 1 was merged and deployed to Production at `04ca9ba` and verified on 2026-12-16.
+PR #9 was merged to `main` at `9824375848438c0446264a46cafe51dc4d24d095`. Online MVP Phase 1 was merged and deployed to Production at `04ca9ba` and verified on 2026-12-16. Phase 2, the Private Room lifecycle, was merged and deployed at `7feae06` on the same day and is switched on.
 
 ## WS-04 Online Best of 3 / Best of 5 — Main Rounds + Tie-break
 
@@ -49,7 +49,7 @@ Status as of 2026-12-11: WS-04 merged to `main` (`4f213b0`); migration `20261211
 
 ## Online MVP exclusions
 
-Move Timeout is implemented (Online MVP Phase 1). Quick Match and room expiration are in the approved Online MVP scope but not implemented. Facebook sharing, spectators, chat, virtual currency, purchases and subscriptions are outside the MVP. For what is implemented, see [Architecture and Delivery Status](ARCHITECTURE_STATUS.md) and the source.
+Move Timeout (Online MVP Phase 1) and room expiration (Phase 2) are implemented. Quick Match and the invitation link are in the approved Online MVP scope but not implemented. Facebook sharing, spectators, chat, virtual currency, purchases and subscriptions are outside the MVP. For what is implemented, see [Architecture and Delivery Status](ARCHITECTURE_STATUS.md) and the source.
 
 ## Compatibility rule
 

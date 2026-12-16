@@ -4,8 +4,8 @@ Hybrid Rock Paper Scissors web game: **Computer Mode + Online 1-vs-1 (Private Ro
 
 ## Current status
 - The existing Computer experience has Engine, AI, controller, React UI and tests in the repository.
-- Hybrid Online product scope is PO-approved with conditions; architecture is not approved for implementation yet.
-- Online backend/authentication/rooms/realtime/leaderboard integration is not present in the inspected source tree.
+- Online is in Production (2026-12-16): Google sign-in, Private Room with Best of 3 and Best of 5, rematch, the shared match clock (Online MVP Phase 1) and the Private Room lifecycle (Phase 2). Both switches, `match_clock` and `room_lifecycle`, are on (reported by the PO).
+- Details and open items: [Project Status and Roadmap](docs/PROJECT_STATUS_AND_ROADMAP.md).
 - The approved Online MVP has two modes: Private Room (play with a friend) and Quick Match (automatic pairing). Quick Match is not implemented yet.
 
 ## Stack
@@ -18,6 +18,8 @@ npm run dev
 ```
 Open http://localhost:3000.
 
+Computer Mode needs no configuration. Online Mode needs `.env.local` with `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; the file is not in Git. Local, Preview and Production use the same Supabase project, so local Online tests act on Production data.
+
 ## Checks
 ```bash
 npm run lint
@@ -28,4 +30,4 @@ npm run build
 ## Documentation
 Start at [docs/README.md](docs/README.md). Follow [AGENTS.md](AGENTS.md) and [docs/AI_WORKING_RULES.md](docs/AI_WORKING_RULES.md).
 
-**Important:** Product requirements, proposed architecture and implemented code are different evidence categories. Do not assume Supabase, Facebook authentication, Online rooms, Realtime or leaderboard backend are configured or implemented.
+**Important:** Product requirements, proposed architecture and implemented code are different evidence categories. Check the source and the status documents before you assume that a feature is implemented or configured. Facebook authentication and Quick Match are not implemented.

@@ -1,7 +1,7 @@
 # Online MVP Phase 2 – Private Room Lifecycle: Implementation
 
-**Implementation:** authorized by the PO on 2026-12-16; on branch `feat/online-mvp-phase2-room-lifecycle`, not merged  
-**Released:** no. The migration is on the shared Supabase project (seen 2026-12-16), and the switch `room_lifecycle` is off  
+**Implementation:** authorized by the PO on 2026-12-16; merged into `main` with merge commit `7feae06`  
+**Released:** yes, 2026-12-16. Production runs `7feae06`. `room_lifecycle` and `match_clock` are on (switch state reported by the PO)  
 **Details and reasons:** [Technical Design](ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), Sections 4, 7, 8, 9 and 12
 
 ## Scope
@@ -51,12 +51,14 @@ Private Room only: waiting expiry, reconnect, removal and Host transfer, re-entr
 
 Players' requests settle overdue rooms at once; the existing one-minute job does it when no browser is open. The job itself does not change: it already calls `rps_sweep_games()`.
 
-## Old records (PO-Q10, still open)
+## Old records (PO-Q10, done)
 
 - Rooms created before the migration are marked `lifecycle_managed = false` and have no expiry. The new code never expires, empties or cancels them. No expiry is invented for them.
 - **While the switch is on they still count as an activity.** Their players cannot create or join another room until they return to or leave the old one. Leaving a running match is a forfeit and counts as a loss.
 - `select public.rps_online_health();` reports them as `legacyActiveMatches` and `legacyOpenRooms`.
-- **Before activation on the shared project:** run `supabase/operations/phase2_legacy_inventory.sql`, then end the confirmed test records with `phase2_legacy_cleanup.sql`.
+- **Cleanup on the shared project, 2026-12-16 (completion reported by the PO):** 8 old rooms closed and 2 old matches cancelled, all test data of the PO. No row was deleted, and a cancelled match counts for nobody. The earlier rows are copied to `rps_backup.legacy_cleanup`.
+- The rooms of the 2 cancelled matches were not part of the approval and stay as they were. They do not block their players.
+- The scripts are `supabase/operations/phase2_legacy_inventory.sql` (read only) and `phase2_legacy_cleanup.sql`, a template without the real IDs. Never commit a version with real IDs or account names: the repository is public.
 
 ## Acceptance criteria and tests
 
@@ -67,12 +69,20 @@ Players' requests settle overdue rooms at once; the existing one-minute job does
 | Phase 1 unchanged with this migration applied | `supabase/tests/local/phase1_local.sh` |
 | Screens and routes | `tests/unit/online-room-lifecycle.test.tsx`, `tests/unit/online-room-lifecycle-api.test.ts` |
 
-**Two-client test, 2026-12-16: passed, locally only.** Two browsers used the production build with a local database and a stand-in for Supabase sign-in and API. It covered automatic start, reconnect, removal, Host transfer, Rejoin, both expiries in real time, both browsers closed, rematch while the inviter is away, and Return or Leave in the Lobby. Not covered: real Google sign-in, Realtime, `pg_cron` itself, and real phones.
+**Two-client test, 2026-12-16: passed, locally only.** Two browsers used the production build with a local database and a stand-in for Supabase sign-in and API. It covered automatic start, reconnect, removal, Host transfer, Rejoin, both expiries in real time, both browsers closed, rematch while the inviter is away, and Return or Leave in the Lobby. Not covered: real Google sign-in, Realtime, `pg_cron` itself, real phones, and a Guest who loses the seat and rejoins.
+
+**Before the merge, 2026-12-16: passed.** Unit 896/896, end-to-end 128/128, lint, type check and production build.
+
+**Production, 2026-12-16, switch still off:** the new version is live (`/api/online/activity` answers 401 without sign-in; it was 404 before). Computer Mode and the guest access checks passed (70 automated tests), and sign-in opens the Google page.
+
+**Not recorded yet:** a two-player test on Production with `room_lifecycle` on: create, join, automatic start, Host transfer, Rejoin, both expiries, rematch, Return and Leave.
 
 ## Environment
 
-Preview and Production use the same Supabase project. **Do not turn `room_lifecycle` on there to test:** it would apply to all players at once. A playable online test needs a separate Supabase project with its own Google sign-in settings, and a deployment that points to it.
+Preview and Production use the same Supabase project, so a switch applies to both at once. The PO decided on 2026-12-16 to keep one project. A test on Preview therefore acts on Production data.
 
 **Order for any project:** 1. migration → 2. verification script → 3. application → 4. `select public.rps_set_online_switch('room_lifecycle', true);`
 
-**Way back:** the same call with `false`. The application must not be older than this version while the switch is on: old pages do not send the room sync, so their players would be removed.
+**Way back:** the same call with `false`; the Phase 1 rules apply at once. Closed rooms do not reopen. **Switch off first, then go back to an older application if needed:** while the switch is on, the application must not be older than `7feae06`, because old pages do not send the room sync and their players would be removed.
+
+**Known limit:** in a tab opened before the release, a rematch can only be accepted for about 5 seconds. Reloading the page fixes it.

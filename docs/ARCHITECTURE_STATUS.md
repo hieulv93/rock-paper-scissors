@@ -51,7 +51,7 @@
 
 ## Online MVP design — Private Room and Quick Match
 
-**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Phase 1, the shared match clock, is implemented and in Production. Phase 2, the Private Room lifecycle, is implemented on a feature branch and not released; the later phases are not started and not authorized. Schema, RPC names and API contracts are in the approved [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), not here.
+**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Phase 1, the shared match clock, is implemented and in Production. Phase 2, the Private Room lifecycle, is implemented, in Production and switched on (2026-12-16); the later phases are not started and not authorized. Schema, RPC names and API contracts are in the approved [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), not here.
 
 ### Separate entry, shared match
 
@@ -101,7 +101,7 @@ The link is an approved capability; its security design is open (AD-16–18). Th
 
 ### Open design questions
 
-These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation. Question 1 is answered by PO-ON-15 and PO-ON-16, and question 6 for matches by PO-ON-19; both are implemented. Question 2 is answered by PO-ON-20, question 3 for Private Rooms by PO-ON-21 and question 5 by PO-ON-22; these are not implemented yet.
+These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation. Question 1 is answered by PO-ON-15 and PO-ON-16, and question 6 for matches by PO-ON-19; both are implemented. Question 2 is answered by PO-ON-20, question 3 for Private Rooms by PO-ON-21 and question 5 by PO-ON-22; these are implemented with Phase 2.
 
 1. **Round start:** how the server knows that both players can submit, and what limits the wait if a player never leaves the previous result or never presses Next Round. The 10 seconds do not run during that time.
 2. **Connection evidence:** what the server accepts as proof of a disconnect or reconnect, since Presence alone is not enough.
@@ -112,7 +112,7 @@ These do not reopen the approved rules. Do not implement assumed answers. An ans
 
 ## Next technical priorities
 
-1. Done 2026-12-16: `main` is synchronized and Production runs Online MVP Phase 1.
+1. Done 2026-12-16: `main` is synchronized and Production runs Online MVP Phase 1 and Phase 2 (`7feae06`).
 2. Run a focused smoke test in the intended environment before any release decision.
 3. Keep the current Private Room MVP stable.
    - WS-04 Best of 3 / Best of 5: execute its migration and verification on `rps-arena-dev`, then complete real two-player testing before merge.

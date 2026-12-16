@@ -3,9 +3,9 @@
 **Status:** PO APPROVED — DESIGN BASELINE (PO-ON-14)  
 **Revision:** 3  
 **Approval date:** 2026-12-16  
-**Implementation status:** NOT AUTHORIZED. The approval does not authorize implementation, migrations, deployment or configuration changes.  
+**Implementation status:** Phases 1 and 2 were authorized separately and are in Production, switched on (2026-12-16). Phases 3 to 5 are NOT AUTHORIZED; the approval of this design does not authorize implementation, migrations, deployment or configuration changes.  
 **Decided after the baseline approval (2026-12-16):** PO-Q1, PO-Q2 and PO-Q13 approved; PO-Q12a authorized, read-only (PO-ON-15 to PO-ON-18). PO-Q12b approved for the Phase 1 match sweep only (PO-ON-19). PO-Q3, PO-Q4 (Private Room part), PO-Q6, PO-Q7 and PO-Q9 approved (PO-ON-20 to PO-ON-24).  
-**Open items:** PO-Q5, PO-Q8, PO-Q10 and PO-Q11 remain undecided, and PO-Q12b beyond the Phase 1 match sweep. T-1 to T-7 remain open.  
+**Open items:** PO-Q5, PO-Q8 and PO-Q11 remain undecided, and PO-Q12b beyond the Phase 1 match sweep and the Phase 2 room sweep. PO-Q10 is decided and done (2026-12-16). T-1 to T-7 remain open.  
 **Baseline inspected:** `main` at `0684a4d0f45a37c064c9c88c436afb5ee8e53cd1`  
 **Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-24 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
 
