@@ -128,7 +128,7 @@ describe("Phase 2 room page", () => {
     expect(screen.getByTestId("room-seat")).toHaveTextContent("Player 2");
   });
 
-  it("treats a sync answered with 404 as a lost seat, and an expired room as closed", async () => {
+  it("treats a sync answered with 404 as a lost seat, and an expired waiting room opens the Lobby at once", async () => {
     routes[`${ROOM}/sync`] = () => json({ error: { code: "ROOM_NOT_FOUND" } }, 404);
     render(<RoomView initialRoom={room()} />);
     await tick(0);
@@ -139,9 +139,8 @@ describe("Phase 2 room page", () => {
     routes[`${ROOM}/match`] = () => json({ match: null });
     render(<RoomView initialRoom={room()} />);
     await tick(0);
-    expect(screen.getByTestId("room-closed-reason")).toHaveTextContent("Nobody joined in time. Returning to the Lobby…");
-    expect(screen.queryByTestId("room-back-to-lobby")).toBeNull();
-    expect(fake.replace).not.toHaveBeenCalled();
+    expect(screen.queryByTestId("room-closed")).toBeNull();
+    expect(fake.replace).toHaveBeenCalledExactlyOnceWith("/online");
     const before = calls.length;
     await tick(10_000);
     expect(calls).toHaveLength(before);
