@@ -20,7 +20,7 @@ export const identityUnavailableMessage =
 export const roomErrorMessages: Record<string, string> = {
   NOT_AUTHENTICATED: "Please sign in first.",
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
-  INVALID_CODE: "Enter the 8-character room code.",
+  INVALID_CODE: "Enter the 5-digit room code.",
   ROOM_NOT_FOUND: "Room not found.",
   ROOM_FULL: "That room already has two players.",
   ROOM_CLOSED: "This room is closed.",

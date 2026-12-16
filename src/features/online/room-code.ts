@@ -1,11 +1,19 @@
 /** Shared (client + server) input validation. The database re-validates; these only reject malformed input early. */
-const JOIN_CODE = /^[A-HJ-NP-Z2-9]{8}$/;
+/** 5 digits; 8 characters for rooms created before the numeric codes. */
+const JOIN_CODE = /^(?:[0-9]{5}|[A-HJ-NP-Z2-9]{8})$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function normalizeJoinCode(raw: unknown): string | null {
   if (typeof raw !== "string") return null;
   const code = raw.replace(/[\s-]/g, "").toUpperCase();
   return JOIN_CODE.test(code) ? code : null;
+}
+
+export const ROOM_CODE_LENGTH = 5;
+
+/** What the Join input keeps of typed or pasted text: digits only (a string, so leading zeroes stay), at most 5. */
+export function roomCodeDigits(raw: string): string {
+  return raw.replace(/[^0-9]/g, "").slice(0, ROOM_CODE_LENGTH);
 }
 
 export function isRoomId(raw: unknown): raw is string {

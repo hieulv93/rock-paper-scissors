@@ -188,7 +188,7 @@ export type RematchStateView = {
   roomClosed?: boolean;
   /** WS-06: whether the viewer is the player who left; null while the room is open. */
   closedByViewer?: boolean | null;
-  /** Phase 2: the room closed because its 3 minutes after the match were over. */
+  /** Phase 2: the room closed because its time after the match was over. */
   roomExpired?: boolean;
   /** Phase 2, while the room lifecycle is on: the result page must send the match sync, which shows it is open. */
   syncRequired?: boolean;

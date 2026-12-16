@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEve
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MATCH_FORMAT_LABEL } from "../match-result";
-import { MATCH_FORMATS, normalizeJoinCode, type MatchFormat } from "../room-code";
+import { MATCH_FORMATS, ROOM_CODE_LENGTH, roomCodeDigits, type MatchFormat } from "../room-code";
 import type { OnlineActivityView, RoomStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
 import { roomErrorMessage } from "./messages";
@@ -124,12 +124,11 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
 
   function join(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const normalized = normalizeJoinCode(code);
-    if (!normalized) {
+    if (code.length !== ROOM_CODE_LENGTH) {
       setError(roomErrorMessage("INVALID_CODE"));
       return;
     }
-    void submit("join", "/api/online/rooms/join", { code: normalized });
+    void submit("join", "/api/online/rooms/join", { code });
   }
 
   return (
@@ -211,11 +210,11 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
             <input
               ref={codeRef}
               value={code}
-              onChange={(event) => setCode(event.target.value)}
+              onChange={(event) => setCode(roomCodeDigits(event.target.value))}
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoComplete="off"
-              autoCapitalize="characters"
               spellCheck={false}
-              maxLength={12}
               className="online-input"
               data-testid="join-code"
             />

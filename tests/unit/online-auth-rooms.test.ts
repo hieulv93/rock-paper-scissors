@@ -553,6 +553,11 @@ describe("Online helpers", () => {
   });
 
   it("normalizes join codes and validates room ids", () => {
+    expect(normalizeJoinCode("01234")).toBe("01234");
+    expect(normalizeJoinCode("1234")).toBeNull();
+    expect(normalizeJoinCode("123456")).toBeNull();
+    expect(normalizeJoinCode("1234A")).toBeNull();
+    // Rooms from before the numeric codes.
     expect(normalizeJoinCode("abcd 2345")).toBe("ABCD2345");
     expect(normalizeJoinCode("ABCD1234")).toBeNull(); // 1 is excluded from the alphabet
     expect(isRoomId(ROOM_ID)).toBe(true);

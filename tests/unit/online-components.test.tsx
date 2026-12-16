@@ -311,13 +311,13 @@ describe("WS-02 Online Lobby", () => {
     expect(joinToggle).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByLabelText(/room code/i)).toHaveFocus();
 
-    await userEvent.type(screen.getByLabelText(/room code/i), "abcd-2345");
+    await userEvent.type(screen.getByLabelText(/room code/i), "a01-23 456");
     await userEvent.click(screen.getByRole("button", { name: "Join room" }));
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/online/rooms/join");
-    expect(url).not.toContain("ABCD");
-    expect(JSON.parse(init.body)).toEqual({ code: "ABCD2345" });
+    expect(url).not.toContain("01234");
+    expect(JSON.parse(init.body)).toEqual({ code: "01234" });
     expect(fake.push).toHaveBeenCalledWith("/online/room/room-2");
   });
 
@@ -331,11 +331,11 @@ describe("WS-02 Online Lobby", () => {
 
     await userEvent.type(screen.getByLabelText(/room code/i), "ABC");
     await userEvent.click(screen.getByRole("button", { name: "Join room" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the 8-character room code.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the 5-digit room code.");
     expect(fetchMock).not.toHaveBeenCalled();
 
     await userEvent.clear(screen.getByLabelText(/room code/i));
-    await userEvent.type(screen.getByLabelText(/room code/i), "ABCD2345");
+    await userEvent.type(screen.getByLabelText(/room code/i), "12345");
     await userEvent.click(screen.getByRole("button", { name: "Join room" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("That room already has two players.");
     expect(fake.push).not.toHaveBeenCalled();

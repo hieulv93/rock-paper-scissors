@@ -20,7 +20,10 @@ type RematchResponse = { rematch?: RematchStateView; error?: { code?: string } }
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
 
 // Errors that mean the request moved on elsewhere (the other player, another tab): re-read the state.
-const STALE = new Set(["REMATCH_CANCELLED", "REMATCH_DECLINED", "REMATCH_ALREADY_CREATED", "REMATCH_NOT_FOUND", "REMATCH_NOT_ALLOWED"]);
+const STALE = new Set(["REMATCH_CANCELLED", "REMATCH_DECLINED", "REMATCH_ALREADY_CREATED", "REMATCH_NOT_FOUND", "REMATCH_NOT_ALLOWED", "ROOM_CLOSED"]);
+
+/** The room's time after the match is over and no rematch was accepted in time. */
+const isExpired = (state: RematchStateView) => state.roomExpired === true && state.status !== "accepted";
 
 /**
  * WS-05 Rematch on the completed result screen. Shows the server's rematch state for this viewer and polls it (the
@@ -32,7 +35,8 @@ const STALE = new Set(["REMATCH_CANCELLED", "REMATCH_DECLINED", "REMATCH_ALREADY
  * is cancelled, the result is kept), then opens the Lobby. See `leaveRoom`.
  *
  * Online MVP Phase 2 (`syncRequired` in the state): the page also sends the match sync, so the server knows the player is
- * here. A request can be accepted only while its sender is. The room closes 3 minutes after the match.
+ * here. A request can be accepted only while its sender is. The room closes 30 seconds after the match; once the server has
+ * closed it, the Lobby opens by itself.
  */
 export function RematchPanel({
   matchId,
@@ -52,6 +56,8 @@ export function RematchPanel({
   const [error, setError] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
   const router = useRouter();
+  const [expired, setExpired] = useState(false);
+  const expiring = useRef(false);
   const [leaving, setLeaving] = useState(false);
   const leavingRef = useRef(false);
   // A first failed departure is reported; a second one no longer keeps the player here.
@@ -92,6 +98,7 @@ export function RematchPanel({
 
   const apply = useCallback(
     (next: RematchStateView) => {
+      if (isExpired(next)) return; // the poll has the room closed, see refresh
       setRematch(next);
       if (next.status === "accepted" && next.newMatchId) void open(next.newMatchId);
       // WS-06: a closed room is final; nothing more can change.
@@ -100,15 +107,46 @@ export function RematchPanel({
     [open, stop],
   );
 
-  const refresh = useCallback(async () => {
+  const read = useCallback(async () => {
     const sentAt = Date.now();
     const response = await fetch(`/api/online/matches/${matchId}/rematch`, { cache: "no-store" });
     const payload = (await response.json().catch(() => ({}))) as RematchResponse;
     if (response.ok && payload.rematch) {
       observe(payload.rematch.serverNow, sentAt);
-      apply(payload.rematch);
-    } else if (response.status === 401 || response.status === 404) stop();
-  }, [apply, matchId, observe, stop]);
+      return payload.rematch;
+    }
+    if (response.status === 401 || response.status === 404) stop();
+    return null;
+  }, [matchId, observe, stop]);
+
+  const refresh = useCallback(async () => {
+    let next = await read();
+    if (!next) return;
+    if (isExpired(next)) {
+      // Reading only says that the time is over. The match sync closes the room on the server, after any acceptance that was
+      // still being saved; the second read then tells whether it was closed or the rematch won. A failure: next poll.
+      if (expiring.current || leavingRef.current) return;
+      expiring.current = true;
+      try {
+        const closing = await fetch(`/api/online/matches/${matchId}/sync`, { method: "POST", cache: "no-store" });
+        next = closing.ok ? await read() : null;
+      } finally {
+        expiring.current = false;
+      }
+      if (!next || leavingRef.current) return;
+      if (isExpired(next)) {
+        stop();
+        setExpired(true);
+        return;
+      }
+    }
+    apply(next);
+  }, [apply, matchId, read, stop]);
+
+  // Straight to the Lobby, for both players. Replaced in the history, so Back does not lead to the expired room again.
+  useEffect(() => {
+    if (expired) router.replace("/online");
+  }, [expired, router]);
 
   useEffect(() => {
     if (!timed) return;
@@ -126,7 +164,9 @@ export function RematchPanel({
     };
   }, [matchId, timed]);
 
-  const pollMs = rematch?.status === "pending" ? PENDING_POLL_MS : POLL_MS;
+  // Also ask at once, and more often, when the countdown has ended.
+  const timeOver = timed && timeLeft(rematch?.roomExpiresAt, now) === "0:00";
+  const pollMs = rematch?.status === "pending" || timeOver ? PENDING_POLL_MS : POLL_MS;
   useEffect(() => {
     if (stopped || stoppedRef.current) return;
     let cancelled = false;
@@ -247,7 +287,7 @@ export function RematchPanel({
     <button
       type="button"
       className="online-match__rematch-btn"
-      disabled={rematch === null || busy !== null || leaving}
+      disabled={rematch === null || busy !== null || leaving || expired}
       onClick={() => void act("request")}
       data-testid="rematch-request"
     >
@@ -262,9 +302,7 @@ export function RematchPanel({
   const closesRoom = Boolean(roomId) && !closed && !starting;
   if (closed) {
     // WS-06: a player left the room after the result; no rematch is possible.
-    message = rematch?.roomExpired
-      ? "The room closed 3 minutes after the match. No rematch."
-      : rematch?.closedByViewer
+    message = rematch?.closedByViewer
       ? "You left the room."
       : `${opponentSeat ? SEAT_ROLE_LABEL[opponentSeat] : "Your opponent"} left the room. No rematch.`;
   } else if (starting) {

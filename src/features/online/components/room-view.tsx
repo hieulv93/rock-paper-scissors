@@ -244,13 +244,14 @@ export function RoomView({
     };
   }, [closed, match, lost, roomId]);
 
-  // Nobody joined in time (the server closed the room): straight to the Lobby, without "Room closed". The waiting room
+  // The room's time is over (the server closed it; after a match, RematchPanel does the same): straight to the Lobby, without "Room closed". The waiting room
   // stays on screen until the Lobby is there. The room is replaced in the history, so Back does not lead to it again.
   const router = useRouter();
-  const waitingExpired = closed && room.closeReason === "waiting_expired" && !match && !lost && !removed;
+  const expired =
+    closed && (room.closeReason === "waiting_expired" || room.closeReason === "retention_expired") && !match && !lost && !removed;
   useEffect(() => {
-    if (waitingExpired) router.replace("/online");
-  }, [waitingExpired, router]);
+    if (expired) router.replace("/online");
+  }, [expired, router]);
 
   if (lost) {
     return <OnlineErrorScreen message={lost} />;
@@ -280,22 +281,17 @@ export function RoomView({
     );
   }
 
-  if (closed && !waitingExpired) {
-    const expired = room.closeReason === "retention_expired";
+  if (closed && !expired) {
     return (
       <section aria-label="Room closed" className="online-card online-card--room" data-testid="room-closed">
         <h2 className="online-subheading">Room closed</h2>
         <p className="online-note" role="status" data-testid="room-closed-reason">
           {room.closeReason === "match_cancelled"
             ? "The match was cancelled because nobody played."
-            : expired
-            ? "The room's 3 minutes are over."
             : room.closedBySeat === room.viewerSeat
             ? "You left this room."
             : `${room.closedBySeat ? SEAT_ROLE_LABEL[room.closedBySeat] : "A player"} left this room.`}{" "}
-          {expired
-            ? "Create a new room in the Lobby to get a new room code."
-            : "It is closed and cannot be played again."}
+          It is closed and cannot be played again.
         </p>
         <BackToLobby testId="room-back-to-lobby" />
       </section>
@@ -303,7 +299,7 @@ export function RoomView({
   }
 
   // The second player stops the waiting time.
-  const closesIn = waitingExpired ? "0:00" : timed && !full ? timeLeft(room.expiresAt, now) : null;
+  const closesIn = expired ? "0:00" : timed && !full ? timeLeft(room.expiresAt, now) : null;
   const opponentAway = full && room.opponentConnection === "reconnecting";
 
   return (
@@ -382,7 +378,7 @@ export function RoomView({
           forfeit={false}
           expectedMatchId={null}
           backToLobbyTestId="room-back-to-lobby"
-          leaving={leaving || waitingExpired}
+          leaving={leaving || expired}
           onLeavingChange={onLeavingChange}
           onLeft={(result) =>
             finishLeaving(result, () => {

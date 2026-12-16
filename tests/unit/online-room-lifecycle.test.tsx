@@ -187,12 +187,35 @@ describe("Phase 2 result page", () => {
     expect(screen.getByTestId("rematch-accept")).toBeEnabled();
   });
 
-  it("says that the room expired and stops", async () => {
+  const SYNC = `/api/online/matches/${MATCH_ID}/sync`;
+
+  it("an expired room is closed on the server first, then the Lobby opens once without a message", async () => {
     routes[REMATCH] = () => json({ rematch: state({ roomClosed: true, roomExpired: true, syncRequired: undefined }) });
     render(<RematchPanel matchId={MATCH_ID} roomId={ROOM_ID} opponentSeat={2} />);
-    await tick(5000);
-    expect(screen.getByTestId("rematch-message")).toHaveTextContent("The room closed 3 minutes after the match.");
-    expect(calls).toHaveLength(1);
+    await tick(0); // the sync fails: not confirmed
+    expect(fake.replace).not.toHaveBeenCalled();
+    routes[SYNC] = () => json({ match: {} });
+    await tick(3000);
+    expect(calls.slice(-3).map((call) => call.url)).toEqual([REMATCH, SYNC, REMATCH]);
+    expect(screen.queryByTestId("rematch-message")).toBeNull();
+    const before = calls.length;
+    await tick(10_000);
+    expect(fake.replace).toHaveBeenCalledExactlyOnceWith("/online");
+    expect(calls).toHaveLength(before);
+  });
+
+  it("a rematch accepted at the last moment wins over the expiry", async () => {
+    let accepted = false;
+    routes[REMATCH] = () =>
+      json({ rematch: accepted ? state({ status: "accepted", newMatchId: "88888888-7777-4777-8777-777777777777" }) : state({ roomClosed: true, roomExpired: true, syncRequired: undefined }) });
+    routes[SYNC] = () => {
+      accepted = true;
+      return json({ match: {} });
+    };
+    render(<RematchPanel matchId={MATCH_ID} roomId={ROOM_ID} opponentSeat={2} />);
+    await tick(0);
+    expect(screen.getByTestId("rematch-message")).toHaveTextContent("Starting rematch");
+    expect(fake.replace).not.toHaveBeenCalled();
   });
 });
 
