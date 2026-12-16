@@ -910,14 +910,23 @@
     max-height: none;
   }
 
-  /* Upright headings: Bangers has no upright face, its letters are drawn with an 11 degree slant, so the slant is
-     skewed back. The count badge is already upright and is skewed the other way to stay as it is. */
+  /* LOBBY and ONLINE PLAYERS: upright Barlow Condensed Bold instead of the slanted Bangers. Its capitals are lower, so
+     the size is about 7% up (from 1.75rem and 1.5rem) to look as tall as before, on the same line height. */
   .online-lobby-layout .online-lobby__heading {
-    transform: skewX(11deg);
+    font-family: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
+    font-size: 1.875rem;
+    font-weight: 700;
+    line-height: 0.98;
   }
 
+  .online-lobby-layout .online-players__heading {
+    font-size: 1.6rem;
+  }
+
+  /* Level with the middle of the capitals, which sit lower in the line than Bangers'. */
   .online-lobby-layout .online-players__count {
-    transform: skewX(-11deg);
+    position: relative;
+    top: 2px;
   }
 }
 
