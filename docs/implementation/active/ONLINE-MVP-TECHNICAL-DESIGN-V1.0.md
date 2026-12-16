@@ -4,10 +4,10 @@
 **Revision:** 3  
 **Approval date:** 2026-12-16  
 **Implementation status:** NOT AUTHORIZED. The approval does not authorize implementation, migrations, deployment or configuration changes.  
-**Decided after the baseline approval (2026-12-16):** PO-Q1, PO-Q2 and PO-Q13 approved; PO-Q12a authorized, read-only (PO-ON-15 to PO-ON-18).  
-**Open items:** PO-Q3 to PO-Q11 and PO-Q12b remain undecided. T-1 to T-7 remain open.  
+**Decided after the baseline approval (2026-12-16):** PO-Q1, PO-Q2 and PO-Q13 approved; PO-Q12a authorized, read-only (PO-ON-15 to PO-ON-18). PO-Q12b approved for the Phase 1 match sweep only (PO-ON-19). PO-Q3, PO-Q4 (Private Room part), PO-Q6, PO-Q7 and PO-Q9 approved (PO-ON-20 to PO-ON-24).  
+**Open items:** PO-Q5, PO-Q8, PO-Q10 and PO-Q11 remain undecided, and PO-Q12b beyond the Phase 1 match sweep. T-1 to T-7 remain open.  
 **Baseline inspected:** `main` at `0684a4d0f45a37c064c9c88c436afb5ee8e53cd1`  
-**Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-18 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
+**Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-24 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
 
 **Labels**
 
@@ -36,10 +36,10 @@ The current Online code is a sound base: every rule already runs in PostgreSQL f
 | # | Question | Recommendation | Label |
 |---|---|---|---|
 | 1 | A player never presses Next Round | The next round opens when both press it, or automatically 8 seconds after the result. The 10 seconds start only when the round opens | APPROVED (PO-Q1, PO-ON-15) |
-| 2 | Proof of connection | Each player's own signed-in room or search request is the evidence. Realtime Presence stays display-only | PROPOSED; PO-Q3 |
-| 3 | Both players absent before a match | Private Room: the player whose 15 seconds end first is removed; the other keeps the room until its original expiry. Quick Match: both searches end | PO-Q4 |
+| 2 | Proof of connection | Each player's own signed-in room or search request is the evidence. Realtime Presence stays display-only | APPROVED for the 15-second rule (PO-Q3, PO-ON-20) |
+| 3 | Both players absent before a match | Private Room: the player whose 15 seconds end first is removed; the other keeps the room until its original expiry. Quick Match: both searches end | Private Room: APPROVED (PO-Q4, PO-ON-21). Quick Match: open |
 | 4 | Does the 15-second wait count towards the 3-minute search? | Yes. The search deadline never moves and wins if it ends first | PO-Q5 |
-| 5 | Private Room and Quick Match at the same time | Not allowed: one Online activity per player. The player must return to or leave the first one | PO-Q6 |
+| 5 | Private Room and Quick Match at the same time | Not allowed: one Online activity per player. The player must return to or leave the first one | APPROVED (PO-Q6, PO-ON-22) |
 | 6 | Deadlines with no browser open | Settle on request, plus a background sweep. Preferred: `pg_cron` every 10 seconds, **if** the project supports it. Once a minute is enough for correct results (Section 9.2) | PROPOSED; PO-Q12 |
 
 **Other main recommendations**
@@ -479,7 +479,7 @@ A normally resolved round also resets both streaks, because a streak counts cons
 | Rationale | The player is derived from the session, so nobody can fake another player. It proves the browser can reach the server for this room, which is what starting a match needs |
 | Alternatives | Realtime Presence: forgeable and not readable inside the transaction. Separate heartbeat endpoint: more traffic, same information. Tab-close message: unreliable, so at most a hint |
 | Trade-offs | The regular room request becomes a small write, so it changes from GET to POST |
-| PO approval | PO-Q3, for the visible effect on mobile |
+| PO approval | PO-Q3, for the visible effect on mobile: APPROVED (PO-ON-20) |
 
 **Temporary interruption or real disconnect?** The server does not guess. Five seconds without a request only changes the display to "Reconnecting…". Fifteen seconds has consequences. A short network problem therefore costs nothing.
 
@@ -503,7 +503,7 @@ A normally resolved round also resets both streaks, because a streak counts cons
 | Room or search expired | Expiry message and a button for a new room or Search Again |
 | Match moved on, completed or cancelled | Current round, result, or cancellation notice |
 
-### Rejoining after removal — PROPOSED, PO-Q7
+### Rejoining after removal — PO APPROVED (PO-Q7, PO-ON-23)
 
 1. Removal deletes the membership, so the removed player is free to start another activity at once.
 2. An old tab that keeps polling gets `ROOM_NOT_FOUND`. **A poll never adds a player back.** The page shows a Rejoin button, which uses the code it already knows.
@@ -572,7 +572,7 @@ The client asks for the player's current activity when a tab becomes visible aga
 
 ### 8.1 Answers to the technical questions
 
-**Q1. Both players disconnect before a Private Room match (D-06) — PO-Q4.**  
+**Q1. Both players disconnect before a Private Room match (D-06) — PO-Q4, Private Room part APPROVED (PO-ON-21).**  
 PO-ON-05 covers one absent player. Proposed: process the two 15-second deadlines in order. The first player to run out is removed. The other becomes Host if needed and keeps the room until its original expiry, even if absent at that moment. If both end at exactly the same time, the Host stays. Room expiry always takes priority.  
 *Alternative:* close the room at once. This frees the room sooner, but both friends need a new room after a shared network problem.  
 *Quick Match:* both requests end as `dropped`. There is no shared room worth keeping.
@@ -588,7 +588,7 @@ The request's deadline is set once, at creation, and never moves. PO-ON-10 says 
 
 *Alternatives:* pausing the clock gives a fairer search but allows more than 3 minutes. Extending it conflicts with PO-ON-10.
 
-**Q3. Private Room and Quick Match at the same time (D-08) — PO-Q6.**  
+**Q3. Private Room and Quick Match at the same time (D-08) — PO-Q6, APPROVED (PO-ON-22).**  
 *Existing, verified:* a player can create or join any number of rooms and be in several unfinished matches. `rps_room_members` is unique per room only, and no function checks other activity.  
 *Proposed:* at most one of the following per player: an open room before its match, an active match, or a live search. A second attempt returns `ALREADY_ACTIVE`, and the screen offers "Return" or "Leave".  
 *Rationale:* PO-ON-01 forbids more than one match at a time. With automatic start, two waiting activities could create two matches within seconds, and the player would lose one by timeout.  
@@ -616,7 +616,7 @@ Step 4 is the confirmation that makes PO-ON-11 meaningful. It normally takes one
 | Host removal (PO-ON-09) | The remaining player moves from seat 2 to seat 1. The code already treats seat 1 as Host everywhere (`SEAT_ROLE_LABEL`), and joins always fill seat 2. Code, link, format and expiry do not change |
 | Automatic start (PO-ON-05) | The match is created inside either member's poll. No separate start request is needed |
 | Retention (PO-ON-13) | `expires_at = completed_at + 3 min`, set when the match completes. An accepted rematch clears it |
-| Rematch while the requester is gone | Accepting requires the requester to be active. Otherwise the requester would join a match they do not see and lose by timeout (PO-Q9) |
+| Rematch while the requester is gone | Accepting requires the requester to be active. Otherwise the requester would join a match they do not see and lose by timeout (PO-Q9, approved as PO-ON-24) |
 | Expired code (PO-ON-07) | Room rows are kept and `join_code` is unique, so a code is never issued twice |
 | Formats | Best of 3 and Best of 5. The existing Single Round option stays as it is |
 
@@ -1386,6 +1386,113 @@ commit;
 
 Query 1 also shows problem cases: a current round with two moves should already be resolved.
 
+#### Record-level inventory — authorized 2026-12-16; BLOCKED, not executed yet
+
+The query below also lists the affected rooms and matches with a proposed action. It returns room and match IDs, states and times, but no players, names, emails or Room Codes. It is one `SELECT` and changes nothing.
+
+It was tested on a disposable local PostgreSQL with all migrations and sample records. It has **not** run on Supabase: the repository only has the public key, which has no right to read these tables.
+
+**How to run:** in the Supabase SQL Editor of project `nrcslouxviqpziryrzkh`, paste the whole query and run it. The result is one cell; copy all of it. The project holds Production data, so run nothing else from this section.
+
+```sql
+with room_info as (
+  select r.id as room_id, r.status as room_status, r.created_at, r.close_reason,
+         (select count(*) from public.rps_room_members rm where rm.room_id = r.id) as room_players,
+         l.id as match_id
+  from public.rps_rooms r
+  left join lateral (               -- the active match, otherwise the latest one
+    select m.id from public.rps_matches m
+    where m.source_room_id = r.id
+    order by (m.status in ('ready', 'in_progress')) desc, m.created_at desc, m.id desc limit 1
+  ) l on true
+),
+base as (                           -- every room that is not closed, and every active match
+  select ri.room_id, ri.room_status, ri.created_at as room_created_at, ri.room_players,
+         m.id as match_id, m.status as match_status, m.source_type, m.match_format, m.clock_managed,
+         m.created_at as match_created_at, m.completed_at, m.round_deadline_at,
+         coalesce(m.status in ('ready', 'in_progress'), false) as active,
+         (select count(*) from public.rps_match_players mp where mp.match_id = m.id) as match_players,
+         (select count(*) from public.rps_match_players mp
+          where mp.match_id = m.id and not exists (select 1 from public.rps_room_members rm
+            where rm.room_id = ri.room_id and rm.rps_user_id = mp.rps_user_id)) as players_not_in_room,
+         (select count(*) from public.rps_match_moves mm
+          where mm.match_id = m.id and mm.round_number = m.current_round) as current_moves,
+         (select max(mm.submitted_at) from public.rps_match_moves mm where mm.match_id = m.id) as last_move_at
+  from room_info ri
+  full join public.rps_matches m on m.id = ri.match_id
+  where ri.room_status <> 'closed' or m.status in ('ready', 'in_progress')
+),
+checked as (
+  select b.*,
+         -- Rooms have no stored expiry before Phase 2. This is what the approved 3 minutes would give.
+         case when b.active or b.room_id is null then null
+              else coalesce(b.completed_at, b.room_created_at) + interval '3 minutes' end as calculated_expiry,
+         greatest(b.match_created_at, b.last_move_at) as last_activity_at,
+         array_remove(array[
+           case when b.active and b.room_status = 'closed' then 'active match in a closed room' end,
+           case when b.active and b.room_status = 'waiting' then 'active match in a waiting room' end,
+           case when b.active and b.source_type = 'private_room' and b.room_id is null then 'match without its room' end,
+           case when b.active and b.match_players <> 2 then 'match without two players' end,
+           case when b.active and b.room_id is not null and b.players_not_in_room > 0 then 'match player is not in the room' end,
+           case when b.room_status = 'waiting' and b.room_players <> 1 then 'waiting room without exactly one player' end,
+           case when b.room_status = 'full' and b.room_players <> 2 then 'full room without two players' end,
+           case when b.active and b.current_moves = 2 then 'round has both moves but no result' end,
+           case when b.active and b.clock_managed and b.round_deadline_at is null then 'timed match without a deadline' end,
+           case when b.active and b.clock_managed and b.round_deadline_at < now() - interval '2 minutes' then 'timed match overdue, sweep not working' end
+         ], null) as issues
+  from base b
+),
+inventory as (
+  select c.*,
+         case when cardinality(c.issues) > 0 then 'REVIEW: inconsistent record'
+              when c.active and c.clock_managed then 'KEEP: running under the Phase 1 clock'
+              when c.active and c.last_activity_at < now() - interval '1 day' then 'CANDIDATE: cancel without W/D/L and close the room'
+              when c.active then 'REVIEW: legacy match with activity in the last day'
+              when c.calculated_expiry < now() then 'CANDIDATE: close the room'
+              else 'KEEP: within the 3-minute limit' end as proposal
+  from checked c
+)
+select jsonb_pretty(jsonb_build_object(
+  'takenAt', now(),
+  'summary', jsonb_build_object(
+    'waitingRooms',               (select count(*) from inventory where room_status = 'waiting'),
+    'fullRoomsWithoutActiveMatch',(select count(*) from inventory where room_status = 'full' and not active),
+    'openRoomsPastCalculatedExpiry', (select count(*) from inventory where room_status <> 'closed' and calculated_expiry < now()),
+    'roomsWithActiveMatch',       (select count(*) from inventory where active and room_id is not null),
+    'activeMatches',              (select count(*) from inventory where active),
+    'legacyActiveMatches',        (select count(*) from inventory where active and not clock_managed),
+    'timedActiveMatches',         (select count(*) from inventory where active and clock_managed),
+    'activeMatchesWithoutDeadline', (select count(*) from inventory where active and round_deadline_at is null),
+    'inconsistentRecords',        (select count(*) from inventory where cardinality(issues) > 0),
+    'playersInSeveralActivities', (select count(*) from (
+       select p.rps_user_id from (
+         select rm.rps_user_id, i.room_id as activity from inventory i join public.rps_room_members rm on rm.room_id = i.room_id
+         union
+         select mp.rps_user_id, coalesce(i.room_id, i.match_id) from inventory i join public.rps_match_players mp on mp.match_id = i.match_id
+         where i.active) p
+       group by p.rps_user_id having count(*) > 1) x)),
+  'leaderboardControl', (select jsonb_build_object('completed', count(*), 'draws', count(*) filter (where winner_seat is null),
+       'decided', count(*) filter (where winner_seat is not null)) from public.rps_matches where status = 'completed'),
+  'records', coalesce((select jsonb_agg(jsonb_build_object(
+       'roomId', room_id, 'roomStatus', room_status, 'roomCreatedAt', room_created_at, 'roomPlayers', room_players,
+       'storedExpiry', 'none', 'calculatedExpiry', calculated_expiry, 'expiryPassed', calculated_expiry < now(),
+       'matchId', match_id, 'matchStatus', match_status, 'matchFormat', match_format, 'matchCreatedAt', match_created_at,
+       'matchCompletedAt', completed_at, 'matchActive', active, 'matchPlayers', match_players, 'movesInCurrentRound', current_moves,
+       'lastActivityAt', last_activity_at, 'roundDeadlineAt', round_deadline_at,
+       'matchType', case when match_id is null then 'no match' when clock_managed then 'Phase 1 timed' else 'legacy' end,
+       'issues', to_jsonb(issues), 'proposal', proposal)
+     order by proposal, coalesce(room_created_at, match_created_at)) from inventory), '[]'::jsonb)
+)) as inventory;
+```
+
+**How to read it**
+
+- **Expiry:** `rps_rooms` has no expiry column before Phase 2, so no room has a stored original expiry. `calculatedExpiry` applies the approved 3 minutes to the room's creation, or to the end of its latest match.
+- **Proposal:** a suggestion for the PO, not a decision. The 1-day limit for old matches is the example from option A below; the PO chooses the limit.
+- **Rooms in use:** a room can be open because two players are in it right now. Repeat the inventory directly before any cleanup.
+
+**Limit found in the current schema:** a cancelled match only accepts the reason `mutual_timeout`, and a room can only be closed as `left` or `match_cancelled`. Option A with the reason `migration` therefore needs a schema change first, which needs its own authorization.
+
 #### Expected impact
 
 | Option | W/D/L and leaderboard | Effect on players |
@@ -1425,7 +1532,7 @@ Option A would only cover matches above an age limit chosen by the PO, for examp
 | | |
 |---|---|
 | Scope | 3-minute expiry, connection evidence, 15-second reconnect, removal, Host transfer, automatic start, retention, one-activity rule, "Return" in the Lobby |
-| Depends on | Phase 1; PO-Q3, Q4, Q6, Q7, Q9. Activation: PO-Q10 |
+| Depends on | Phase 1; PO-Q3, Q4, Q6, Q7, Q9 (approved) and a separate implementation authorization. Activation: PO-Q10 |
 | Files | `room-view.tsx`, `room-lobby.tsx`, `rematch-panel.tsx`, `room-screen.tsx`, `rooms/**` with the room `sync` route, `activity` route |
 | Database | `rps_rooms`, `rps_room_members`, room and rematch functions |
 | Accepted when | Every row of PO-ON-05 to 09 and PO-ON-13 is demonstrated, including ties. No player can be in two activities |
@@ -1540,13 +1647,13 @@ Only the rows marked APPROVED or AUTHORIZED are decided; all others are open. Th
 |---|---|---|---|
 | **PO-Q1** | **APPROVED (PO-ON-15).** Next Round | Keep the button. The round opens when both press, or automatically 8 s after the result (2 s after both press) | Fixed pause without a button; another maximum between 5 and 10 s |
 | **PO-Q2** | **APPROVED (PO-ON-16).** Start of a match, including a rematch | A 3-second "Get ready" countdown before round 1 | Shorter countdown; risk that one player loads the match late |
-| **PO-Q3** | When the 15 seconds start | From the player's last contact, at the earliest when the second player joined. An app in the background counts as disconnected | None without changing PO-ON-05 |
-| **PO-Q4** | Both absent before the match | Remove the first one to reach 15 s. The other keeps the room until its original expiry. Quick Match: both searches end | Close the room at once |
+| **PO-Q3** | **APPROVED (PO-ON-20).** When the 15 seconds start | From the player's last contact, at the earliest when the second player joined. An app in the background counts as disconnected | None without changing PO-ON-05 |
+| **PO-Q4** | **APPROVED for Private Rooms (PO-ON-21); Quick Match part open.** Both absent before the match | Remove the first one to reach 15 s. The other keeps the room until its original expiry. Quick Match: both searches end | Close the room at once |
 | **PO-Q5** | Search time and the 15-second wait | The wait counts. The search ends at exactly 3 minutes, also during the wait. No new pairing in the last 5 s | Pause the search clock during the wait |
-| **PO-Q6** | One Online activity at a time | Block a second one and offer Return or Leave | Leave the first one automatically |
-| **PO-Q7** | Removed player rejoining | Allowed while the seat is free and the room is open | Not allowed |
+| **PO-Q6** | **APPROVED (PO-ON-22).** One Online activity at a time | Block a second one and offer Return or Leave | Leave the first one automatically |
+| **PO-Q7** | **APPROVED (PO-ON-23).** Removed player rejoining | Allowed while the seat is free and the room is open | Not allowed |
 | **PO-Q8** | Leaving an active Quick Match | Counts as a forfeit, as in a Private Room | Let the Move Timeout decide |
-| **PO-Q9** | Accepting a rematch when the requester is away | Refuse until the requester is back | Start anyway; the absent player loses by timeout |
+| **PO-Q9** | **APPROVED (PO-ON-24).** Accepting a rematch when the requester is away | Refuse until the requester is back | Start anyway; the absent player loses by timeout |
 | **PO-Q10** | Old unfinished matches. Decide after the inventory (15.3) | Cancel those above an agreed age without W/D/L and close old rooms | Leave them; or start their clocks, which can create wins and losses |
 | **PO-Q11** | Invitation link | Separate token, Room Code not in the link, sign-in required, reusable until the match starts, no Host details before joining | Show the Host's display name; one-time link |
 | **PO-Q12a** | **AUTHORIZED (PO-ON-18).** Permission for **read-only verification** only | Allow the checks in 9.2 and 15.3 and all of T-3. They change nothing | The PO runs them and shares the results |
@@ -1555,6 +1662,6 @@ Only the rows marked APPROVED or AUTHORIZED are decided; all others are open. Th
 
 PO-Q12a and PO-Q12b are separate authorizations. Granting the first does not grant the second.
 
-**Decided:** PO-Q1, Q2, Q13 and Q12a. Section 15.2 shows when the others are needed. Answering these questions still does not authorize implementation.
+**Decided:** PO-Q1, Q2, Q3, Q4 (Private Room part), Q6, Q7, Q9, Q13 and Q12a, and Q12b for the Phase 1 match sweep. Section 15.2 shows when the others are needed. Answering these questions still does not authorize implementation.
 
 After approval, the answers should be recorded in the Product Decision Register. This document does not change the register.

@@ -84,7 +84,30 @@ These records answer PO-Q1, PO-Q2, PO-Q13 and PO-Q12a of the approved design bas
 
 **PO-ON-18 does not allow:** showing keys, secrets or personal or game records; enabling `pg_cron`; creating, changing or running jobs, including a test job; migrations; any change to data, schema, functions, policies, settings, plans or environment variables; cancelling matches or closing rooms; creating a test database; or any deployment.
 
-**Still open:** PO-Q3 to PO-Q11 and PO-Q12b. PO-Q12b (enabling `pg_cron` and creating jobs) needs its own PO approval. Collecting the PO-Q10 inventory does not authorize any cleanup. Implementation remains NOT AUTHORIZED, and each of the five phases needs separate authorization.
+**Still open when these records were made** (current list in the next section)**:** PO-Q3 to PO-Q11 and PO-Q12b. PO-Q12b (enabling `pg_cron` and creating jobs) needs its own PO approval. Collecting the PO-Q10 inventory does not authorize any cleanup. Implementation remains NOT AUTHORIZED, and each of the five phases needs separate authorization.
+
+## Online MVP Phase 2 questions — PO decided 2026-12-16
+
+These records answer PO-Q3, PO-Q4, PO-Q6, PO-Q7 and PO-Q9. The PO approved the proposals of the [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md) (Section 18).
+
+| ID | Question | Status | Decision | Rationale | Design reference |
+|---|---|---|---|---|---|
+| PO-ON-20 | PO-Q3 Reconnection timeout | APPROVED | The 15-second window starts from the player's last successful contact. A player whose mobile browser is in the background and sends no more requests counts as disconnected. The 15-second rule of PO-ON-05 applies unchanged. | The server only trusts the player's own signed-in requests; it cannot tell a paused browser from a lost connection. | Sections 4.4 and 7 |
+| PO-ON-21 | PO-Q4 Both players absent before the match | APPROVED (Private Room) | The player whose 15 seconds end first is removed. The remaining player keeps the room until its original expiry, which is never extended. | Two friends with a shared network problem do not need a new room. | Section 8.1, Q1 |
+| PO-ON-22 | PO-Q6 One Online activity at a time | APPROVED | A player has at most one Online activity. Joining a second room or match is blocked, and the player is offered Return or Leave. PO-ON-01 stays in force. | Two waiting activities could start two matches, and the player would lose one by timeout. Leaving the first one automatically could close a friend's room or forfeit a match by accident. | Section 8.1, Q3 |
+| PO-ON-23 | PO-Q7 Re-entry after removal | APPROVED | A removed player may join again while the room is open and a seat is free. Not if the room is closed, expired or full, or the player is not eligible under the other approved rules. | A short interruption should not end the game with a friend. The fixed expiry prevents keeping a room alive by rejoining. | Section 7, "Rejoining after removal" |
+| PO-ON-24 | PO-Q9 Rematch while the inviter is disconnected | APPROVED | Accepting is refused while the inviter is disconnected and possible again after they reconnect. The retention and rematch rules of PO-ON-13 stay as they are. | Otherwise the inviter would enter a match they do not see and lose it by timeout. | Section 8.2 |
+
+Details from the design that the approval does not repeat:
+
+- **PO-Q3:** the 15 seconds never start before the second player joined (Section 4.4). Without this, a Host who is sharing the Room Code would be removed the moment the friend joins.
+- **PO-Q4:** the approval is about rooms. The Quick Match part of the proposal (both searches end) belongs to Phase 3 and is not recorded as decided.
+
+**Still open:** PO-Q5, PO-Q8, PO-Q10 and PO-Q11, and PO-Q12b for everything beyond the Phase 1 match sweep (PO-ON-19).
+
+**PO-Q10 is OPEN.** On 2026-12-16 the PO authorized a read-only inventory with room and match IDs, without personal data; this extends the count-only limit of PO-ON-18 for the inventory. It is **BLOCKED / NOT VERIFIED**: no database access was available. The query is in Technical Design Section 15.3. No cleanup is approved.
+
+These decisions do not authorize the Phase 2 implementation. It is **NOT STARTED – NOT AUTHORIZED**.
 
 ## WS-08 Leaderboard decisions — PO approved 2026-12-14
 

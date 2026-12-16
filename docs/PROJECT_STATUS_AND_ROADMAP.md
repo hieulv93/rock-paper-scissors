@@ -1,6 +1,6 @@
 # RPS ARENA — Project Status & Product Roadmap
 
-**Last reconciled:** 2026-12-14; Online MVP scope decisions and Phase 1 Production release added 2026-12-16  
+**Last reconciled:** 2026-12-14; Online MVP scope decisions, Phase 1 Production release and Phase 2 readiness added 2026-12-16  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Product direction:** Hybrid — Computer Mode + Online Multiplayer  
 **Current milestone:** Online MVP Phase 1 (shared match clock) released to Production; Phase 2 in preparation
@@ -119,14 +119,14 @@ The original broader Online product direction remains valid, but the implemented
 | 2 | Private Room lifecycle: 3-minute waiting expiration, 15-second pre-match reconnect, Host transfer, 3-minute completed-room retention, new room and Room Code on retry | Item 1 for closing the room of a cancelled match |
 | 3 | Quick Match: matchmaking queue, 3-minute search, server-side pairing, 15-second pre-match reconnect, then the shared match lifecycle (Best of 3, no rematch) | Item 1 |
 
-The product rules for these items are decided, and the technical design is approved (PO-ON-14). Items 2 and 3 still need the PO decisions that the design leaves open and separate implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
+The product rules for these items are decided, and the technical design is approved (PO-ON-14). The PO decisions for developing item 2 are made (PO-ON-20 to PO-ON-24); item 3 still needs those that the design leaves open. Both need separate implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
 
 #### Online MVP status, 2026-12-16
 
 | Phase | Status |
 |---|---|
 | **Phase 1 – Shared Match Clock** (item 1) | **IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS)** |
-| **Phase 2 – Private Room Lifecycle** (item 2) | **PREPARATION.** Implementation: **NOT STARTED – NOT AUTHORIZED** |
+| **Phase 2 – Private Room Lifecycle** (item 2) | **PREPARATION**; readiness **BLOCKED** (see below). Implementation: **NOT STARTED – NOT AUTHORIZED** |
 
 These are the phases of the [Online MVP Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), Section 15.4. They are not the roadmap phases with the same numbers in this document.
 
@@ -134,29 +134,73 @@ These are the phases of the [Online MVP Technical Design](implementation/active/
 
 **Scope** (PO-ON-05 to PO-ON-09 and PO-ON-13; design Sections 4.1, 4.4, 7 and 8): 3-minute room expiry, server-side connection evidence, 15-second reconnect before the match, removal and Host transfer, automatic start, 3-minute retention after a match, one activity at a time, and "Return" in the Lobby. Quick Match (Phase 3) and the invitation link (Phase 4) are not included.
 
-**Open PO decisions.** The recommendations and alternatives are in Section 18 of the design.
+**Readiness, 2026-12-16: BLOCKED.** The five product decisions are made. What is missing is the PO-Q10 inventory, proof of a recoverable backup, a place to test, and the implementation authorization.
 
-| ID | Question | Needed |
+**PO decisions.** Full text in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md).
+
+| ID | Question | Status |
 |---|---|---|
-| PO-Q3 | When the 15 seconds start; a phone with the browser in the background counts as disconnected | Before development |
-| PO-Q4 | Both players absent before the match (Private Room part) | Before development |
-| PO-Q6 | One Online activity at a time: block a second one, or leave the first one automatically | Before development |
-| PO-Q7 | Whether a removed player may join again | Before development |
-| PO-Q9 | Accepting a rematch while the requester is away | Before development |
-| Sweep scope | PO-ON-19 covers only the Phase 1 match sweep. The design uses the same function, `rps_sweep_games()`, also to expire rooms, so the running job would start closing rooms | Before activation |
-| PO-Q10 | Old unfinished matches and open rooms. They would block their players under the one-activity rule | Before activation |
+| PO-Q3 | When the 15 seconds start; a phone with the browser in the background counts as disconnected | **APPROVED** (PO-ON-20) |
+| PO-Q4 | Both players absent before the match (Private Room part) | **APPROVED** (PO-ON-21) |
+| PO-Q6 | One Online activity at a time: block a second one, offer Return or Leave | **APPROVED** (PO-ON-22) |
+| PO-Q7 | A removed player may join again while the room is open and a seat is free | **APPROVED** (PO-ON-23) |
+| PO-Q9 | No rematch acceptance while the inviter is disconnected | **APPROVED** (PO-ON-24) |
+| PO-Q10 | Old unfinished matches and open rooms. They would block their players under the one-activity rule | **OPEN – inventory BLOCKED / NOT VERIFIED.** Needed before activation |
+| Sweep scope | PO-ON-19 covers only the Phase 1 match sweep. The design uses the same function, `rps_sweep_games()`, also to expire rooms, so the running job would start closing rooms | **OPEN.** Needed before activation |
 
 **Checklist**
 
 - [x] Phase 1 is live, including the settings switch, the event log, the checked Leave, the shared match creation and the sweep that Phase 2 builds on.
 - [x] PostgreSQL 17.12 and `pg_cron` 1.6.4 are confirmed, with a one-minute job.
 - [x] Preview and Production use the same Supabase project, and a push to `main` deploys automatically.
-- [ ] PO decides PO-Q3, Q4, Q6, Q7 and Q9.
-- [ ] PO authorizes the Phase 2 implementation.
-- [ ] Run the read-only inventory of old matches and rooms (design Section 15.3, already authorized by PO-ON-18). Two old unfinished matches are known from Phase 1; open rooms have not been counted.
-- [ ] Confirm that a Supabase backup exists and can be restored.
+- [x] PO decided PO-Q3, Q4, Q6, Q7 and Q9 (2026-12-16).
+- [ ] Run the PO-Q10 inventory (below).
+- [ ] Confirm that a Supabase backup exists and can be restored (below).
 - [ ] Decide where to test. With one shared database, Phase 2 tests on Preview act on Production data. The design recommends a separate test project (R-7), which needs approval.
+- [ ] PO authorizes the Phase 2 implementation.
 - [ ] Before activation: PO decides PO-Q10 and the sweep scope.
+
+**PO-Q10 inventory: BLOCKED / NOT VERIFIED**
+
+On 2026-12-16 a read request to `rps_rooms` and `rps_matches` with the configured public key was refused (`42501 permission denied`), as the security design intends. No other database access was available, so there are no current counts. To unblock it, run the query in [Technical Design Section 15.3](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), "Record-level inventory", in the Supabase SQL Editor. It only reads.
+
+Known from the Phase 1 evidence of the same day, not checked again:
+
+| Match | State at that time | Proposal for PO review |
+|---|---|---|
+| `d71c0971-dde7-4eed-ad6b-e117841679c2` | `in_progress`, legacy (`clock_managed = false`), no deadline | Cancel without W/D/L and close its room, if the inventory confirms that it is old and inactive. Otherwise it blocks its players in Phase 2, and leaving it counts as a loss |
+| `98b18504-1d69-42c6-bdf2-4828cc873b04` | Same | Same |
+
+- These two were found because their players are in more than one active match. Legacy matches of other players would not have shown up, so the total can be higher.
+- No room has a stored expiry: the column arrives with Phase 2. The query calculates one from the approved 3 minutes.
+
+**Supabase backup and restore: NOT VERIFIED**
+
+Checked 2026-12-16 from the repository and the Supabase documentation. The project dashboard was not accessible. General documentation shows what a plan offers, not what this project has.
+
+| # | Item | Status | Evidence, or what is missing |
+|---|---|---|---|
+| 1 | Project and plan | Project: VERIFIED. Plan: NOT VERIFIED | The local configuration points to `nrcslouxviqpziryrzkh`. The plan is not recorded anywhere |
+| 2 | Backup exists, frequency | NOT VERIFIED | Supabase makes daily backups on Pro, Team and Enterprise. It advises Free projects to export their data themselves |
+| 3 | Latest backup time | NOT VERIFIED | Dashboard needed. The Phase 1 Runbook asks for a backup before the migration, but no result was recorded |
+| 4 | Retention | NOT VERIFIED | Depends on the plan: Pro 7 days, Team 14, Enterprise up to 30 |
+| 5 | Backup contains everything needed | NOT VERIFIED | Needed: schemas `public` and `auth`, Storage metadata, functions, rights and triggers, and the `pg_cron` job. A dump of `public` alone is not enough: players are linked to `auth` |
+| 6 | Storage files need their own backup | VERIFIED: yes | Database backups contain only metadata of Storage files. Player avatars are files in the bucket `rps-avatars`. No backup of them is recorded |
+| 7 | Point-in-Time Recovery | NOT VERIFIED | A paid add-on for Pro, Team and Enterprise. Whether it is on is not known |
+| 8 | Who can back up and restore | NOT VERIFIED | By default Owner, Admin and Developer can restore. The members of this organization are not recorded |
+| 9 | Restore test done | NOT VERIFIED | No evidence of any restore test |
+| 10 | Recovery procedure and evidence | NOT VERIFIED | Only the instruction to back up, in the Phase 1 Runbook, Section 2. No restore procedure |
+
+Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/platform/backups), [access control](https://supabase.com/docs/guides/platform/access-control) and [restoring to a new project](https://supabase.com/docs/guides/platform/clone-project).
+
+*To close items 1 to 4, 7 and 8,* the PO reads in the dashboard and records here: the organization's plan, Database → Backups (latest backup, how far back, Point-in-Time Recovery on or off), and the organization members' roles.
+
+*Recommended restore test.* Needs separate approval, because it creates a project and can cost money:
+
+1. Restore into a new, isolated Supabase project, never into the shared one. Restoring in place makes the project unavailable and replaces its data. "Restore to a new project" needs a paid plan with physical backups; on the Free plan, use a dump made with the Supabase CLI.
+2. Know what is not copied: Storage files, sign-in settings and API keys. Google sign-in must be set up again for the test. The `pg_cron` job starts in the copy as soon as the restore is finished; it only acts on the copy.
+3. Check the tables, functions and rights, the number of rows and the leaderboard totals, then connect a local application, sign in and open the Lobby.
+4. Record the date, the source backup and its time, the target project, the duration and the result. Only then is item 9 VERIFIED.
 
 **Code that Phase 2 will probably change**
 
@@ -201,7 +245,7 @@ Highest risks: a Host on a phone loses the seat while sharing the Room Code in a
 3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
 4. Done 2026-12-16: Online MVP Phase 1 is deployed to Production and verified.
 5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
-6. Online MVP Phase 2 – Private Room Lifecycle: the PO decides PO-Q3, Q4, Q6, Q7 and Q9, then authorizes the implementation. See the readiness checklist in Section 4, roadmap Phase 3.
+6. Online MVP Phase 2 – Private Room Lifecycle: PO-Q3, Q4, Q6, Q7 and Q9 are decided. Next: run the PO-Q10 inventory, confirm the Supabase backup, choose where to test, then authorize the implementation. See the readiness checklist in Section 4, roadmap Phase 3.
 
 ## 6. Working rules
 

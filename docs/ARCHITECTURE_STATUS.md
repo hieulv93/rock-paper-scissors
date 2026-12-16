@@ -101,7 +101,7 @@ The link is an approved capability; its security design is open (AD-16–18). Th
 
 ### Open design questions
 
-These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation. Question 1 is answered by PO-ON-15 and PO-ON-16, and question 6 for matches by PO-ON-19; both are implemented.
+These do not reopen the approved rules. Do not implement assumed answers. An answer that changes what players experience needs PO confirmation. Question 1 is answered by PO-ON-15 and PO-ON-16, and question 6 for matches by PO-ON-19; both are implemented. Question 2 is answered by PO-ON-20, question 3 for Private Rooms by PO-ON-21 and question 5 by PO-ON-22; these are not implemented yet.
 
 1. **Round start:** how the server knows that both players can submit, and what limits the wait if a player never leaves the previous result or never presses Next Round. The 10 seconds do not run during that time.
 2. **Connection evidence:** what the server accepts as proof of a disconnect or reconnect, since Presence alone is not enough.
@@ -119,7 +119,7 @@ These do not reopen the approved rules. Do not implement assumed answers. An ans
    - WS-05 Rematch: migration, verification and real two-player testing reported passed on `rps-arena-dev`; merge of PR #11 and deployment await PO authorization.
    - WS-06 Room lifecycle: after approval and a backup, execute its migration and verification on `rps-arena-dev`, then complete real two-player departure testing before merge.
 4. For the next product phase, evaluate Facebook provider integration and identity-linking UX as a bounded feature.
-5. Continue the Online MVP in the order given in the [Roadmap](PROJECT_STATUS_AND_ROADMAP.md), Phase 3. Next is the Private Room lifecycle: the readiness checklist there lists the PO decisions needed before implementation.
+5. Continue the Online MVP in the order given in the [Roadmap](PROJECT_STATUS_AND_ROADMAP.md), Phase 3. Next is the Private Room lifecycle: its product decisions are made (PO-ON-20 to PO-ON-24), and the readiness checklist there lists what still blocks the implementation.
 6. WS-08 design baseline is approved; begin implementation only after separate authorization, and preserve the shared avatar Storage and remote SQL approval gates. Facebook sharing remains a later phase.
 
 ## Controlled documents
