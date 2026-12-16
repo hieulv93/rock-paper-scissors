@@ -154,7 +154,7 @@ describe("WS-07A.3 Profile Settings – rendering and loading", () => {
     expect(await screen.findByLabelText("Display Name")).toHaveValue("Player-A1B2C3D4");
     const avatar = screen.getByTestId("profile-avatar");
     expect(avatar).toHaveAttribute("data-avatar", "default");
-    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
     expect(avatar).toHaveTextContent("");
     expect(screen.getByRole("img", { name: /default avatar/i })).toBe(avatar);
     expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
@@ -221,7 +221,7 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
     expect(await screen.findByText("Display Name saved.")).toBeVisible();
     expect(nameInput()).toHaveValue("Hiếu Lê");
     // The default avatar is the RPS ARENA logo, whatever the name.
-    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
     expect(saveButton()).toBeDisabled(); // nothing left to save
   });
 
@@ -612,7 +612,7 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(await screen.findByText("Photo removed. Your default avatar is shown.")).toBeVisible();
     const avatar = screen.getByTestId("profile-avatar");
     expect(avatar).toHaveAttribute("data-avatar", "default");
-    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
     expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
     expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
     expect(count("DELETE /api/online/profile/avatar")).toBe(1);
@@ -653,7 +653,7 @@ describe("WS-07A.3 Profile Settings – signed avatar URL expiry", () => {
       "GET /api/online/profile": [() => ok(withPhoto()), () => ok(withPhoto(PHOTO_2))],
     });
     fireEvent.error(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")!);
-    expect(screen.getByRole("img", { name: /default avatar/i }).querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(screen.getByRole("img", { name: /default avatar/i }).querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
 
     await waitFor(() => expect(count("GET /api/online/profile")).toBe(2));
     await waitFor(() => expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2));
@@ -805,7 +805,7 @@ describe("WS-07A.3 Lobby entry point", () => {
     render(<ProfileSummary fetchImpl={server.fetchImpl} />);
     await screen.findByText("Ana");
     fireEvent.error(screen.getByTestId("profile-avatar").querySelector("img")!);
-    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("logo-circle.png"));
+    expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
     await waitFor(() => expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", PHOTO_2));
   });
 

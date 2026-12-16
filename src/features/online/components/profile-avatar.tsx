@@ -7,10 +7,10 @@ import { brandAssets } from "@/features/brand/brand-assets";
 const DEFAULT_AVATAR_SIZES = { small: "40px", medium: "56px", large: "128px" } as const;
 
 /**
- * WS-07A.3 avatar: the player's photo (a short-lived signed URL) or, without one, the default avatar: the official
- * circular RPS ARENA logo (PO decision 2026-12-15, replaces D6's Display Name initial). This is the only place the
- * default avatar is defined. Decorative by default: the Display Name is always shown next to it. `onError` lets the
- * owner refresh an expired URL; until a new URL arrives the default avatar is shown.
+ * WS-07A.3 avatar: the player's photo (a short-lived signed URL) or, without one, the default avatar: the
+ * text-free RPS ARENA Brand Avatar Mark (replaces the circular logo, whose lettering is unreadable at 24 – 32px). This
+ * is the only place the default avatar is defined. Decorative by default: the Display Name is always shown next to it.
+ * `onError` lets the owner refresh an expired URL; until a new URL arrives the default avatar is shown.
  */
 export function ProfileAvatar({
   avatarUrl,
@@ -39,7 +39,7 @@ export function ProfileAvatar({
 
   return (
     <span className={className} {...a11y} data-testid="profile-avatar" data-avatar="default">
-      <Image {...brandAssets.circle} alt="" sizes={DEFAULT_AVATAR_SIZES[size]} loading="eager" className="profile-avatar__image" />
+      <Image {...brandAssets.avatarMark} alt="" sizes={DEFAULT_AVATAR_SIZES[size]} loading="eager" className="profile-avatar__image" />
     </span>
   );
 }
