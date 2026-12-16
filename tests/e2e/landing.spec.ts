@@ -152,11 +152,11 @@ test.describe("RPS-010 Landing", () => {
     }
   });
 
-  test("AC-19: Bangers is loaded from the local font and no synthetic italic is applied", async ({ page }) => {
+  test("AC-19: the upright display font is loaded locally and no italic or skew is applied", async ({ page }) => {
     await openLanding(page);
 
     const result = await page.evaluate(() => {
-      const faces = Array.from(document.fonts).filter((face) => /bangers/i.test(face.family));
+      const faces = Array.from(document.fonts).filter((face) => /barlowCondensed/i.test(face.family));
       const styles = [".landing-play", ".landing-options", ".landing-strip__label"].map((selector) => {
         const style = getComputedStyle(document.querySelector(selector)!);
         return { family: style.fontFamily, fontStyle: style.fontStyle, transform: style.transform };
@@ -166,7 +166,7 @@ test.describe("RPS-010 Landing", () => {
 
     expect(result.loaded).toBe(true);
     for (const style of result.styles) {
-      expect(style.family).toMatch(/bangers/i);
+      expect(style.family).toMatch(/barlowCondensed/i);
       expect(style.fontStyle).toBe("normal");
       expect(style.transform).toBe("none");
     }
@@ -252,7 +252,7 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
       const style = getComputedStyle(element);
       return { family: style.fontFamily, fontStyle: style.fontStyle };
     });
-    expect(h1Style.family).toMatch(/bangers/i);
+    expect(h1Style.family).toMatch(/barlowCondensed/i);
     expect(h1Style.fontStyle).toBe("normal");
   });
 

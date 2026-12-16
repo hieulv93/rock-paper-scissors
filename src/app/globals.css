@@ -22,7 +22,9 @@
   --color-foreground: var(--foreground);
   --font-sans: Arial, Helvetica, sans-serif;
   --font-mono: "Courier New", monospace;
-  --font-display: var(--font-bangers), Impact, "Arial Black", sans-serif;
+  /* Headings, labels and main actions of every screen: upright Barlow Condensed Bold. It is wider than Bangers, the slanted
+     face it replaced (now only in the logo lettering), and has lower-case letters, so labels are set in capitals. */
+  --font-display: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
 }
 
 body {
@@ -209,7 +211,7 @@ body {
   left: calc(var(--offset-x, 0px) + var(--cx) * var(--vb));
   translate: -50% 0;
   /* "bangers" is the next/font family name (from the localFont const in app/layout.tsx); listing it
-     directly skips next/font's wider "bangers Fallback". Impact onwards is --font-display's own stack. */
+     directly skips next/font's wider "bangers Fallback". */
   font-family: bangers, "RPS Lettering Fallback", Impact, "Arial Black", sans-serif;
   font-weight: 400;
   font-size: calc(var(--size) * var(--vb));
@@ -335,10 +337,10 @@ body {
   border-color: var(--landing-ink-soft);
   border-radius: 9999px;
   font-family: var(--font-display);
-  font-weight: 400;
+  font-weight: 700;
   font-style: normal;
   line-height: 1;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   text-align: center;
   text-transform: uppercase;
   transition: filter 120ms ease;
@@ -358,7 +360,7 @@ body {
   border-width: max(2px, calc(7 * var(--u)));
   background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
   color: var(--landing-navy);
-  font-size: max(1.75rem, calc(100 * var(--u)));
+  font-size: max(1.75rem, calc(106 * var(--u)));
   text-shadow: 0 2px 0 rgb(255 255 255 / 0.6);
   box-shadow:
     inset 0 calc(10 * var(--u)) 0 rgb(255 255 255 / 0.45),
@@ -381,7 +383,7 @@ body {
   border-width: max(2px, calc(8 * var(--u)));
   background: var(--landing-navy);
   color: var(--landing-white);
-  font-size: max(1.125rem, calc(56 * var(--u)));
+  font-size: max(1.125rem, calc(60 * var(--u)));
   box-shadow:
     0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
     0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
@@ -414,7 +416,7 @@ body {
   border-width: max(2px, calc(8 * var(--u)));
   background: var(--landing-navy);
   color: var(--landing-white);
-  font-size: max(1.125rem, calc(56 * var(--u)));
+  font-size: max(1.125rem, calc(60 * var(--u)));
   text-decoration: none;
   box-shadow:
     0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
@@ -471,11 +473,12 @@ body {
 .landing-strip__label {
   color: var(--landing-white);
   font-family: var(--font-display);
-  font-size: max(1rem, calc(42 * var(--u)));
-  font-weight: 400;
+  font-size: max(0.9375rem, calc(42 * var(--u)));
+  font-weight: 700;
   font-style: normal;
   line-height: 1.05;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
 }
 
 /* RPS-016: phone portrait spacing between PLAY NOW, GAME OPTIONS and the mode strip. Two empty spacers
@@ -588,7 +591,7 @@ body {
 
   .landing-strip { order: 6; }
 
-  /* Desktop row proportions (400u buttons, 46u text, 50u icon) so both labels stay on one line. */
+  /* Desktop row proportions (400u buttons, 42u text, 50u icon) so both labels stay on one line. */
   .landing-online,
   .landing-leaderboard,
   .landing-options {
@@ -598,7 +601,7 @@ body {
     width: auto;
     min-height: max(44px, calc(75 * var(--u)));
     padding-inline: max(6px, calc(20 * var(--u)));
-    font-size: max(1rem, calc(46 * var(--u)));
+    font-size: max(0.9375rem, calc(42 * var(--u)));
     white-space: nowrap;
   }
 
@@ -644,7 +647,7 @@ body {
 }
 
 /* WS-08 WP-05: tablets in portrait keep three labelled buttons, with the desktop row's three-button proportions (330u
-   buttons, 42u labels, 46u icons), and the row is widened to fit them so no label is clipped. */
+   buttons, 40u labels, 46u icons), and the row is widened to fit them so no label is clipped. */
 @media (orientation: portrait) and (min-width: 768px) and (min-aspect-ratio: 47/100) {
   .landing-secondary {
     width: min(100% - 24px, max(calc(1060 * var(--u)), 18rem));
@@ -655,7 +658,7 @@ body {
   .landing-options {
     flex: 0 1 calc(330 * var(--u));
     padding-inline: max(6px, calc(18 * var(--u)));
-    font-size: max(1rem, calc(42 * var(--u)));
+    font-size: max(1rem, calc(40 * var(--u)));
   }
 
   .landing-options__icon,
@@ -745,7 +748,7 @@ body {
     width: min(100% - 24px, max(calc(670 * var(--u)), 14rem));
     min-height: max(44px, calc(140 * var(--u)));
     border-width: max(3px, calc(9 * var(--u)));
-    font-size: max(1.75rem, calc(90 * var(--u)));
+    font-size: max(1.75rem, calc(96 * var(--u)));
   }
 
   .landing-play__icon { width: max(1.75rem, calc(90 * var(--u))); }
@@ -769,7 +772,7 @@ body {
     width: max(calc(330 * var(--u)), 9.5rem);
     min-height: max(44px, calc(75 * var(--u)));
     padding-inline: calc(18 * var(--u));
-    font-size: max(1rem, calc(42 * var(--u)));
+    font-size: max(1rem, calc(40 * var(--u)));
     white-space: nowrap;
   }
 
@@ -792,12 +795,12 @@ body {
   .landing-strip__icon { width: max(1.5rem, calc(64 * var(--u))); }
 
   .landing-strip__label {
-    font-size: max(1rem, calc(32 * var(--u)));
+    font-size: max(1rem, calc(30 * var(--u)));
     text-align: left;
   }
 }
 
-/* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font; Bangers is display-only. */
+/* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font. */
 .help-overlay {
   position: fixed;
   inset: 0;
@@ -948,6 +951,7 @@ body {
   color: #0f172a;
   font-family: var(--font-display);
   font-size: 1.5rem;
+  font-weight: 700;
   line-height: 1;
 }
 
@@ -1021,9 +1025,10 @@ body {
   z-index: 1;
   font-family: var(--font-display);
   font-size: calc(var(--rps-fx, 7rem) * 0.23);
-  font-weight: 400;
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: #fff;
   -webkit-text-stroke: 0.09em #111;
   paint-order: stroke fill;
@@ -1303,6 +1308,7 @@ body {
 .quick-play-match__side {
   font-family: var(--font-display);
   font-size: clamp(1rem, 3.4vw, 1.5rem);
+  font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -1312,6 +1318,7 @@ body {
   color: var(--landing-navy);
   font-family: var(--font-display);
   font-size: clamp(1.75rem, 6vw, 2.75rem);
+  font-weight: 700;
   letter-spacing: 0.04em;
   text-shadow: 0.05em 0.05em 0 var(--landing-gold);
   white-space: nowrap;
@@ -1347,6 +1354,7 @@ body {
   width: var(--rps-hand);
   font-family: var(--font-display);
   font-size: clamp(1.25rem, 3vw, 2rem);
+  font-weight: 700;
   line-height: 1;
   letter-spacing: 0.05em;
   text-align: center;
@@ -1565,9 +1573,9 @@ body {
   margin-top: 0.125rem;
   color: var(--landing-navy);
   font-family: var(--font-display);
-  font-size: 2.125rem;
-  font-weight: 400;
-  line-height: 1;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 0.94;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   text-shadow: 0.05em 0.05em 0 var(--landing-gold);
@@ -1586,9 +1594,9 @@ body {
   padding: 0;
   color: var(--landing-navy);
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 400;
-  line-height: 1.1;
+  font-size: 1.33rem;
+  font-weight: 700;
+  line-height: 1.03;
   letter-spacing: 0.05em;
   text-transform: uppercase;
 }
@@ -1771,9 +1779,9 @@ body {
 @media (min-width: 768px) {
   .options-shell { padding: 1.5rem; }
   .options-panel { gap: 1.25rem; padding: 1.75rem 2rem 2rem; border-radius: 2rem; }
-  .options-panel__title { font-size: 3rem; }
+  .options-panel__title { font-size: 3.2rem; }
   .options-panel__intro { font-size: 1rem; }
-  .options-group__legend { font-size: 1.5rem; }
+  .options-group__legend { font-size: 1.6rem; }
   .options-modes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.875rem; }
   .options-difficulty { gap: 0.875rem; }
   .option-card { padding: 1rem 0.75rem; gap: 0.5rem; }

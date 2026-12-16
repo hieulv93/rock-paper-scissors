@@ -7,8 +7,8 @@
   --online-gold: #ffc928; /* card border, section headings */
   --online-secondary: #17366b; /* secondary action, input field */
   --online-muted: #cbd5e1; /* supporting text on navy */
-  /* Headings and comic labels of every Online screen: upright Barlow Condensed Bold (app/online/layout.tsx). Its capitals
-     are lower than those of Bangers, the face of Computer Mode, so sizes are about 7% up on the same line height. It also
+  /* Headings and comic labels of every Online screen: upright Barlow Condensed Bold (app/layout.tsx). Its capitals
+     are lower than those of Bangers, the former face, so sizes are about 7% up on the same line height. It also
      has lower-case letters, so these labels are set in capitals. */
   --online-title: var(--font-barlow-condensed), "Arial Narrow", Arial, sans-serif;
   /* Positioned and isolated so Computer Mode's background artwork (.landing-bg, z-index -1), rendered by the Lobby /
@@ -140,8 +140,9 @@
   border-radius: 9999px;
   background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
   color: var(--landing-navy);
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--online-title);
   font-size: 1.375rem;
+  font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   box-shadow:
@@ -1921,7 +1922,7 @@
 
 /* WS-08 WP-05 Online Leaderboard: a compact standings table in the RPS ARENA style. White panel like the Computer Mode
    gameplay frame and the Login card, with the gold border, navy text, a navy heading with a gold shadow (as in
-   the Lobby), an ice-blue table header with navy labels over a gold rule, and Bangers ranks. The table scrolls
+   the Lobby), an ice-blue table header with navy labels over a gold rule, and ranks in the heading type. The table scrolls
    horizontally inside its own frame when the screen is too narrow, with the Rank and Player columns kept in view; the
    page itself never overflows. */
 .leaderboard-entry,
@@ -2139,8 +2140,9 @@
   border-radius: 0.625rem;
   background: var(--online-navy);
   color: var(--online-gold);
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--online-title);
   font-size: 1.75rem;
+  font-weight: 700;
   line-height: 1.1;
 }
 
@@ -2344,7 +2346,7 @@
 
 .leaderboard__rank {
   color: var(--lb-ink);
-  font-family: var(--font-display), sans-serif;
+  font-family: var(--online-title);
   font-size: 1.375rem;
   line-height: 1;
 }
@@ -2430,7 +2432,7 @@
 .leaderboard__row--rank-2 .leaderboard__rank { color: #475569; }
 .leaderboard__row--rank-3 .leaderboard__rank { color: #9a3412; }
 
-/* Only the Top 3 stand out. Bangers has a single, already heavy weight: no synthetic bold on top of it. The narrower
+/* Only the Top 3 stand out, in the heading type, which has one, bold weight. The narrower
    padding lets a 3-digit rank fit the column without widening it. */
 .leaderboard__table td.leaderboard__rank {
   padding-inline: 0.375rem;
@@ -2438,7 +2440,7 @@
   font-synthesis: none;
 }
 
-/* From #4 on: the statistics' own font, because Bangers cannot get any lighter. */
+/* From #4 on: the statistics' own font, because the heading type cannot get any lighter. */
 .leaderboard__row:not(.leaderboard__row--rank-1, .leaderboard__row--rank-2, .leaderboard__row--rank-3) .leaderboard__rank {
   font-family: inherit;
   font-weight: 400;

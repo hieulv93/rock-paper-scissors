@@ -3,7 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 
 // RPS-010 §13.2 (OP-10): Bangers Regular 400, SIL OFL 1.1 (licence: ./fonts/OFL.txt).
-// Display use only; the face carries its own slant, so no synthetic italic is applied.
+// Only for the ROCK PAPER SCISSORS logo lettering on the Landing (.landing-logo__word in globals.css).
 const bangers = localFont({
   src: "./fonts/Bangers-Regular.ttf",
   weight: "400",
@@ -12,8 +12,8 @@ const bangers = localFont({
   variable: "--font-bangers",
 });
 
-// Barlow Condensed Bold 700, SIL OFL 1.1 (licence: ./fonts/BarlowCondensed-OFL.txt). Upright: the result titles of every
-// game (--font-result in globals.css) and the headings of the Online screens (--online-title in online.css).
+// Barlow Condensed Bold 700, SIL OFL 1.1 (licence: ./fonts/BarlowCondensed-OFL.txt). Upright: headings, labels
+// and main actions of every screen (--font-display and --font-result in globals.css, --online-title in online.css).
 const barlowCondensed = localFont({
   src: "./fonts/BarlowCondensed-Bold.ttf",
   weight: "700",
