@@ -41,6 +41,11 @@ export const ONLINE_ERRORS = {
   CLIENT_OUTDATED: 404,
   LEAVE_MATCH_REQUIRED: 409,
   FEATURE_OFF: 409,
+  // Online MVP Phase 2 Room lifecycle: the player is already in a room or match; the opponent is disconnected, or is in
+  // another room or match.
+  ALREADY_ACTIVE: 409,
+  OPPONENT_AWAY: 409,
+  OPPONENT_BUSY: 409,
   // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
   INVALID_DISPLAY_NAME: 400,
   // WS-07A.2 Avatar upload / private Storage.

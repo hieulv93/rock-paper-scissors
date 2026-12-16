@@ -81,7 +81,7 @@ export function OnlinePlayers() {
 
   let note: string | null = null;
   if (unavailable) note = "Online players are unavailable right now.";
-  else if (status === "reconnecting") note = "Connection lost. Reconnecting…";
+  else if (status === "reconnecting") note = "Reconnecting…";
   else if (shown.length === 0) note = "Finding online players…";
   else if (failed) note = "Statuses may be out of date.";
   else if (keys.every((key) => key === selfKey)) note = "No other players online right now.";

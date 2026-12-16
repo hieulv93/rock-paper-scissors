@@ -50,11 +50,32 @@ export type RoomStateView = {
   /** WS-06: when the room was closed and the seat of the player who left (absent before the WS-06 migration). */
   closedAt?: string | null;
   closedBySeat?: 1 | 2 | null;
-  /** Phase 1: why the room closed; "match_cancelled" has no leaving seat. Null for rooms closed before Phase 1. */
-  closeReason?: "left" | "match_cancelled" | null;
+  /**
+   * Phase 1: why the room closed; only "left" has a leaving seat. Null for rooms closed before Phase 1. Phase 2: the 3
+   * minutes after the creation, or after the match, were over.
+   */
+  closeReason?: "left" | "match_cancelled" | "waiting_expired" | "retention_expired" | null;
+  /**
+   * Phase 2 room lifecycle, only while it is on and for a room created with it; otherwise the page behaves as before.
+   * The page must then ask through the sync route, which shows the server that this player is connected.
+   */
+  syncRequired?: boolean;
+  serverNow?: string;
+  /** When the open room closes; null while its match is running. */
+  expiresAt?: string | null;
+  /** Only with an opponent and before the match. */
+  opponentConnection?: "connected" | "reconnecting";
+  /** When the opponent loses the seat unless the server hears from them. */
+  opponentReconnectBy?: string;
   viewerSeat: 1 | 2;
   members: RoomMemberView[];
 };
+
+/** Phase 2: one answer of the room sync. `removed`: the caller was away too long and has lost the seat. */
+export type RoomSyncView = { room: RoomStateView | null; match: MatchStateView | null; removed: boolean };
+
+/** Phase 2: what the caller is in now: an open room before its match, or an active match. */
+export type OnlineActivityView = { kind: "room" | "match"; roomId: string; matchId: string | null };
 
 export type OnlineResult<T> = { ok: true; data: T } | { ok: false; code: OnlineErrorCode };
 
@@ -167,6 +188,14 @@ export type RematchStateView = {
   roomClosed?: boolean;
   /** WS-06: whether the viewer is the player who left; null while the room is open. */
   closedByViewer?: boolean | null;
+  /** Phase 2: the room closed because its 3 minutes after the match were over. */
+  roomExpired?: boolean;
+  /** Phase 2, while the room lifecycle is on: the result page must send the match sync, which shows it is open. */
+  syncRequired?: boolean;
+  serverNow?: string;
+  roomExpiresAt?: string | null;
+  /** The player who asked for the rematch is disconnected; it cannot be accepted until they are back. */
+  requesterAway?: boolean;
 };
 
 /** WS-06: the caller's room and its latest match (null without one) after leaving. */
@@ -240,9 +269,33 @@ export function getRoomState(supabase: ServerSupabase, roomId: string) {
   return callRpc<RoomStateView>(supabase, "rps_get_room_state", { p_room_id: roomId });
 }
 
-/** WS-03A: start, or idempotently retrieve, the active match of a full Private Room the caller belongs to. */
-export function startOnlineMatch(supabase: ServerSupabase, roomId: string) {
-  return callRpc<MatchStateView>(supabase, "rps_start_match", { p_room_id: roomId });
+/** Phase 2: applies overdue deadlines of the room, records the caller's contact, starts the match when possible. */
+export function syncRoom(supabase: ServerSupabase, roomId: string) {
+  return callOptionalRpc<RoomSyncView>(supabase, "rps_sync_room", { p_room_id: roomId });
+}
+
+/** Phase 2: the caller's room or match for the Lobby. Read-only. */
+export function getMyActivity(supabase: ServerSupabase) {
+  return callOptionalRpc<{ roomLifecycle: boolean; activity: OnlineActivityView | null }>(supabase, "rps_get_my_activity", {});
+}
+
+/** Answers of rps_start_match that also undo what it had recorded or settled in a room with a lifecycle. */
+const START_UNDONE = new Set<OnlineErrorCode>(["OPPONENT_AWAY", "ROOM_NOT_FULL", "ROOM_CLOSED"]);
+
+/**
+ * WS-03A: start, or idempotently retrieve, the active match of a full Private Room the caller belongs to.
+ *
+ * Phase 2: pages loaded before the release know only this request. When it is refused, the database also undoes the
+ * caller's contact, so two such players could never both count as connected. The room sync then records the contact (and
+ * applies what is overdue) for good, and starts the match if both are connected. It only reads while the switch is off.
+ */
+export async function startOnlineMatch(supabase: ServerSupabase, roomId: string): Promise<OnlineResult<MatchStateView>> {
+  const started = await callRpc<MatchStateView>(supabase, "rps_start_match", { p_room_id: roomId });
+  if (started.ok || !START_UNDONE.has(started.code)) return started;
+  const synced = await syncRoom(supabase, roomId);
+  if (!synced.ok) return started;
+  if (synced.data.removed) return { ok: false, code: "ROOM_NOT_FOUND" };
+  return synced.data.match ? { ok: true, data: synced.data.match } : started;
 }
 
 /** WS-03A: participant-only, viewer-specific match state; moves are returned only once the match is completed. */

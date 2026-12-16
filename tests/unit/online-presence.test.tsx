@@ -601,7 +601,7 @@ describe("WS-09 Online Players section", () => {
     await openLobby();
     act(() => client.opened[0].onState!("CHANNEL_ERROR"));
     expect(rows()).toHaveLength(1);
-    expect(note()).toBe("Connection lost. Reconnecting…");
+    expect(note()).toBe("Reconnecting…");
     act(() => client.opened[0].onState!("SUBSCRIBED"));
     api.players = () => Response.json({ error: { code: "SERVER_ERROR" } }, { status: 500 });
     await tick(500);

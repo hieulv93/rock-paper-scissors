@@ -51,7 +51,7 @@
 
 ## Online MVP design — Private Room and Quick Match
 
-**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Phase 1, the shared match clock, is implemented and in Production. Phase 2, the Private Room lifecycle, is in preparation; its implementation and that of the later phases is not started and not authorized. Schema, RPC names and API contracts are in the approved [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), not here.
+**Status:** product rules PO approved 2026-12-16 (PO-ON-01 to PO-ON-13 in the [Product Decision Register](PRODUCT_DECISION_REGISTER.md)). Phase 1, the shared match clock, is implemented and in Production. Phase 2, the Private Room lifecycle, is implemented on a feature branch and not released; the later phases are not started and not authorized. Schema, RPC names and API contracts are in the approved [Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), not here.
 
 ### Separate entry, shared match
 

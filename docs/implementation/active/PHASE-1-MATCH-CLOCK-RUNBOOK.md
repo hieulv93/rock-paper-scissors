@@ -7,7 +7,7 @@ For the PO, who runs every step here by hand. Design: [Technical Design V1.0](ON
 - The implementation is complete and merged into `main` with merge commit `04ca9ba`. Its Vercel Production deployment is Ready. Before that, commit `734fa72` was verified on Preview.
 - On Supabase, the migration is applied, `match_clock` is on and the background sweep job is active. The database verification passed.
 - The manual gameplay tests with two devices passed on Preview and on Production.
-- Online MVP Phase 2 has not started and needs its own authorization. Domain and DNS integration is deferred.
+- Online MVP Phase 2 is implemented on a feature branch and not released. Domain and DNS integration is deferred.
 - **Do not redeploy an application version older than `734fa72`.** It does not understand timed matches. If there is a problem, switch the clock off (Section 4).
 
 Sections 1 to 5 are done and stay here for reference.

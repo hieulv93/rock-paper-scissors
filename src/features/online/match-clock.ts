@@ -48,6 +48,13 @@ export function toMatchClock(match: MatchStateView, now: number | null): MatchCl
   };
 }
 
+/** "2:05" until `deadline`; "0:00" once it has passed; null without a deadline or server time. */
+export function timeLeft(deadline: string | null | undefined, now: number | null): string | null {
+  if (!deadline || now === null) return null;
+  const seconds = Math.max(0, Math.ceil((Date.parse(deadline) - now) / 1000));
+  return Number.isNaN(seconds) ? null : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** How far the server clock is ahead of this device's clock. `measured`: from a timed request, not only a guess. */
 export type ClockOffset = { ms: number; measured: boolean };
 

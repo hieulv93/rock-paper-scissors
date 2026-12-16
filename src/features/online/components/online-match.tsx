@@ -1,9 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ResultDirectionArrow } from "@/features/game/components/quick-play/result-direction-arrow";
 import type { Move } from "@/features/game/types/domain";
-import { MOVE_SAFETY_MS, matchPollMs, nextClockOffset, toMatchClock, type ClockOffset, type MatchClock } from "../match-clock";
+import { MOVE_SAFETY_MS, matchPollMs, toMatchClock, type MatchClock } from "../match-clock";
 import {
   MATCH_FORMAT_LABEL,
   SEAT_ROLE_LABEL,
@@ -21,9 +21,8 @@ import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
+import { useServerTime } from "./use-server-time";
 
-/** The countdown is re-read from the clock this often; the shown second never lags visibly. */
-const CLOCK_TICK_MS = 200;
 /** A move sent a moment before the server opens the round is sent once more after this time. */
 const NOT_OPEN_RETRY_MS = 500;
 
@@ -101,36 +100,19 @@ function newest(current: MatchStateView, next: MatchStateView) {
   return next.stateVersion >= current.stateVersion ? next : current;
 }
 
-/**
- * Estimated server time for the countdown (display only). `observe` takes every server answer; until the first one the
- * time is the one the state was read at, so the server and the first browser render agree.
- */
-function useServerTime(initialServerNow: string | undefined, running: boolean) {
-  const [now, setNow] = useState<number | null>(() => (initialServerNow ? Date.parse(initialServerNow) : null));
-  const offset = useRef<ClockOffset | null>(null);
-
-  const observe = useCallback((serverNow: string | undefined, sentAt: number | null) => {
-    if (!serverNow) return;
-    offset.current = nextClockOffset(offset.current, serverNow, sentAt, Date.now());
-    if (offset.current) setNow(Date.now() + offset.current.ms);
-  }, []);
-
-  useEffect(() => {
-    if (!running) return;
-    if (!offset.current && initialServerNow) offset.current = nextClockOffset(null, initialServerNow, null, Date.now());
-    const timer = window.setInterval(() => {
-      if (offset.current) setNow(Date.now() + offset.current.ms);
-    }, CLOCK_TICK_MS);
-    return () => window.clearInterval(timer);
-  }, [initialServerNow, running]);
-
-  return { now, observe };
+/** The pause before a round: one small line, so it is not mistaken for the move time ("Time left") it follows. */
+function PauseCountdown({ label, seconds }: { label: string; seconds: number }) {
+  return (
+    <p className="online-match__pause" role="timer" aria-live="off" data-testid="match-clock">
+      {label} <span data-testid="match-clock-seconds">{seconds}</span>s
+    </p>
+  );
 }
 
 /** The countdown and its label. Screen readers get the label once, not every second. */
-function Countdown({ label, seconds, urgent = false }: { label: string; seconds: number; urgent?: boolean }) {
+function Countdown({ label, seconds }: { label: string; seconds: number }) {
   return (
-    <p className={`online-match__clock${urgent ? " is-urgent" : ""}`} role="timer" aria-live="off" data-testid="match-clock">
+    <p className="online-match__clock" role="timer" aria-live="off" data-testid="match-clock">
       <span className="online-match__clock-label">{label}</span>{" "}
       <span className="online-match__clock-seconds" data-testid="match-clock-seconds">
         {seconds}
@@ -488,7 +470,7 @@ export function OnlineMatch({
           {clock.replay ? "Replay round" : "Next round"}
         </button>
       )}
-      <Countdown
+      <PauseCountdown
         label={clock.bothReady ? `${upcoming} starts in` : clock.replay ? "Replay in" : "Next round in"}
         seconds={clock.secondsLeft}
       />
@@ -605,7 +587,7 @@ export function OnlineMatch({
       ) : null}
 
       {clock?.phase === "open" ? (
-        <Countdown label="Time left" seconds={clock.secondsLeft} urgent={clock.secondsLeft <= 3} />
+        <Countdown label="Time left" seconds={clock.secondsLeft} />
       ) : null}
 
       {phase === "checking" ? (

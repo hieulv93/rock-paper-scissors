@@ -531,6 +531,77 @@
   line-height: 1.4;
 }
 
+/* Compact state label, the same in the Lobby and the Private Room. */
+.online-state-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.125rem 0.625rem;
+  border: 1px solid var(--lobby-line);
+  border-radius: 9999px;
+  background: var(--landing-white);
+  color: var(--lobby-ink);
+  font-weight: 700;
+}
+
+.online-state-badge--live {
+  align-self: center;
+  padding: 0.25rem 0.875rem;
+  border-color: var(--online-secondary);
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.online-state-badge--live::before {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--online-gold);
+  content: "";
+}
+
+.online-card--room .online-facts .online-room__countdown {
+  font-size: 1.25rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The player became the Host because the opponent lost the seat. */
+.online-room__host {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 2px solid var(--online-gold);
+  border-radius: 0.75rem;
+  background: var(--online-secondary);
+  color: var(--landing-white);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.online-room__host-title {
+  color: var(--online-gold);
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.375rem;
+  line-height: 1.1;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.online-room__crown {
+  flex: none;
+  width: 2.25rem;
+  fill: var(--online-gold);
+  stroke: var(--online-gold);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
 .online-room__guide {
   display: flex;
   flex-direction: column;
@@ -1392,8 +1463,8 @@
   }
 }
 
-/* Online MVP Phase 1: the match clock. One countdown line for Get Ready, the pause before a round and the move time, in
-   the colours of the score pill; the last seconds of a move turn red. */
+/* Online MVP Phase 1: the match clock. One countdown line for Get Ready and the move time, in the colours of the score
+   pill, the same until the end. The pause before a round is a small text line instead. */
 .online-match__clock {
   display: flex;
   align-items: center;
@@ -1419,9 +1490,12 @@
   text-align: center;
 }
 
-.online-match__clock.is-urgent .online-match__clock-seconds {
-  border-color: var(--landing-white);
-  background: #dc2626;
+.online-match__pause {
+  color: rgb(255 255 255 / 0.85);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .online-match__get-ready {
@@ -1455,6 +1529,33 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem 1.25rem;
+}
+
+/* Phase 2: the room or match the player is already in, above the disabled Lobby actions. */
+.online-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  border: 1px solid var(--online-gold);
+  border-radius: 0.75rem;
+}
+
+.online-activity .online-button {
+  text-decoration: none;
+}
+
+/* The result card is dark: the muted hint colour of the light cards is not readable there. */
+.online-match__expiry.online-room__hint {
+  color: rgb(255 255 255 / 0.85);
+}
+
+.online-activity__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1rem;
 }
 
 .online-leave {

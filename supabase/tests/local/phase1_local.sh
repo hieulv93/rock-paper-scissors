@@ -31,13 +31,15 @@ shape() { q "select string_agg(x, E'\n' order by x) from (
 for f in supabase/migrations/*.sql; do
   case "$f" in *online_mvp_phase1*) shape >"$TMP/before" ;; esac
   run "$f"
+  case "$f" in *online_mvp_phase1*)
+    # Rollback round trip, before any later migration (the clock was never switched on).
+    run supabase/operations/phase1_rollback.sql; shape >"$TMP/after"
+    ok "rollback restores the schema, functions and grants" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
+    run "$f" ;;
+  esac
 done
+# Everything below also runs with the later migrations applied and their switches off.
 echo "PASS  every migration applies"
-
-# --- rollback round trip (the clock was never switched on) ---
-run supabase/operations/phase1_rollback.sql; shape >"$TMP/after"
-ok "rollback restores the schema, functions and grants" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
-run supabase/migrations/20261220000000_online_mvp_phase1_match_clock.sql
 
 # --- verification scripts ---
 for f in phase1_match_clock ws04 ws05 ws06; do
