@@ -2,7 +2,14 @@
 
 For the PO, who runs every step here by hand. Design: [Technical Design V1.0](ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md).
 
-**Status 2026-12-16 (reported by the PO):** migration run, verification passed (15 checks), clock switched on, core gameplay tested by hand. **Open:** the background sweep (Section 5). **Phase 1 is not accepted yet.** Sections 1 to 4 are done and stay here for reference.
+**Status 2026-12-16: IMPLEMENTED – DEPLOYED TO PREVIEW – VERIFIED.** The evidence is in Section 8.
+
+- The implementation is complete and pushed to `feat/online-mvp-phase1-match-clock`. The Vercel Preview deployment of commit `734fa72` is Ready.
+- On Supabase, the migration is applied, `match_clock` is on and the background sweep job is active. The database verification passed.
+- The manual gameplay tests with two devices passed.
+- **Not merged into `main` and not released to Production.** Phase 2 has not started and needs its own authorization. Domain and DNS integration is deferred.
+
+Sections 1 to 5 are done and stay here for reference.
 
 | File | Use |
 |---|---|
@@ -193,3 +200,74 @@ Health check: `select public.rps_online_health();` The values `overdueMatches`, 
 - **8 seconds after the result:** both players share one opening time. It counts from the first response that shows the result to a player. The other player learns of the result up to about one second later and sees correspondingly less than 8 seconds. A slow or lost response shortens the visible time further.
 - **Move buttons close about 0.3 seconds before the deadline,** to leave time for the request. The server's deadline is exactly 10 seconds. A move that reaches the server later does not count, even if the player pressed in time.
 - **Matches created before activation** never get a clock.
+
+## 8. Verification record, 2026-12-16
+
+The PO ran all steps by hand and reported these results.
+
+### Database
+
+| Item | Result |
+|---|---|
+| Migration `20261220000000_online_mvp_phase1_match_clock.sql` | Success |
+| Verification script | `ALL PHASE 1 DATABASE CHECKS PASSED (15 checks)` |
+| `match_clock` | `true`; `match_clock_resumed_at` = `2026-12-16T05:56:07.094598+00:00` |
+| Versions | PostgreSQL 17.12, `pg_cron` 1.6.4 |
+
+### Background sweep, steps D1 to D4 of Section 5
+
+| Step | Result | Evidence |
+|---|---|---|
+| D1 Job | PASS | Job ID 1, `rps-arena-phase1-match-sweep`, `* * * * *`, `select public.rps_sweep_games();`, active, username `postgres` |
+| D2 Runs | PASS, first run observed | Start `2026-12-16 07:22:00.111186+00`, end `2026-12-16 07:22:00.118404+00`, `succeeded`, `1 row`. At least one successful run was observed; a series of consecutive runs was not recorded |
+| D3 Health | PASS for the critical indicators | See below |
+| D4 Both browsers closed | PASS | See below |
+
+**D3 values:** `matchClock` true, `overdueMatches` 0, `settlementFailures24h` 0, `timedOutRounds24h` 0, `activeTimedMatches` 0, `cancelledMatches24h` 1, `playersInTwoActiveMatches` 2.
+
+- `playersInTwoActiveMatches`: two legacy matches were found, `d71c0971-dde7-4eed-ad6b-e117841679c2` and `98b18504-1d69-42c6-bdf2-4828cc873b04`. Both are `in_progress` with `clock_managed = false` and `round_deadline_at = NULL`, so the match clock does not manage them. They were not changed or deleted.
+- `timedOutRounds24h`: this reading was taken before the individual timeout tests recorded below.
+- `cancelledMatches24h`: match `e2097fc8-a117-4936-941c-8bfcefdd1e77`, `mutual_timeout`, events `match_created (request), round_retried (request), match_cancelled (request)`. Player requests cancelled it, **not** the background sweep.
+
+**D4 test:** two test players started a match, made no move and closed both browsers. The database was read after the scheduled sweep.
+
+| Match | `54f6ba10-5d68-4e99-ba78-657d549b8f09` |
+|---|---|
+| Created | `2026-12-16 07:26:34.067316+00` |
+| Cancelled | `2026-12-16 07:28:00.047224+00` |
+| Result | `cancelled`, `mutual_timeout`, `winner_seat` NULL |
+| Events | `match_created (request), round_retried (sweep), match_cancelled (sweep)` |
+
+This is the decisive evidence: the scheduled PostgreSQL job ended the match without either player opening the browser again.
+
+### Gameplay on Preview
+
+Manual tests with two devices. They are not automated end-to-end tests.
+
+| Test | Result |
+|---|---|
+| Get Ready, 3 seconds, also for a rematch | PASS |
+| Next Round, both press: opens after 2 seconds | PASS |
+| Next Round, one or nobody presses: opens by itself within 8 seconds | PASS |
+| Refresh and reconnect: countdown and match state recover | PASS |
+| Individual timeout: the player without a move loses the round | **Manual Preview PASS – Database Verified** |
+| Consecutive individual timeout: the second one in a row loses the match | **Manual Preview PASS – Database Verified** |
+| First mutual timeout: the same round is replayed | PASS |
+| Second mutual timeout: match cancelled, no winner, loser or W/D/L | PASS |
+| Rematch: the new match starts with Get Ready | PASS |
+| Win and loss final screens, W/D/L display | Checked |
+
+### Individual timeout, database evidence
+
+Both individual timeout tests were played in one match on Preview.
+
+| Match | `7d6e38c1-dd7f-4bc0-bca0-1f67e638d1f8` |
+|---|---|
+| Created | `2026-12-16 07:52:10.33326+00` |
+| Format | `best_of_3` |
+| Result | `completed`, `end_reason` = `timeout`, `winner_seat` 1 |
+| Round 1 | `timed_out_seat` = 2 |
+| Round 2 | `timed_out_seat` = 2 |
+| `timeout_events` | 2, shown on both round rows. The query counts the `round_timed_out` events of the whole match |
+
+The Preview screenshots confirm the same result: the opponent locked in while P2 did not submit a move; after the first timeout P2 lost Round 1 (0–1); after the second one in a row P2 lost the match (0–2), with the correct message for two missed rounds.

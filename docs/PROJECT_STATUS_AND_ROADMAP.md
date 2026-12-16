@@ -37,7 +37,7 @@
 - **Facebook Sharing:** not implemented.
 - **Quick Match:** in the approved Online MVP scope (PO 2026-12-16); not implemented.
 - **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16; not implemented, except Move Timeout (next item).
-- **Online MVP Phase 1, shared match clock (Get Ready, Next Round, Move Timeout, cancelled match):** code implemented and migration prepared on `feat/online-mvp-phase1-match-clock`, 2026-12-16. Not merged or deployed, migration not run on Supabase, not accepted. See the [Phase 1 Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md).
+- **Online MVP Phase 1, shared match clock (Get Ready, Next Round, Move Timeout, cancelled match):** **IMPLEMENTED – DEPLOYED TO PREVIEW – VERIFIED**, 2026-12-16. Code pushed to `feat/online-mvp-phase1-match-clock`; Vercel Preview of commit `734fa72` is Ready. The migration is applied on Supabase, `match_clock` is on, and the one-minute background sweep job is active. Verified by the PO on Supabase and in manual two-device tests on Preview, including individual and consecutive timeouts. Not merged into `main`, not released to Production. Domain and DNS integration is deferred. Evidence: [Phase 1 Runbook, Section 8](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md#8-verification-record-2026-12-16).
 - **Best of 3, rematch, voluntary forfeit and presence:** not part of the single-round milestone above; delivered in later work packages (see [Architecture Status](ARCHITECTURE_STATUS.md)).
 
 ## 2. Current MVP boundary
@@ -151,7 +151,7 @@ The product rules for these items are decided. Each item still needs a technical
 3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
 4. Decide whether to authorize a production deployment. Do not deploy automatically.
 5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
-6. Plan the Online MVP completion items in Phase 3, starting with the shared match lifecycle. Implementation needs separate authorization.
+6. Plan the Online MVP completion items in Phase 3, starting with the shared match lifecycle. Implementation needs separate authorization. Status 2026-12-16: the shared match lifecycle (item 1, Online MVP Phase 1) is implemented and verified on Preview; Online MVP Phase 2 has not started and needs its own authorization.
 
 ## 6. Working rules
 
