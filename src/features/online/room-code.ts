@@ -37,6 +37,18 @@ export function isRematchAction(raw: unknown): raw is RematchAction {
   return typeof raw === "string" && (REMATCH_ACTIONS as readonly string[]).includes(raw);
 }
 
+/** Online MVP Phase 1: the attempt of a timed round; 2 is the replay after nobody played. */
+export function isRoundAttempt(raw: unknown): raw is 1 | 2 {
+  return raw === 1 || raw === 2;
+}
+
+/**
+ * Online MVP Phase 1: sent by pages that understand the match clock. A timed match is refused to a page without it, so
+ * a tab opened before the release stops instead of showing wrong controls. Compatibility only, not a security check.
+ */
+export const CLIENT_VERSION_HEADER = "x-rps-client";
+export const CLIENT_VERSION = "2";
+
 /** WS-04 Online match formats, chosen by the room creator (PD-01: Online Best of 3; Single Round and Best of 5). */
 export const MATCH_FORMATS = ["single", "best_of_3", "best_of_5"] as const;
 export type MatchFormat = (typeof MATCH_FORMATS)[number];

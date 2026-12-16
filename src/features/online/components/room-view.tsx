@@ -11,7 +11,10 @@ import { OnlineErrorScreen } from "./online-error-screen";
 import { OnlineMatch } from "./online-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 
-const POLL_MS = 3000;
+// The match starts with a 3-second countdown, so the waiting player must learn of the opponent quickly. Like the approved
+// life of a waiting room, the fast interval lasts 3 minutes; afterwards every third tick asks, as before.
+const POLL_MS = 1000;
+const FAST_POLLS = 180;
 const START_RETRY_MS = 3000;
 
 type MatchResponse = { match?: MatchStateView | null; error?: { code?: string } };
@@ -48,7 +51,10 @@ export function RoomView({
   useEffect(() => {
     if (lost || match || closed) return;
     let cancelled = false;
+    let ticks = 0;
     const timer = window.setInterval(async () => {
+      ticks += 1;
+      if (ticks > FAST_POLLS && ticks % 3 !== 0) return;
       try {
         const response = await fetch(`/api/online/rooms/${roomId}`, { cache: "no-store" });
         const payload = (await response.json().catch(() => ({}))) as RoomResponse;
@@ -161,7 +167,9 @@ export function RoomView({
         <h2 className="online-subheading">Room closed</h2>
         <NoFooterPageStyle />
         <p className="online-note" role="status" data-testid="room-closed-reason">
-          {room.closedBySeat === room.viewerSeat
+          {room.closeReason === "match_cancelled"
+            ? "The match was cancelled because nobody played."
+            : room.closedBySeat === room.viewerSeat
             ? "You left this room."
             : `${room.closedBySeat ? SEAT_ROLE_LABEL[room.closedBySeat] : "A player"} left this room.`}{" "}
           It is closed and cannot be played again.
@@ -213,6 +221,7 @@ export function RoomView({
         <LeaveRoom
           roomId={roomId}
           forfeit={false}
+          expectedMatchId={null}
           onLeft={(result) => {
             setRoom(result.room);
             if (result.match) setMatch(result.match);

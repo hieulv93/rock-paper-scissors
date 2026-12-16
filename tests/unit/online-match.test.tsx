@@ -359,7 +359,8 @@ describe("WS-03D Private Room → match", () => {
     vi.stubGlobal("fetch", fetchMock);
     render(<RoomView initialRoom={room("waiting")} />);
     await tick(3000);
-    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([`/api/online/rooms/${ROOM_ID}`]);
+    // Once a second, so that both players see the Get Ready countdown; only the room is read.
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(Array(3).fill(`/api/online/rooms/${ROOM_ID}`));
     expect(screen.getByTestId("room-match-status")).toHaveTextContent("Share the room code");
   });
 });
@@ -716,7 +717,7 @@ describe("WS-05 Rematch", () => {
     await tick(0);
     expect(posts()).toEqual([{ action: "accept", requestId: REQUEST_ID }]);
     expect(opened).toEqual([newMatch]);
-    expect(fetchMock).toHaveBeenCalledWith(`/api/online/matches/${NEW_MATCH_ID}`, { cache: "no-store" });
+    expect(fetchMock).toHaveBeenCalledWith(`/api/online/matches/${NEW_MATCH_ID}`, { cache: "no-store", headers: { "x-rps-client": "2" } });
 
     // Polling stops after opening; the new match is opened only once.
     const calls = fetchMock.mock.calls.length;
@@ -868,7 +869,7 @@ describe("WS-06 Room lifecycle and player departure", () => {
     fireEvent.click(screen.getByTestId("leave-room-confirm-button"));
     await tick(0);
 
-    expect(leaveCalls(fetchMock)).toEqual([[leaveUrl, expect.objectContaining({ method: "POST", body: "{}" })]]);
+    expect(leaveCalls(fetchMock)).toEqual([[leaveUrl, expect.objectContaining({ method: "POST", body: JSON.stringify({ expectedMatchId: MATCH_ID }) })]]);
     expect(screen.getByTestId("match-result")).toHaveAttribute("data-outcome", "lose");
     expect(screen.getByTestId("match-result")).toHaveAttribute("data-end-reason", "forfeit");
     expect(screen.getByTestId("match-forfeit")).toHaveTextContent("You left the room. You lose by forfeit.");

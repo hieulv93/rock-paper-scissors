@@ -470,10 +470,10 @@ begin
      or has_function_privilege('anon', 'public.rps_resolve_match_locked(uuid)', 'execute') is not false then
     raise exception 'FAIL WS04-11: internal helper executable by a client role';
   end if;
-  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not true
+  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint, smallint)', 'execute') is not true
      or has_function_privilege('authenticated', 'public.rps_create_private_room(text)', 'execute') is not true
      or has_function_privilege('authenticated', 'public.rps_start_match(uuid)', 'execute') is not true
-     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not false
+     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint, smallint)', 'execute') is not false
      or has_function_privilege('anon', 'public.rps_create_private_room(text)', 'execute') is not false
      or has_function_privilege('anon', 'public.rps_start_match(uuid)', 'execute') is not false then
     raise exception 'FAIL WS04-11: client RPC privileges wrong';
@@ -687,14 +687,14 @@ begin
   if v_count is distinct from 3 then raise exception 'FAIL WS04-14: % of 3 round-number columns are bigint', v_count; end if;
   select count(*) into v_count from pg_proc p join pg_namespace s on s.oid = p.pronamespace
   where s.nspname = 'public' and p.proname = 'rps_submit_move'
-    and pg_get_function_identity_arguments(p.oid) = 'p_match_id uuid, p_move text, p_round bigint';
-  if v_count is distinct from 1 then raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint) missing'; end if;
+    and pg_get_function_identity_arguments(p.oid) = 'p_match_id uuid, p_move text, p_round bigint, p_attempt smallint';
+  if v_count is distinct from 1 then raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint, smallint) missing'; end if;
   if to_regprocedure('public.rps_submit_move(uuid, text, smallint)') is not null then
     raise exception 'FAIL WS04-14: the smallint rps_submit_move still exists';
   end if;
-  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not true
-     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint)', 'execute') is not false then
-    raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint) privileges wrong';
+  if has_function_privilege('authenticated', 'public.rps_submit_move(uuid, text, bigint, smallint)', 'execute') is not true
+     or has_function_privilege('anon', 'public.rps_submit_move(uuid, text, bigint, smallint)', 'execute') is not false then
+    raise exception 'FAIL WS04-14: rps_submit_move(uuid, text, bigint, smallint) privileges wrong';
   end if;
   n := n + 1;
 

@@ -103,7 +103,11 @@ export function scoreOnlineMatch(format: MatchFormat, roundWinners: ReadonlyArra
   return score;
 }
 
-export type MatchPhase = "choose" | "waiting" | "completed";
+/**
+ * cancelled: nobody played twice in a row (Phase 1). unsupported: a status this page does not know (a newer release);
+ * it must never be taken for "choose a move".
+ */
+export type MatchPhase = "choose" | "waiting" | "completed" | "cancelled" | "unsupported";
 
 /** A resolved round from the viewer's side. */
 export type RoundViewModel = {
@@ -115,6 +119,8 @@ export type RoundViewModel = {
   outcome: ViewerOutcome;
   viewerMove: Move | null;
   opponentMove: Move | null;
+  /** Phase 1: who did not play in time (and lost the round); null when both played. */
+  timedOut: "viewer" | "opponent" | null;
 };
 
 export type MatchViewModel = {
@@ -150,6 +156,8 @@ export type MatchViewModel = {
   lastRound: RoundViewModel | null;
   /** WS-06: set when the match ended because a player left the room (the other player won by forfeit). */
   forfeit: { leaverSeat: Seat; byViewer: boolean } | null;
+  /** Phase 1: set when the match ended because one player missed two rounds in a row. */
+  lostByTimeouts: "viewer" | "opponent" | null;
 };
 
 /**
@@ -183,13 +191,24 @@ export function toMatchViewModel(match: MatchStateView, localMove: Move | null =
       outcome: relative(round.winnerSeat, viewerSeat),
       viewerMove: round.moves.find((entry) => entry.seat === viewerSeat)?.move ?? null,
       opponentMove: round.moves.find((entry) => entry.seat === opponentSeat)?.move ?? null,
+      timedOut: round.timedOutSeat ? (round.timedOutSeat === viewerSeat ? "viewer" : "opponent") : null,
     };
   });
   const stage = match.phase ?? typeOf(currentRound);
   const seatWins = (seat: Seat) => (seat === 1 ? match.seat1Wins : match.seat2Wins) ?? 0;
 
+  const playing = match.status === "ready" || match.status === "in_progress";
+
   return {
-    phase: completed ? "completed" : match.viewerMoveSubmitted ? "waiting" : "choose",
+    phase: completed
+      ? "completed"
+      : match.status === "cancelled"
+        ? "cancelled"
+        : !playing
+          ? "unsupported"
+          : match.viewerMoveSubmitted
+            ? "waiting"
+            : "choose",
     viewerSeat,
     opponentSeat,
     viewerMove: moveOf(viewerSeat) ?? match.viewerMove ?? (match.viewerMoveSubmitted ? localMove : null),
@@ -214,6 +233,8 @@ export function toMatchViewModel(match: MatchStateView, localMove: Move | null =
       completed && match.endReason === "forfeit" && match.forfeitedSeat
         ? { leaverSeat: match.forfeitedSeat, byViewer: match.forfeitedSeat === viewerSeat }
         : null,
+    lostByTimeouts:
+      completed && match.endReason === "timeout" ? (match.winnerSeat === viewerSeat ? "opponent" : "viewer") : null,
   };
 }
 

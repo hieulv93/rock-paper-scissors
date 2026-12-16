@@ -36,7 +36,8 @@
 - **Global Leaderboard:** not implemented. WS-08 Technical Design V1.0 and Implementation Plan V1.0 are PO-approved. Only WP-00 read-only inspection is authorized; all implementation and database/security operations remain gated.
 - **Facebook Sharing:** not implemented.
 - **Quick Match:** in the approved Online MVP scope (PO 2026-12-16); not implemented.
-- **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16; not implemented.
+- **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16; not implemented, except Move Timeout (next item).
+- **Online MVP Phase 1, shared match clock (Get Ready, Next Round, Move Timeout, cancelled match):** code implemented and migration prepared on `feat/online-mvp-phase1-match-clock`, 2026-12-16. Not merged or deployed, migration not run on Supabase, not accepted. See the [Phase 1 Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md).
 - **Best of 3, rematch, voluntary forfeit and presence:** not part of the single-round milestone above; delivered in later work packages (see [Architecture Status](ARCHITECTURE_STATUS.md)).
 
 ## 2. Current MVP boundary
@@ -110,7 +111,7 @@ The original broader Online product direction remains valid, but the implemented
 - Best of 3, Best of 5 and mutual-consent rematch are decided (PD-01, PD-09); this supersedes the earlier item to review whether to introduce them. For delivery status, see [Architecture Status](ARCHITECTURE_STATUS.md).
 - Keep Private Room as the stable baseline while completing the Online MVP.
 
-**Online MVP completion (scope approved 2026-12-16; implementation not authorized).** Proposed order, by dependency:
+**Online MVP completion (scope approved 2026-12-16; only item 1 is authorized for implementation).** Proposed order, by dependency:
 
 | Order | Delivery item | Depends on |
 |---|---|---|

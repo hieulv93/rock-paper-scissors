@@ -20,6 +20,7 @@ export {
   isRematchAction,
   isRematchId,
   isRoomId,
+  isRoundAttempt,
   isRoundNumber,
   normalizeJoinCode,
 } from "./room-code";
@@ -49,6 +50,8 @@ export type RoomStateView = {
   /** WS-06: when the room was closed and the seat of the player who left (absent before the WS-06 migration). */
   closedAt?: string | null;
   closedBySeat?: 1 | 2 | null;
+  /** Phase 1: why the room closed; "match_cancelled" has no leaving seat. Null for rooms closed before Phase 1. */
+  closeReason?: "left" | "match_cancelled" | null;
   viewerSeat: 1 | 2;
   members: RoomMemberView[];
 };
@@ -73,14 +76,18 @@ export type MatchRoundView = {
   typeRound?: number;
   /** Round winner seat; null for a Draw round. */
   winnerSeat: 1 | 2 | null;
+  /** Both moves; only the winner's after a timeout. */
   moves: Array<{ seat: 1 | 2; move: Move }>;
+  /** Phase 1: the seat that did not play in time and lost the round (only then present). */
+  timedOutSeat?: 1 | 2;
 };
 
 export type MatchStateView = {
   matchId: string;
   sourceType: "private_room" | "quick_match" | "direct_challenge";
   roomId: string | null;
-  status: "ready" | "in_progress" | "completed";
+  /** Phase 1: "cancelled" when nobody played twice in a row; final, without a winner, and never counted. */
+  status: "ready" | "in_progress" | "completed" | "cancelled";
   stateVersion: number;
   /** WS-04 multi-round fields; absent before the WS-04 migration (then a Single Round match). */
   matchFormat?: MatchFormat;
@@ -114,14 +121,32 @@ export type MatchStateView = {
   winnerSeat: 1 | 2 | null;
   /**
    * WS-06: "forfeit" when a player left the room during the match (the other seat won); "normal" otherwise. Absent
-   * before the WS-06 migration (then normal).
+   * before the WS-06 migration (then normal). Phase 1: "timeout" when a player missed two rounds in a row.
    */
-  endReason?: "normal" | "forfeit";
+  endReason?: "normal" | "forfeit" | "timeout";
   /** WS-06: the seat that left (forfeit only). */
   forfeitedSeat?: 1 | 2 | null;
   createdAt: string;
   startedAt: string | null;
   completedAt: string | null;
+  /**
+   * Online MVP Phase 1 match clock. Absent for a match without a clock and for a database before Phase 1; the page then
+   * behaves as before. `roundAttempt` and `serverNow` come with every timed match, the others only while the clock runs.
+   */
+  roundAttempt?: 1 | 2;
+  serverNow?: string;
+  /** The page must ask through the sync route, which applies overdue deadlines. */
+  syncRequired?: boolean;
+  /** The round accepts moves from here until before `roundDeadlineAt` (database time). */
+  roundOpensAt?: string;
+  roundDeadlineAt?: string;
+  /** Who pressed Next Round for the round that waits to open. */
+  viewerReady?: boolean;
+  opponentReady?: boolean;
+  cancelReason?: "mutual_timeout";
+  cancelledAt?: string;
+  /** false: the request came too late and was not applied; the rest is the current state. */
+  accepted?: boolean;
 };
 
 /**
@@ -145,7 +170,12 @@ export type RematchStateView = {
 };
 
 /** WS-06: the caller's room and its latest match (null without one) after leaving. */
-export type LeaveRoomView = { room: RoomStateView; match: MatchStateView | null };
+export type LeaveRoomView = {
+  room: RoomStateView;
+  match: MatchStateView | null;
+  /** Phase 1: false when the room has moved on to another match than the page showed; nothing was changed. */
+  accepted?: boolean;
+};
 
 async function callRpc<T>(
   supabase: ServerSupabase,
@@ -160,6 +190,23 @@ async function callRpc<T>(
     return { ok: false, code };
   }
   return { ok: true, data: data as T };
+}
+
+/**
+ * Like callRpc, for functions added by a migration that may not be applied yet: a function unknown to the API layer
+ * (PGRST202) is FEATURE_OFF, an expected answer, instead of a server error.
+ */
+async function callOptionalRpc<T>(
+  supabase: ServerSupabase,
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<OnlineResult<T>> {
+  const { data, error } = await supabase.rpc(fn, args);
+  if (!error) return { ok: true, data: data as T };
+  if (error.code === "PGRST202") return { ok: false, code: "FEATURE_OFF" };
+  const code = classifyRpcError(fn, error);
+  logRpcFailure(fn, error, code);
+  return { ok: false, code };
 }
 
 /** Called once after OAuth code exchange: maps the provider identity to the stable RPS User ID (PD-12 checks). */
@@ -207,11 +254,39 @@ export function getOnlineMatchState(supabase: ServerSupabase, matchId: string) {
  * WS-03B: submit the caller's one hidden move. Only the match ID and move are sent; the participant and seat are
  * derived from the session inside the database. Returns the same viewer-specific state as getOnlineMatchState.
  */
-export function submitOnlineMove(supabase: ServerSupabase, matchId: string, move: Move, round?: number) {
+export function submitOnlineMove(
+  supabase: ServerSupabase,
+  matchId: string,
+  move: Move,
+  round?: number,
+  attempt?: 1 | 2,
+) {
   // WS-04: the round the move is for, so a retry can never be applied to a later round. Omitted = current round.
   const args: Record<string, unknown> = { p_match_id: matchId, p_move: move };
   if (round !== undefined) args.p_round = round;
+  // Phase 1: only for a timed match, whose state contains the attempt; an older database does not know the parameter.
+  if (attempt !== undefined) args.p_attempt = attempt;
   return callRpc<MatchStateView>(supabase, "rps_submit_move", args);
+}
+
+/**
+ * Phase 1: applies overdue deadlines of a timed match, then returns the caller's state. Changes nothing while nothing is
+ * due; safe to repeat.
+ */
+export function syncOnlineMatch(supabase: ServerSupabase, matchId: string) {
+  return callOptionalRpc<MatchStateView>(supabase, "rps_sync_match", { p_match_id: matchId });
+}
+
+/**
+ * Phase 1 Next Round: the caller is ready for exactly this round and attempt. A stale, repeated or late request changes
+ * nothing and returns the current state.
+ */
+export function readyNextRound(supabase: ServerSupabase, matchId: string, round: number, attempt: 1 | 2) {
+  return callOptionalRpc<MatchStateView>(supabase, "rps_ready_next_round", {
+    p_match_id: matchId,
+    p_round: round,
+    p_attempt: attempt,
+  });
 }
 
 /**
@@ -245,8 +320,23 @@ export function changeRematch(supabase: ServerSupabase, matchId: string, action:
 /**
  * WS-06 voluntary departure ("Leave room"): closes the room; an active match ends by forfeit (the other player wins).
  * The database derives the caller and applies it exactly once; repeated calls return the recorded state.
+ *
+ * Phase 1: `expectedMatchId` is the match on the player's screen (null: a room without a match), so an old screen can
+ * never forfeit a newer match. Without it (a page loaded before the release), or before the migration, the previous
+ * function is called; once the clock has been used, that function refuses to end an active match.
  */
-export function leaveRoom(supabase: ServerSupabase, roomId: string) {
+export async function leaveRoom(
+  supabase: ServerSupabase,
+  roomId: string,
+  expectedMatchId?: string | null,
+): Promise<OnlineResult<LeaveRoomView>> {
+  if (expectedMatchId !== undefined) {
+    const checked = await callOptionalRpc<LeaveRoomView>(supabase, "rps_leave_room_checked", {
+      p_room_id: roomId,
+      p_expected_match_id: expectedMatchId,
+    });
+    if (checked.ok || checked.code !== "FEATURE_OFF") return checked;
+  }
   return callRpc<LeaveRoomView>(supabase, "rps_leave_room", { p_room_id: roomId });
 }
 

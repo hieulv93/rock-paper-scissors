@@ -34,6 +34,13 @@ export const ONLINE_ERRORS = {
   INVALID_REMATCH_ID: 400,
   // WS-06 Room lifecycle: the room was closed by a player leaving.
   ROOM_CLOSED: 409,
+  // Online MVP Phase 1 Match clock: the round has not opened yet; a page loaded before the release cannot play a timed
+  // match (404, because the old match page stops on 404); an old Leave request never ends a match (not 404, which that
+  // page treats as a successful departure); the database does not have the function yet.
+  ROUND_NOT_OPEN: 409,
+  CLIENT_OUTDATED: 404,
+  LEAVE_MATCH_REQUIRED: 409,
+  FEATURE_OFF: 409,
   // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
   INVALID_DISPLAY_NAME: 400,
   // WS-07A.2 Avatar upload / private Storage.

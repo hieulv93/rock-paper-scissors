@@ -3,12 +3,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { RematchAction } from "../room-code";
+import { CLIENT_VERSION, CLIENT_VERSION_HEADER, type RematchAction } from "../room-code";
 import { SEAT_ROLE_LABEL, type Seat } from "../match-result";
-import type { MatchStateView, RematchStateView } from "../server-api";
+import type { LeaveRoomView, MatchStateView, RematchStateView } from "../server-api";
 import { rematchErrorMessage } from "./messages";
 
 const POLL_MS = 2500;
+// With a request pending the rematch can start at any moment, with a 3-second countdown: ask more often.
+const PENDING_POLL_MS = 1000;
 
 type RematchResponse = { rematch?: RematchStateView; error?: { code?: string } };
 type MatchResponse = { match?: MatchStateView; error?: { code?: string } };
@@ -60,7 +62,10 @@ export function RematchPanel({
       if (opening.current) return;
       opening.current = true;
       try {
-        const response = await fetch(`/api/online/matches/${newMatchId}`, { cache: "no-store" });
+        const response = await fetch(`/api/online/matches/${newMatchId}`, {
+          cache: "no-store",
+          headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION },
+        });
         const payload = (await response.json().catch(() => ({}))) as MatchResponse;
         if (response.ok && payload.match) {
           stop();
@@ -93,6 +98,7 @@ export function RematchPanel({
     else if (response.status === 401 || response.status === 404) stop();
   }, [apply, matchId, stop]);
 
+  const pollMs = rematch?.status === "pending" ? PENDING_POLL_MS : POLL_MS;
   useEffect(() => {
     if (stopped || stoppedRef.current) return;
     let cancelled = false;
@@ -100,12 +106,12 @@ export function RematchPanel({
       if (!cancelled && !stoppedRef.current) refresh().catch(() => undefined);
     };
     tick();
-    const timer = window.setInterval(tick, POLL_MS);
+    const timer = window.setInterval(tick, pollMs);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [refresh, stopped]);
+  }, [pollMs, refresh, stopped]);
 
   async function act(action: RematchAction) {
     if (busy || leavingRef.current) return;
@@ -167,9 +173,15 @@ export function RematchPanel({
       const response = await fetch(`/api/online/rooms/${room}/leave`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: "{}",
+        // The match on this screen: if a rematch started in another tab, the server leaves it alone and returns it.
+        body: JSON.stringify({ expectedMatchId: matchId }),
       });
       if (!response.ok && response.status !== 401 && response.status !== 404) return "failed";
+      const left = (await response.json().catch(() => ({}))) as Partial<LeaveRoomView>;
+      if (left.accepted === false) {
+        if (left.match && left.match.matchId !== matchId) void open(left.match.matchId);
+        return "rematch";
+      }
       apply({
         ...state,
         status: state.status === "pending" ? "cancelled" : state.status,
