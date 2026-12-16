@@ -151,6 +151,31 @@ body {
   container-type: inline-size;
 }
 
+/* Homepage banner (3 : 1), scaled as a whole and never cropped. Portrait: as wide as the screen allows; the spare height is
+   shared above it, below it and under the mode strip. Desktop: see the composition below. */
+.landing-banner {
+  position: relative;
+  z-index: 1;
+  width: min(100% - 24px, calc(1180 * var(--u)));
+  margin: auto 0;
+  padding: calc(20 * var(--u)) 0;
+  line-height: 0;
+}
+
+.landing-banner__art,
+.landing-banner__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.landing-banner__art img {
+  border-radius: calc(28 * var(--u));
+  box-shadow:
+    0 0 0 max(2px, calc(6 * var(--u))) var(--landing-white),
+    0 max(3px, calc(10 * var(--u))) 0 max(2px, calc(6 * var(--u))) rgb(7 29 80 / 0.5);
+}
+
 /* ------------------------------------------------------------------------
    Artwork lettering (typography refactor). The lettering that A-02, A-05 and
    A-06 used to carry as outlined paths / SVG <text> is HTML text laid over the
@@ -282,9 +307,9 @@ body {
 }
 
 .landing-decor__star-a { left: calc(50% - 400 * var(--u)); top: calc(60 * var(--u)); width: calc(80 * var(--u)); }
-.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(200 * var(--u)); width: calc(70 * var(--u)); }
-.landing-decor__cloud-a { left: calc(50% - 440 * var(--u)); top: calc(330 * var(--u)); width: calc(90 * var(--u)); }
-.landing-decor__cloud-b { left: calc(50% + 350 * var(--u)); top: calc(380 * var(--u)); width: calc(90 * var(--u)); }
+.landing-decor__star-b { left: calc(50% + 330 * var(--u)); top: calc(90 * var(--u)); width: calc(70 * var(--u)); }
+.landing-decor__cloud-a { left: calc(50% - 440 * var(--u)); top: calc(640 * var(--u)); width: calc(90 * var(--u)); }
+.landing-decor__cloud-b { left: calc(50% + 350 * var(--u)); top: calc(660 * var(--u)); width: calc(90 * var(--u)); }
 
 /* Shared control treatment and a two-tone focus ring (white inside black) that
    keeps >= 3:1 against blue, red, yellow and navy (AX-06). */
@@ -437,7 +462,7 @@ body {
   z-index: 1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: calc(35 * var(--u)) 0 0;
+  margin: calc(35 * var(--u)) 0 auto;
   width: min(100% - 24px, max(calc(829 * var(--u)), 18rem));
   padding: calc(14 * var(--u)) calc(10 * var(--u));
   border: max(2px, calc(8 * var(--u))) solid var(--landing-gold);
@@ -716,6 +741,13 @@ body {
     width: calc(479 * var(--u));
   }
 
+  /* Below the header, in exactly the 470u the former logo took, so every control below keeps its place. */
+  .landing-banner {
+    width: calc(1020 * var(--u));
+    margin: calc(130 * var(--u)) 0 0;
+    padding: 0 0 calc(340 * var(--u) - 1020 * var(--u) * 718 / 2172);
+  }
+
   .landing-hands {
     position: absolute;
     inset: 0;
@@ -738,10 +770,11 @@ body {
     width: calc(363 * var(--u));
   }
 
-  .landing-decor__star-a { left: calc(500 * var(--u)); top: calc(110 * var(--u)); width: calc(70 * var(--u)); }
-  .landing-decor__star-b { left: calc(1215 * var(--u)); top: calc(40 * var(--u)); width: calc(55 * var(--u)); }
-  .landing-decor__cloud-a { left: calc(470 * var(--u)); top: calc(380 * var(--u)); width: calc(80 * var(--u)); }
-  .landing-decor__cloud-b { left: calc(1120 * var(--u)); top: calc(120 * var(--u)); width: calc(90 * var(--u)); }
+  /* On both sides of the centre stack, clear of the banner. */
+  .landing-decor__star-a { left: calc(170 * var(--u)); top: calc(250 * var(--u)); width: calc(70 * var(--u)); }
+  .landing-decor__star-b { left: calc(1450 * var(--u)); top: calc(230 * var(--u)); width: calc(55 * var(--u)); }
+  .landing-decor__cloud-a { left: calc(130 * var(--u)); top: calc(420 * var(--u)); width: calc(80 * var(--u)); }
+  .landing-decor__cloud-b { left: calc(1450 * var(--u)); top: calc(400 * var(--u)); width: calc(90 * var(--u)); }
 
   .landing-play {
     margin-top: var(--landing-control-gap);

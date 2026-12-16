@@ -32,10 +32,10 @@ test.describe("RPS-010 Landing", () => {
     await expectOneClickStart(page);
   });
 
-  test("D-03: centre stack DOM order is logo → PLAY NOW → GAME OPTIONS → mode strip", async ({ page }) => {
+  test("D-03: centre stack DOM order is banner → PLAY NOW → GAME OPTIONS → mode strip", async ({ page }) => {
     await openLanding(page);
     const ordered = await page.evaluate(() => {
-      const nodes = [".landing-logo", ".landing-play", ".landing-options", ".landing-strip"].map((s) => document.querySelector(s)!);
+      const nodes = [".landing-banner", ".landing-play", ".landing-options", ".landing-strip"].map((s) => document.querySelector(s)!);
       return nodes.every((node, i) => i === 0 || (nodes[i - 1].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
     });
     expect(ordered).toBe(true);

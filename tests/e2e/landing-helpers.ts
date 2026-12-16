@@ -29,12 +29,10 @@ export const landing = {
   playOnline: (page: Page) => page.getByRole("link", { name: /play online/i }),
   leaderboard: (page: Page) => page.getByRole("link", { name: /rps ranking/i }),
   brand: (page: Page) => page.getByRole("img", { name: "RPS ARENA" }),
-  logo: (page: Page) => page.locator(".landing-logo"),
-  playerHand: (page: Page) => page.getByTestId("player-hand"),
-  computerHand: (page: Page) => page.getByTestId("computer-hand"),
+  banner: (page: Page) => page.locator(".landing-banner"),
   strip: (page: Page) => page.getByTestId("mode-strip"),
-  /** Decorative layers that sit near the controls (A-03, A-04, A-09). The full-bleed A-01 background is behind everything by design. */
-  decorative: (page: Page) => page.locator("[data-testid='player-hand'], [data-testid='computer-hand'], .landing-decor img"),
+  /** Decorative layers that sit near the controls (A-09). The full-bleed A-01 background is behind everything by design. */
+  decorative: (page: Page) => page.locator(".landing-decor img"),
 };
 
 export async function openLanding(page: Page) {
@@ -104,38 +102,27 @@ export async function expectOneClickStart(page: Page) {
 
 /** AC-17(a): tablet-portrait / mobile vertical stacking. */
 export async function expectPortraitStacking(page: Page) {
-  const logo = await boxOf(landing.logo(page));
-  const player = await boxOf(landing.playerHand(page));
-  const computer = await boxOf(landing.computerHand(page));
+  const banner = await boxOf(landing.banner(page));
   const play = await boxOf(landing.playNow(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
-  expect(bottom(logo)).toBeLessThanOrEqual(player.y);
-  expect(bottom(logo)).toBeLessThanOrEqual(computer.y);
-  expect(bottom(player)).toBeLessThanOrEqual(play.y);
-  expect(bottom(computer)).toBeLessThanOrEqual(play.y);
+  expect(bottom(banner)).toBeLessThanOrEqual(play.y);
   expect(bottom(play)).toBeLessThanOrEqual(options.y);
   expect(bottom(options)).toBeLessThanOrEqual(strip.y);
-  // Player left, Computer right (M-04).
-  expect(centreX(player)).toBeLessThan(centreX(computer));
-  return { logo, player, computer, play, options, strip };
+  return { banner, play, options, strip };
 }
 
-/** AC-02 / AC-17(b): desktop composition — hands flank the centre stack; order logo → PLAY NOW → GAME OPTIONS → strip. */
+/** AC-02 / AC-17(b): desktop composition — order banner → PLAY NOW → GAME OPTIONS → strip. */
 export async function expectDesktopComposition(page: Page) {
-  const logo = await boxOf(landing.logo(page));
-  const player = await boxOf(landing.playerHand(page));
-  const computer = await boxOf(landing.computerHand(page));
+  const banner = await boxOf(landing.banner(page));
   const play = await boxOf(landing.playNow(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
-  expect(bottom(logo)).toBeLessThanOrEqual(play.y);
+  expect(bottom(banner)).toBeLessThanOrEqual(play.y);
   expect(bottom(play)).toBeLessThanOrEqual(options.y);
   expect(bottom(options)).toBeLessThanOrEqual(strip.y);
-  expect(centreX(player)).toBeLessThan(play.x);
-  expect(centreX(computer)).toBeGreaterThan(right(play));
 
   const metrics = await scrollMetrics(page);
   expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);

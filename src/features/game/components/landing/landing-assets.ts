@@ -70,6 +70,17 @@ export const computerHandWebP = {
   mobile: `${raster}/A-04-computer-rock-red-mobile-592px.webp`, // 592 × 553, A-04 mobile SVG
 } as const;
 
+/**
+ * Homepage banner (PO-approved artwork: Rock, Scissors and Paper hands around the RPS ARENA title), in place of the A-02
+ * lockup and the A-03 / A-04 hands. The supplied 2172 × 724 artwork without its last 6 rows, a stray white edge.
+ */
+export const homepageBanner = { width: 2172, height: 718 } as const;
+export const homepageBannerWebP = {
+  desktop: `${raster}/homepage-rps-banner-2172px.webp`,
+  tablet: `${raster}/homepage-rps-banner-2172px.webp`,
+  mobile: `${raster}/homepage-rps-banner-1290px.webp`, // 430px wide phones at 3x
+} as const;
+
 /** RPS-010 §5.1: the desktop composition applies at >= 768px wide in landscape; otherwise portrait artwork. */
 export const DESKTOP_COMPOSITION_MEDIA = "(min-width: 768px) and (orientation: landscape)";
 
