@@ -131,9 +131,16 @@ export function OnlinePlayers() {
   );
 }
 
-/** Desktop page width for the Lobby (at most 42.5rem) and the Online Players sidebar. See LobbyWidePageStyle. */
-export const LOBBY_WIDE_PAGE_CSS =
-  "@media (min-width: 1024px) { .online-page:has(> .online-lobby-layout) { width: min(100%, 63rem); } }";
+/**
+ * Desktop page width for the Lobby (at most 42.5rem) and the Online Players sidebar. The logo and "Back to Computer Mode"
+ * leave out the sidebar column (19rem + 1.5rem gap, .online-lobby-layout), so they are centred on the Lobby card; the
+ * "Online" label is upright like the Lobby headings (online.css). See LobbyWidePageStyle.
+ */
+export const LOBBY_WIDE_PAGE_CSS = `@media (min-width: 1024px) {
+  .online-page:has(> .online-lobby-layout) { width: min(100%, 63rem); }
+  .online-page:has(> .online-lobby-layout) > :is(header, .online-footer) { padding-right: 20.5rem; }
+  .online-page:has(> .online-lobby-layout) .online-heading__label { transform: skewX(11deg); }
+}`;
 
 /**
  * Page-level width rule owned by the Lobby, as for Profile Settings: with Cache Components, opening a room keeps this

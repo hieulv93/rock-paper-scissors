@@ -909,6 +909,16 @@
   .online-players__list {
     max-height: none;
   }
+
+  /* Upright headings: Bangers has no upright face, its letters are drawn with an 11 degree slant, so the slant is
+     skewed back. The count badge is already upright and is skewed the other way to stay as it is. */
+  .online-lobby-layout .online-lobby__heading {
+    transform: skewX(11deg);
+  }
+
+  .online-lobby-layout .online-players__count {
+    transform: skewX(-11deg);
+  }
 }
 
 /* Online Lobby only (Profile Settings shares the card but keeps its own controls): thin borders and soft depth instead
