@@ -5,7 +5,7 @@ import { timeLeft } from "../match-clock";
 import { MATCH_FORMAT_LABEL, SEAT_ROLE_LABEL } from "../match-result";
 import type { MatchStateView, RoomStateView, RoomSyncView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
-import { LeaveRoom } from "./leave-room";
+import { LeaveRoom, useLeaveToLobby } from "./leave-room";
 import { roomErrorMessage } from "./messages";
 import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
@@ -34,8 +34,9 @@ type SyncResponse = Partial<RoomSyncView> & { error?: { code?: string } };
  * none is the idempotent start called. Both players therefore land on the same match, and reopening the room after
  * the result never starts another one.
  *
- * WS-06: a member can leave the room explicitly ("Leave room"); the room is then closed for good. A closed room never
- * starts a match: re-entry shows its last match (e.g. the forfeit result) or, without one, that the room is closed.
+ * WS-06: a member can leave the room explicitly ("Leave room"); the room is then closed for good and the player who left
+ * goes straight to the Lobby (useLeaveToLobby). A closed room never starts a match: re-entry shows its last match (e.g.
+ * the forfeit result) or, without one, that the room is closed.
  *
  * Online MVP Phase 2: a room with a lifecycle (`syncRequired`) is asked through the sync route instead of the two reads
  * and the start above. That request is the player's proof of being connected, and the server starts the match with it. The
@@ -63,6 +64,7 @@ export function RoomView({
   const { now, observe } = useServerTime(initialRoom.serverNow, timed && !match && !closed && !removed && !lost);
   // The opponent lost the seat while this player was watching; said until somebody joins.
   const [opponentDropped, setOpponentDropped] = useState(false);
+  const { leaving, onLeavingChange, finishLeaving } = useLeaveToLobby();
   const [wasFull, setWasFull] = useState(full);
   if (wasFull !== full) {
     setWasFull(full);
@@ -72,7 +74,7 @@ export function RoomView({
   usePresenceActivity(`${roomId}:${room.status}`);
 
   useEffect(() => {
-    if (lost || match || closed || timed) return;
+    if (lost || match || closed || timed || leaving) return;
     let cancelled = false;
     let ticks = 0;
     const timer = window.setInterval(async () => {
@@ -97,7 +99,7 @@ export function RoomView({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [roomId, lost, match, closed, timed]);
+  }, [roomId, lost, match, closed, timed, leaving]);
 
   const sync = useCallback(
     async (isCurrent: () => boolean) => {
@@ -121,7 +123,7 @@ export function RoomView({
 
   // Phase 2: at once when the page opens, becomes visible or is online again, then at short intervals.
   useEffect(() => {
-    if (!timed || lost || match || closed || removed) return;
+    if (!timed || lost || match || closed || removed || leaving) return;
     let cancelled = false;
     const ask = () => {
       // Transient network failure: keep the last state; the next request tries again.
@@ -140,7 +142,7 @@ export function RoomView({
       document.removeEventListener("visibilitychange", askIfVisible);
       window.removeEventListener("online", ask);
     };
-  }, [timed, lost, match, closed, removed, full, sync]);
+  }, [timed, lost, match, closed, removed, leaving, full, sync]);
 
   /** Phase 2: back into the room after losing the seat: a normal join with the code this page already knows. */
   async function rejoin() {
@@ -167,7 +169,7 @@ export function RoomView({
 
   // Full room without a known match: recover the room's match, or start it (idempotent) if there is none yet.
   useEffect(() => {
-    if (!full || match || lost || timed) return;
+    if (!full || match || lost || timed || leaving) return;
     let cancelled = false;
     let retry: number | undefined;
 
@@ -222,7 +224,7 @@ export function RoomView({
       cancelled = true;
       if (retry !== undefined) window.clearTimeout(retry);
     };
-  }, [full, match, lost, roomId, timed]);
+  }, [full, match, lost, roomId, timed, leaving]);
 
   // WS-06: a closed room never starts a match; read its last match once (e.g. the forfeit result), if it has one.
   useEffect(() => {
@@ -371,16 +373,20 @@ export function RoomView({
         </div>
       )}
       <div className="online-match__exits">
-        {/* Keeps the room: a member comes back with the room code (joining again returns the same room). */}
-        <BackToLobby testId="room-back-to-lobby" />
         <LeaveRoom
           roomId={roomId}
           forfeit={false}
           expectedMatchId={null}
-          onLeft={(result) => {
-            setRoom(result.room);
-            if (result.match) setMatch(result.match);
-          }}
+          // Keeps the room: a member comes back with the room code (joining again returns the same room).
+          otherAction={<BackToLobby testId="room-back-to-lobby" />}
+          leaving={leaving}
+          onLeavingChange={onLeavingChange}
+          onLeft={(result) =>
+            finishLeaving(result, () => {
+              setRoom(result.room);
+              if (result.match) setMatch(result.match);
+            })
+          }
         />
       </div>
     </section>

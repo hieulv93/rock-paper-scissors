@@ -133,15 +133,17 @@ export function RoomLobby({ header, footer }: { header?: ReactNode; footer?: Rea
         <div className="online-activity" role="status" data-testid="online-activity" data-kind={activity.kind}>
           <span className="online-state-badge online-state-badge--live">{activity.kind === "match" ? "In match" : "In room"}</span>
           <div className="online-activity__actions">
-            <Link href={`/online/room/${activity.roomId}`} prefetch={false} className="online-button" data-testid="activity-return">
-              {activity.kind === "match" ? "Return to match" : "Return to room"}
-            </Link>
             <LeaveRoom
               key={activity.matchId ?? activity.roomId}
               roomId={activity.roomId}
               forfeit={activity.kind === "match"}
               expectedMatchId={activity.matchId}
               label={activity.kind === "match" ? "Leave match" : "Leave room"}
+              otherAction={
+                <Link href={`/online/room/${activity.roomId}`} prefetch={false} className="online-button" data-testid="activity-return">
+                  {activity.kind === "match" ? "Return to match" : "Return to room"}
+                </Link>
+              }
               onLeft={() => {
                 setError(null);
                 void refreshActivity();

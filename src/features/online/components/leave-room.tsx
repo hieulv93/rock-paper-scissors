@@ -1,10 +1,62 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
 import type { LeaveRoomView } from "../server-api";
 import { roomErrorMessage } from "./messages";
 
 type LeaveResponse = Partial<LeaveRoomView> & { error?: { code?: string } };
+
+/**
+ * After a confirmed "Leave room": straight to the Online Lobby, without the closed room or the forfeit result in between.
+ * Only when the server says that this player closed the room. If it ended another way just before (the opponent left, the
+ * time was up) or another match is running, `show` puts the server's answer on this screen, as for everybody else.
+ *
+ * `leaving` is true from the request until this route is hidden: the screen asks for nothing and ignores late answers
+ * (`leavingRef`), so no poll can show the closed room before the Lobby opens. Next.js keeps the route mounted but hidden
+ * (Cache Components), so `show` runs then: coming back shows the closed room.
+ */
+export function useLeaveToLobby() {
+  const router = useRouter();
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(false);
+  const visible = useRef(false);
+  const showWhenHidden = useRef<(() => void) | null>(null);
+
+  const onLeavingChange = useCallback((next: boolean) => {
+    leavingRef.current = next;
+    setLeaving(next);
+  }, []);
+
+  useLayoutEffect(() => {
+    visible.current = true;
+    return () => {
+      visible.current = false;
+      const show = showWhenHidden.current;
+      if (!show) return;
+      showWhenHidden.current = null;
+      onLeavingChange(false);
+      show();
+    };
+  }, [onLeavingChange]);
+
+  const finishLeaving = useCallback(
+    ({ room }: LeaveRoomView, show: () => void) => {
+      const leftByViewer = room.status === "closed" && room.closedBySeat === room.viewerSeat;
+      // A player who is already on another page stays there.
+      if (leftByViewer && visible.current) {
+        showWhenHidden.current = show;
+        router.push("/online");
+        return;
+      }
+      onLeavingChange(false);
+      show();
+    },
+    [onLeavingChange, router],
+  );
+
+  return { leaving, leavingRef, onLeavingChange, finishLeaving };
+}
 
 /**
  * WS-06 voluntary departure from a waiting room or an active match: an explicit button plus a confirmation, never
@@ -18,6 +70,9 @@ export function LeaveRoom({
   forfeit,
   expectedMatchId,
   onLeft,
+  leaving = false,
+  onLeavingChange,
+  otherAction,
   label = "Leave room",
 }: {
   roomId: string;
@@ -29,16 +84,23 @@ export function LeaveRoom({
    */
   expectedMatchId: string | null;
   onLeft: (result: LeaveRoomView) => void;
+  /** See useLeaveToLobby: the request is running, or was accepted and the Lobby is opening. */
+  leaving?: boolean;
+  onLeavingChange?: (leaving: boolean) => void;
+  /** The button beside Leave room. The confirmation replaces both, so it offers two choices only: leave or stay. */
+  otherAction?: ReactNode;
   /** Text of the first button; the confirmation always says what leaving does. */
   label?: string;
 }) {
   const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const busy = sending || leaving;
   const [error, setError] = useState<string | null>(null);
 
   async function leave() {
     if (busy) return;
-    setBusy(true);
+    setSending(true);
+    onLeavingChange?.(true);
     setError(null);
     try {
       const response = await fetch(`/api/online/rooms/${roomId}/leave`, {
@@ -51,24 +113,29 @@ export function LeaveRoom({
         onLeft({ room: payload.room, match: payload.match ?? null, accepted: payload.accepted });
         return;
       }
+      onLeavingChange?.(false);
       setError(roomErrorMessage(payload.error?.code));
     } catch {
+      onLeavingChange?.(false);
       setError("Connection problem. Please try again.");
     } finally {
-      setBusy(false);
+      setSending(false);
     }
   }
 
   if (!confirming) {
     return (
-      <button
-        type="button"
-        className="online-action online-action--danger"
-        onClick={() => setConfirming(true)}
-        data-testid="leave-room"
-      >
-        {label}
-      </button>
+      <>
+        {otherAction}
+        <button
+          type="button"
+          className="online-action online-action--danger"
+          onClick={() => setConfirming(true)}
+          data-testid="leave-room"
+        >
+          {label}
+        </button>
+      </>
     );
   }
 

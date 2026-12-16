@@ -15,7 +15,7 @@ import {
 import { CLIENT_VERSION, CLIENT_VERSION_HEADER } from "../room-code";
 import type { MatchStateView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
-import { LeaveRoom } from "./leave-room";
+import { LeaveRoom, useLeaveToLobby } from "./leave-room";
 import { matchErrorMessage } from "./messages";
 import { NoFooterPageStyle } from "./no-footer-page-style";
 import { OnlineErrorScreen } from "./online-error-screen";
@@ -273,12 +273,15 @@ export function OnlineMatch({
   const clock = toMatchClock(match, now);
   const [pressing, setPressing] = useState(false);
 
+  const { leaving, leavingRef, onLeavingChange, finishLeaving } = useLeaveToLobby();
+
   const receive = useCallback(
     (next: MatchStateView, sentAt: number) => {
+      if (leavingRef.current) return;
       observe(next.serverNow, sentAt);
       setMatch((current) => newest(current, next));
     },
-    [observe],
+    [leavingRef, observe],
   );
 
   const refresh = useCallback(async () => {
@@ -294,12 +297,13 @@ export function OnlineMatch({
       receive(payload.match, sentAt);
       return;
     }
+    if (leavingRef.current) return;
     if (response.status === 401 || response.status === 404) setLost(matchErrorMessage(payload.error?.code));
-  }, [matchId, receive, timed, versioned]);
+  }, [leavingRef, matchId, receive, timed, versioned]);
 
   const pollMs = matchPollMs(clock, match.viewerMoveSubmitted);
   useEffect(() => {
-    if (!playing || lost) return;
+    if (!playing || lost || leaving) return;
     let cancelled = false;
     const timer = window.setInterval(() => {
       if (cancelled) return;
@@ -311,12 +315,12 @@ export function OnlineMatch({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [playing, lost, pollMs, refresh]);
+  }, [playing, lost, leaving, pollMs, refresh]);
 
   // A timed match asks at once when the page opens, becomes visible or is online again, and just after a deadline.
   const checking = clock?.phase === "checking";
   useEffect(() => {
-    if (!timed || !playing || lost) return;
+    if (!timed || !playing || lost || leaving) return;
     const ask = () => {
       if (document.visibilityState === "visible") refresh().catch(() => undefined);
     };
@@ -327,12 +331,12 @@ export function OnlineMatch({
       document.removeEventListener("visibilitychange", ask);
       window.removeEventListener("online", ask);
     };
-  }, [timed, playing, lost, refresh]);
+  }, [timed, playing, lost, leaving, refresh]);
   useEffect(() => {
-    if (!checking || lost) return;
+    if (!checking || lost || leaving) return;
     const timer = window.setTimeout(() => refresh().catch(() => undefined), MOVE_SAFETY_MS + 100);
     return () => window.clearTimeout(timer);
-  }, [checking, lost, refresh]);
+  }, [checking, lost, leaving, refresh]);
 
   // Once a timed round is open, the results before it count as seen, also if the clock is switched off later.
   const resolvedRounds = match.rounds?.length ?? 0;
@@ -719,23 +723,29 @@ export function OnlineMatch({
         )
       ) : (
         <div className="online-match__exits">
-          {/* Leaving the page (this link, back, refresh, closing the tab) keeps the match: it can be resumed. */}
-          {lobbyLink}
           {match.roomId ? (
             // WS-06: only this explicit action ends the match by forfeit.
             <LeaveRoom
               roomId={match.roomId}
               forfeit
               expectedMatchId={matchId}
-              onLeft={(result) => {
-                const next = result.match;
-                if (next && next.matchId === matchId) setMatch((current) => newest(current, next));
-                // Nothing was left: another match of this room is running by now. Show that one.
-                else if (next && result.accepted === false && onOpenMatch) onOpenMatch(next);
-                else void refresh().catch(() => undefined);
-              }}
+              // Leaving the page (this link, back, refresh, closing the tab) keeps the match: it can be resumed.
+              otherAction={lobbyLink}
+              leaving={leaving}
+              onLeavingChange={onLeavingChange}
+              onLeft={(result) =>
+                finishLeaving(result, () => {
+                  const next = result.match;
+                  if (next && next.matchId === matchId) setMatch((current) => newest(current, next));
+                  // Nothing was left: another match of this room is running by now. Show that one.
+                  else if (next && result.accepted === false && onOpenMatch) onOpenMatch(next);
+                  else void refresh().catch(() => undefined);
+                })
+              }
             />
-          ) : null}
+          ) : (
+            lobbyLink
+          )}
         </div>
       )}
     </section>
