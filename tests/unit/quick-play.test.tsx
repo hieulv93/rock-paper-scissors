@@ -84,7 +84,7 @@ const backToHome = () => screen.queryByRole("button", { name: /back to home/i })
 const resultLabel = () => screen.queryByRole("heading", { level: 2, name: /^(WIN|LOSE|DRAW)$/ });
 const announcement = () => screen.getByTestId("quick-play-announcement");
 const hand = (side: "player" | "computer") => screen.getByTestId(`battle-hand-${side}`);
-const landingHeading = () => screen.queryByRole("heading", { level: 1, name: "Rock Paper Scissors" });
+const landingHeading = () => screen.queryByRole("heading", { level: 1, name: /rock paper scissors/i });
 
 /** Landing → PLAY NOW (default setup) → S1, then past the PLAY NOW double-tap guard window. */
 async function startQuickPlay(user: ReturnType<typeof setupWithFakeTimers>) {

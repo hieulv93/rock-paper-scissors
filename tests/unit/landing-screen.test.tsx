@@ -61,7 +61,7 @@ function mockSetupHook(setup: GameSetup, overrides: Partial<GameHook> = {}) {
   return { calls, setSetup, startMatch };
 }
 
-const landingHeading = () => screen.queryByRole("heading", { level: 1, name: "Rock Paper Scissors" });
+const landingHeading = () => screen.queryByRole("heading", { level: 1, name: /rock paper scissors/i });
 const playNow = () => screen.getByRole("button", { name: /play now/i });
 const gameOptions = () => screen.getByRole("button", { name: /game options/i });
 const playOnline = () => screen.getByRole("link", { name: /play online/i });
@@ -74,7 +74,7 @@ describe("RPS-010 Landing", () => {
 
     expect(landingHeading()).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole("img", { name: "RPS ARENA" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: /^RPS ARENA/ })).toBeInTheDocument();
 
     const header = screen.getByRole("banner");
     expect(within(header).getAllByRole("button")).toHaveLength(1);

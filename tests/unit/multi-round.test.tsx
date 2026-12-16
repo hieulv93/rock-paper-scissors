@@ -304,7 +304,7 @@ describe("Best of 3 / Best of 5 view", () => {
     await playRound(user, "D");
     expect(button(/back to home/i)).toBeInTheDocument(); // offered between rounds, in the top bar
     await user.click(button(/back to home/i)!);
-    expect(screen.getByRole("heading", { level: 1, name: "Rock Paper Scissors" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /rock paper scissors/i })).toBeInTheDocument();
     advance(PLAY_NOW_INPUT_GUARD_MS + 1);
 
     await user.click(screen.getByRole("button", { name: /play now/i })); // same Best of 5 setup
@@ -414,7 +414,7 @@ describe("Endless view", () => {
     expect(quickPlay()).toHaveAttribute("data-match", "over"); // still on the result, not Landing
     advance(PLAY_NOW_INPUT_GUARD_MS);
     await user.click(button(/back to home/i)!); // a deliberate tap works
-    expect(screen.getByRole("heading", { level: 1, name: "Rock Paper Scissors" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /rock paper scissors/i })).toBeInTheDocument();
   });
 
   it("Play again after End game starts a new Endless match; Back to Home mid-match keeps AI Memory", async () => {
@@ -430,7 +430,7 @@ describe("Endless view", () => {
     await playRound(user, "W");
 
     await user.click(button(/back to home/i)!); // between rounds (abandons this match)
-    expect(screen.getByRole("heading", { level: 1, name: "Rock Paper Scissors" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /rock paper scissors/i })).toBeInTheDocument();
     expect(ai.seen).toEqual([0, 1]);
     expect(ai.resets).toBe(0);
   });

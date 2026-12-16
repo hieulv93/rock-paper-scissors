@@ -1,5 +1,4 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import { BrandBadge } from "./brand-badge";
 import { GameOptionsButton } from "./game-options-button";
 import { HelpButton } from "./help-button";
 import { HelpDialog } from "./help-dialog";
@@ -40,7 +39,6 @@ export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHel
       <LandingBackground />
       <div className="landing" inert={helpOpen}>
         <header className="landing-header">
-          <BrandBadge />
           <HelpButton ref={helpButtonRef} onClick={onOpenHelp} expanded={helpOpen} />
         </header>
         <main className="landing-main">

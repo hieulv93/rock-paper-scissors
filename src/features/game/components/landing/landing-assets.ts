@@ -76,9 +76,10 @@ export const computerHandWebP = {
  */
 export const homepageBanner = { width: 2172, height: 718 } as const;
 export const homepageBannerWebP = {
-  desktop: `${raster}/homepage-rps-banner-2172px.webp`,
-  tablet: `${raster}/homepage-rps-banner-2172px.webp`,
+  full: `${raster}/homepage-rps-banner-2172px.webp`,
   mobile: `${raster}/homepage-rps-banner-1290px.webp`, // 430px wide phones at 3x
+  /** Opacity only, for CSS `mask`: hands, title and ribbon stay whole, the artwork's own background fades out to its edges. */
+  mask: `${raster}/homepage-rps-banner-mask.webp`,
 } as const;
 
 /** RPS-010 §5.1: the desktop composition applies at >= 768px wide in landscape; otherwise portrait artwork. */
