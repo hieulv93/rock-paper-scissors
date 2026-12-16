@@ -2,12 +2,13 @@
 
 For the PO, who runs every step here by hand. Design: [Technical Design V1.0](ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md).
 
-**Status 2026-12-16:** code implemented and migration prepared. **Not run on any Supabase project. Phase 1 is not accepted.**
+**Status 2026-12-16 (reported by the PO):** migration run, verification passed (15 checks), clock switched on, core gameplay tested by hand. **Open:** the background sweep (Section 5). **Phase 1 is not accepted yet.** Sections 1 to 4 are done and stay here for reference.
 
 | File | Use |
 |---|---|
 | `supabase/migrations/20261220000000_online_mvp_phase1_match_clock.sql` | The only Phase 1 migration. Adds everything with the clock **off** |
 | `supabase/tests/phase1_match_clock_verification.sql` | Database checks. Always rolls itself back |
+| `supabase/operations/phase1_sweep_schedule.sql` | Creates the one-minute background job (Section 5) |
 | `supabase/operations/phase1_rollback.sql` | Removes the migration. Works only while the clock has never been switched on |
 
 Run SQL in the Supabase SQL Editor with its default role (`postgres`), one complete file at a time.
@@ -70,7 +71,105 @@ Only matches created from now on are timed. Running matches continue without a c
 
 After the first activation, do not run the rollback script and do not deploy an older application version: the old application does not know cancelled matches and timeouts.
 
-## 5. Acceptance test with two devices
+## 5. Background sweep, once a minute
+
+Ends matches when no browser is open. Decision: PO-ON-19. Run each block on its own, in this order, in the SQL Editor with the role `postgres`.
+
+### A. Pre-checks (change nothing)
+
+**A1.** Expected: `sweep_exists`, `may_run_sweep` and `match_clock` are `true`. `pg_cron_available` must show a version; if it is empty, stop. If `pg_cron_installed` shows a version, skip step B; if it is empty, skip A2.
+
+```sql
+select current_setting('server_version') as postgres, current_user as role,
+       (select default_version from pg_available_extensions where name = 'pg_cron') as pg_cron_available,
+       (select extversion from pg_extension where extname = 'pg_cron')              as pg_cron_installed,
+       to_regprocedure('public.rps_sweep_games(integer)') is not null               as sweep_exists,
+       has_function_privilege(to_regprocedure('public.rps_sweep_games(integer)'), 'execute') as may_run_sweep,
+       (select match_clock from public.rps_online_settings where id = 1)            as match_clock;
+```
+
+**A2.** Only if `pg_cron` is installed. Expected on the first setup: no rows. A row with another name means that a second sweep job exists; stop and report it.
+
+```sql
+select jobid, jobname, schedule, command, active, username from cron.job
+where jobname = 'rps-arena-phase1-match-sweep' or command ilike '%rps_sweep_games%';
+```
+
+**A3.** Overdue matches that the first runs will settle by the normal rules. `moves = 1` gives the missing player a round loss, which can end the match and **count in W/D/L**. `moves = 0` leads to a replay and then a cancellation without W/D/L. No rows means nothing is waiting.
+
+```sql
+select x.moves, x.match_format, count(*) as matches
+from (select m.match_format, (select count(*) from public.rps_match_moves mm
+                              where mm.match_id = m.id and mm.round_number = m.current_round) as moves
+      from public.rps_matches m
+      where m.clock_managed and m.status = 'in_progress' and m.round_deadline_at < now()) x
+group by 1, 2 order by 1, 2;
+```
+
+### B. Enable `pg_cron` (only if A1 shows it is not installed)
+
+**This changes the database infrastructure:** it installs an extension and the schema `cron`. It creates no job. It can also be done under Integrations → Cron in the dashboard.
+
+```sql
+create extension pg_cron with schema pg_catalog;
+grant usage on schema cron to postgres;
+grant all privileges on all tables in schema cron to postgres;
+```
+
+Expected: `Success. No rows returned`. Then run A1 and A2 again.
+
+### C. Create or repair the job
+
+Run the complete file `supabase/operations/phase1_sweep_schedule.sql`. Expected: one row with `rps-arena-phase1-match-sweep`, `* * * * *`, `select public.rps_sweep_games();` and `active = true`. Running it again replaces only this job. If it reports an error, nothing was changed.
+
+### D. Verify, after 3 minutes
+
+**D1. The job.** Run A2 again. Expected: exactly one row, as in step C.
+
+**D2. The runs.** Expected: one row per minute with `succeeded`. A failed run has `failed` and the reason in `return_message`.
+
+```sql
+select d.start_time, d.end_time, d.status, d.return_message
+from cron.job_run_details d join cron.job j on j.jobid = d.jobid
+where j.jobname = 'rps-arena-phase1-match-sweep'
+order by d.start_time desc limit 10;
+```
+
+**D3. The work.** `succeeded` only means that the function ran. A match that could not be settled is counted in `settlementFailures24h`. Expected: 0, and `overdueMatches` 0.
+
+```sql
+select public.rps_online_health();
+```
+
+**D4. Both browsers closed (needed for acceptance).** Start a new match with two test accounts and close **both** browsers within 10 seconds, without playing. Wait 3 minutes. Run this **before** opening the match again. It shows the newest timed match, so check that `created_at` is your test.
+
+```sql
+select m.created_at, m.status, m.cancel_reason, m.winner_seat, m.cancelled_at,
+       (select string_agg(e.event || ' (' || e.source || ')', ', ' order by e.id)
+        from public.rps_lifecycle_events e where e.object_id = m.id) as events
+from public.rps_matches m where m.clock_managed order by m.created_at desc limit 1;
+```
+
+Expected: `cancelled`, `mutual_timeout`, no winner, and events `match_created (request), round_retried (sweep), match_cancelled (sweep)`. The word `sweep` proves that no browser did it. The match does not count in W/D/L.
+
+### E. Stop the job
+
+```sql
+select cron.unschedule('rps-arena-phase1-match-sweep');
+```
+
+Expected: `true`. If the job does not exist, it reports an error and changes nothing. This stops future sweeps only: settled matches stay as they are, and open pages still settle their own matches. Do not drop the extension; that deletes every job in the project.
+
+### Troubleshooting
+
+| Problem | Do this |
+|---|---|
+| D2 shows no rows | Wait 2 minutes. Check `active` in D1. If the job is active and still has no runs, check in the dashboard that `pg_cron` is running |
+| `failed` | Read `return_message`. `permission denied`: run step C as `postgres`. A lock timeout: the next run tries again |
+| `settlementFailures24h` above 0 | Copy the warnings of `rps_sweep_games` from the Postgres logs and report them. Other matches are not affected |
+| Old run history | `pg_cron` does not delete it: about 1,440 small rows a day. Remove it by hand if needed: `delete from cron.job_run_details where jobid = (select jobid from cron.job where jobname = 'rps-arena-phase1-match-sweep') and end_time < now() - interval '7 days';` |
+
+## 6. Acceptance test with two devices
 
 | Test | Expected |
 |---|---|
@@ -86,11 +185,11 @@ After the first activation, do not run the rollback script and do not deploy an 
 
 Also note whether the 2-second lead is enough for both phones to show the countdown before the round opens (design question T-7).
 
-Health check: `select public.rps_online_health();` The values `overdueMatches`, `playersInTwoActiveMatches` and `settlementFailures24h` should be 0. Old unfinished matches can make the second value higher.
+Health check: `select public.rps_online_health();` The values `overdueMatches`, `playersInTwoActiveMatches` and `settlementFailures24h` should be 0. Old unfinished matches can make the second value higher. `overdueMatches` can be above 0 for a moment just before a sweep; check again after a minute.
 
-## 6. Known limitations
+## 7. Known limitations
 
-- **Both browsers closed:** a match is settled only when a player's page contacts the server. The background job `rps_sweep_games` exists but is **not scheduled**, because PO-Q12b is open. Until then, run `select public.rps_sweep_games();` by hand if needed. The acceptance point "two closed browsers end in a cancelled match" stays open until PO-Q12b or an approved alternative.
+- **Both browsers closed:** the background sweep settles an overdue round up to about one minute after its deadline. An abandoned match is therefore cancelled about 1 to 2.5 minutes after its current round opened, not at once. With a page open, rounds are settled at the deadline as before.
 - **8 seconds after the result:** both players share one opening time. It counts from the first response that shows the result to a player. The other player learns of the result up to about one second later and sees correspondingly less than 8 seconds. A slow or lost response shortens the visible time further.
 - **Move buttons close about 0.3 seconds before the deadline,** to leave time for the request. The server's deadline is exactly 10 seconds. A move that reaches the server later does not count, even if the player pressed in time.
 - **Matches created before activation** never get a clock.

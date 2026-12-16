@@ -72,6 +72,7 @@ These records answer PO-Q1, PO-Q2, PO-Q13 and PO-Q12a of the approved design bas
 | PO-ON-16 | PO-Q2 Match start | APPROVED | A 3-second "Get Ready" countdown before Round 1, including rematches. |
 | PO-ON-17 | PO-Q13 Timeout consequence | APPROVED | One timeout in a Tie-break round or in Single Round loses the match. This confirms PO-ON-03 and PD-01; it adds no exception and changes no other rule. |
 | PO-ON-18 | PO-Q12a Read-only verification | AUTHORIZED, read-only | Scope and limits below. |
+| PO-ON-19 | PO-Q12b Background sweep, Phase 1 | APPROVED | `public.rps_sweep_games()` runs once every minute with Supabase `pg_cron`. The PO enables the extension and creates the job by hand. This decides PO-Q12b, listed as open below, for the Phase 1 match sweep only. |
 
 **PO-ON-18 allows only reading:**
 

@@ -107,6 +107,42 @@ for i in $(seq "$ROUNDS"); do
 done
 ok "both browsers start the match: one match, one opening time ($ROUNDS rounds)" "$bad" ""
 
+# --- no browser at all: only the sweep runs, also several at the same moment ---
+sweeps() { for _ in 1 2 3; do q "select public.rps_sweep_games()" >/dev/null & done; wait; }
+bad=""
+for i in $(seq "$ROUNDS"); do
+  game best_of_5
+  overdue; sweeps
+  [ "$(col "status||','||round_attempt||','||state_version")" = "in_progress,2,2" ] || bad="$bad retry:$(col "status||','||round_attempt||','||state_version")"
+  overdue; sweeps
+  [ "$(q "select m.status||','||coalesce(m.winner_seat,0)||','||m.state_version||','||r.status from public.rps_matches m join public.rps_rooms r on r.id=m.source_room_id where m.id='$M'")" = "cancelled,0,3,closed" ] || bad="$bad cancel:$(col status)"
+  game best_of_5
+  opened; mv a rock 1 1 >/dev/null; overdue; sweeps
+  [ "$(col "status||','||current_round||','||seat1_wins||','||seat2_timeouts")" = "in_progress,2,1,1" ] || bad="$bad timeout1"
+  opened; mv a rock 2 1 >/dev/null; overdue; sweeps
+  [ "$(col "status||','||winner_seat||','||end_reason||','||seat1_wins")" = "completed,1,timeout,2" ] || bad="$bad timeout2"
+done
+ok "only parallel sweeps: replay, cancellation, one and two timeouts, each once ($ROUNDS rounds)" "$bad" ""
+
+# --- the scheduling script, against a STAND-IN for pg_cron (same tables and upsert rule; it does not run jobs) ---
+q "create schema cron;
+   create table cron.job(jobid bigserial primary key, schedule text, command text, database text default current_database(), username text default current_user, active boolean default true, jobname text, unique(jobname, username));
+   create function cron.schedule(n text, s text, c text) returns bigint language sql as 'insert into cron.job(jobname,schedule,command) values(n,s,c) on conflict (jobname,username) do update set schedule=excluded.schedule, command=excluded.command returning jobid';
+   create function cron.unschedule(i bigint) returns boolean language sql as 'delete from cron.job where jobid=i returning true';
+   insert into cron.job(jobname,schedule,command,active) values ('unrelated','0 0 * * *','select 1',false)" >/dev/null
+schedule() { sed "s/from pg_extension where extname = 'pg_cron'/from pg_namespace where nspname = 'cron'/" supabase/operations/phase1_sweep_schedule.sql | "$PSQL" -X -d "$DB" -qAt -v ON_ERROR_STOP=1 2>&1 | tr -d '\r'; }
+jobs() { q "select string_agg(jobname||'|'||schedule||'|'||command||'|'||active, ' ; ' order by jobname) from cron.job"; }
+WANT="rps-arena-phase1-match-sweep|* * * * *|select public.rps_sweep_games();|true ; unrelated|0 0 * * *|select 1|false"
+schedule >/dev/null; schedule >/dev/null; ok "scheduling twice leaves one job and other jobs untouched" "$(jobs)" "$WANT"
+q "update cron.job set active=false, schedule='0 * * * *' where jobname like 'rps%'" >/dev/null
+schedule >/dev/null; ok "scheduling repairs a deactivated or changed job" "$(jobs)" "$WANT"
+game; overdue; q "$(q "select command from cron.job where jobname like 'rps%'")" >/dev/null
+ok "the scheduled command settles an overdue match" "$(col round_attempt)" 2
+q "insert into cron.job(jobname,schedule,command) values ('other','* * * * *','select public.rps_sweep_games()')" >/dev/null
+BEFORE="$(q "select string_agg(j::text, ' ' order by jobid) from cron.job j")"
+ok "a second sweep job under another name is refused" "$(schedule | grep -c 'nothing was changed')" 1
+ok "and nothing was changed" "$(q "select string_agg(j::text, ' ' order by jobid) from cron.job j")" "$BEFORE"
+
 # A busy room is skipped by the sweep; a switch change waits for a running request.
 game; overdue
 "$PSQL" -X -d "$DB" -qAt -c "begin" -c "select 1 from public.rps_rooms where id='$R' for update" -c "select pg_sleep(2)" -c "commit" >/dev/null & sleep 0.7
