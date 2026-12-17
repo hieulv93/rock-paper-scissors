@@ -1,17 +1,18 @@
 import { useEffect, useRef, type MouseEvent } from "react";
 import { BrandBadge } from "./brand-badge";
-import { GameOptionsButton, SettingsButton } from "./game-options-button";
+import { GameOptionsButton } from "./game-options-button";
 import { HelpButton } from "./help-button";
 import { HelpDialog } from "./help-dialog";
 import { LandingBackground } from "./landing-background";
 import { LandingDecor } from "./landing-decor";
 import { LandingHero } from "./landing-hero";
-import { LeaderboardLink, RankingNavLink } from "./leaderboard-link";
+import { LeaderboardLink } from "./leaderboard-link";
 import { ModeStrip } from "./mode-strip";
-import { PlayNowButton } from "./play-now-button";
+import { PlayComputerButton } from "./play-computer-button";
 import { PlayOnlineLink } from "./play-online-link";
 
 interface LandingScreenProps {
+  /** Starts a Computer Mode match (PLAY VS COMPUTER). */
   onPlayNow: (event: MouseEvent<HTMLButtonElement>) => void;
   onOpenOptions: () => void;
   onOpenHelp: () => void;
@@ -21,9 +22,9 @@ interface LandingScreenProps {
 
 /**
  * RPS-010 Landing Screen V3. Presentational: one DOM for the mobile, tablet-portrait and desktop
- * compositions (layout is CSS only, §5.1). Focus order: Ranking → Help → Settings → PLAY NOW → PLAY ONLINE → RPS
- * RANKING → GAME OPTIONS; nothing is auto-focused on load (AX-05). PLAY ONLINE, LEADERBOARD (WS-08 WP-05) and GAME OPTIONS are the secondary
- * actions below PLAY NOW.
+ * compositions (layout is CSS only, §5.1). Focus order: Help → PLAY ONLINE → PLAY VS COMPUTER → RPS RANKING →
+ * GAME OPTIONS; nothing is auto-focused on load (AX-05). PLAY ONLINE is the main action, the other three are the secondary
+ * actions below it.
  */
 export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHelp, helpOpen }: LandingScreenProps) {
   const helpButtonRef = useRef<HTMLButtonElement>(null);
@@ -41,18 +42,14 @@ export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHel
       <div className="landing" inert={helpOpen}>
         <header className="landing-header">
           <BrandBadge />
-          <nav className="landing-nav" aria-label="Main">
-            <RankingNavLink />
-            <HelpButton ref={helpButtonRef} onClick={onOpenHelp} expanded={helpOpen} />
-            <SettingsButton onClick={onOpenOptions} />
-          </nav>
+          <HelpButton ref={helpButtonRef} onClick={onOpenHelp} expanded={helpOpen} />
         </header>
         <main className="landing-main">
           <LandingDecor />
           <LandingHero />
-          <PlayNowButton onClick={onPlayNow} />
+          <PlayOnlineLink />
           <div className="landing-secondary">
-            <PlayOnlineLink />
+            <PlayComputerButton onClick={onPlayNow} />
             <LeaderboardLink />
             <GameOptionsButton onClick={onOpenOptions} />
           </div>

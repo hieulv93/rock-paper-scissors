@@ -86,9 +86,9 @@ const announcement = () => screen.getByTestId("quick-play-announcement");
 const hand = (side: "player" | "computer") => screen.getByTestId(`battle-hand-${side}`);
 const landingHeading = () => screen.queryByRole("heading", { level: 1, name: /rock paper scissors/i });
 
-/** Landing → PLAY NOW (default setup) → S1, then past the PLAY NOW double-tap guard window. */
+/** Landing → PLAY VS COMPUTER (default setup) → S1, then past the PLAY VS COMPUTER double-tap guard window. */
 async function startQuickPlay(user: ReturnType<typeof setupWithFakeTimers>) {
-  await user.click(screen.getByRole("button", { name: /play now/i }));
+  await user.click(screen.getByRole("button", { name: /play vs computer/i }));
   advance(PLAY_NOW_INPUT_GUARD_MS + 1);
 }
 
@@ -112,7 +112,7 @@ afterEach(() => {
 });
 
 describe("RPS-011 V2.0 Quick Play — S1 Choose Move", () => {
-  it("QP-AC-01 / QP-AC-02: one PLAY NOW starts Single Round / Normal and shows only the three move controls", async () => {
+  it("QP-AC-01 / QP-AC-02: one PLAY VS COMPUTER starts Single Round / Normal and shows only the three move controls", async () => {
     const user = setupWithFakeTimers();
     const observed = observeController();
     render(<GameScreen />);
@@ -376,7 +376,7 @@ describe("RPS-011 V2.0 Quick Play — actions", () => {
     expect(seenTexts.length).toBeGreaterThan(0);
     for (const text of seenTexts) expect(text).not.toMatch(/match abandoned|play again/i);
 
-    // Landing works afterwards: PLAY NOW starts a new Quick Play match.
+    // Landing works afterwards: PLAY VS COMPUTER starts a new Quick Play match.
     advance(PLAY_NOW_INPUT_GUARD_MS + 1);
     await startQuickPlay(user);
     expect(observed.latest?.match?.status).toBe("in_progress");
@@ -528,7 +528,7 @@ describe("AI Session Memory lifecycle (PO: only Reset Session clears it)", () =>
     advance(T_RESULT + resultHold);
   }
 
-  it("PLAY AGAIN, Back to Home and Landing → PLAY NOW keep the memory", async () => {
+  it("PLAY AGAIN, Back to Home and Landing → PLAY VS COMPUTER keep the memory", async () => {
     const user = setupWithFakeTimers();
     const observed = observeController();
     render(<GameScreen />);
@@ -542,7 +542,7 @@ describe("AI Session Memory lifecycle (PO: only Reset Session clears it)", () =>
     await user.click(backToHome()!); // Back to Home after the result
     expect(landingHeading()).toBeInTheDocument();
     advance(PLAY_NOW_INPUT_GUARD_MS + 1);
-    await startQuickPlay(user); // Landing → PLAY NOW
+    await startQuickPlay(user); // Landing → PLAY VS COMPUTER
     await playQuickRound(user, "scissors");
 
     expect(aiMemorySeen.lengths).toEqual([0, 1, 2]);

@@ -18,9 +18,9 @@ test("Computer Mode never contacts Supabase or the Online area", async ({ page }
   // Landing shows PLAY ONLINE but must not prefetch the Online area.
   await expect(landing.playOnline(page)).toBeVisible();
   await page.waitForTimeout(500);
-  await landing.playNow(page).click();
+  await landing.playComputer(page).click();
   await expect(quickPlay.root(page)).toBeVisible();
-  // Wait out the PLAY NOW double-tap guard (500 ms) so the move tap is not swallowed on mobile.
+  // Wait out the PLAY VS COMPUTER double-tap guard (500 ms) so the move tap is not swallowed on mobile.
   await page.waitForTimeout(600);
   await quickPlay.move(page, "rock").click();
   await expect(quickPlay.result(page)).toBeVisible({ timeout: 15_000 });
@@ -30,24 +30,27 @@ test("Computer Mode never contacts Supabase or the Online area", async ({ page }
 });
 
 test.describe("Multiplayer Entry", () => {
-  test("PLAY ONLINE sits directly below PLAY NOW as a secondary action; PLAY NOW keeps its prominence", async ({ page }) => {
+  test("PLAY ONLINE is the main action; PLAY VS COMPUTER, RPS RANKING and GAME OPTIONS are the secondary actions below it", async ({ page }) => {
     await openLanding(page);
-    const play = await boxOf(landing.playNow(page));
     const online = await boxOf(landing.playOnline(page));
+    const computer = await boxOf(landing.playComputer(page));
+    const ranking = await boxOf(landing.leaderboard(page));
     const options = await boxOf(landing.gameOptions(page));
     const strip = await boxOf(landing.strip(page));
 
-    expect(bottom(play)).toBeLessThanOrEqual(online.y);
-    expect(bottom(online)).toBeLessThanOrEqual(strip.y);
-    expect(bottom(options)).toBeLessThanOrEqual(strip.y);
-    // Secondary actions are smaller than PLAY NOW and share one treatment.
-    expect(online.height).toBeLessThan(play.height);
-    expect(online.width).toBeLessThan(play.width);
-    expect(Math.abs(online.width - options.width)).toBeLessThanOrEqual(1);
+    for (const secondary of [computer, ranking, options]) {
+      expect(bottom(online)).toBeLessThanOrEqual(secondary.y);
+      expect(bottom(secondary)).toBeLessThanOrEqual(strip.y);
+      expect(secondary.height).toBeLessThan(online.height);
+    }
 
-    // One row at every size, PLAY ONLINE left of GAME OPTIONS, same top.
-    expect(right(online)).toBeLessThanOrEqual(options.x);
-    expect(Math.abs(online.y - options.y)).toBeLessThanOrEqual(2);
+    // RPS RANKING left of GAME OPTIONS in one row; PLAY VS COMPUTER before them, on desktop in the same row.
+    expect(right(ranking)).toBeLessThanOrEqual(options.x);
+    expect(Math.abs(ranking.y - options.y)).toBeLessThanOrEqual(2);
+    if (page.viewportSize()!.width >= 768) {
+      expect(right(computer)).toBeLessThanOrEqual(ranking.x);
+      expect(Math.abs(computer.y - ranking.y)).toBeLessThanOrEqual(2);
+    } else expect(bottom(computer)).toBeLessThanOrEqual(ranking.y);
 
     const metrics = await scrollMetrics(page);
     expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.innerHeight);
@@ -80,12 +83,12 @@ test.describe("Multiplayer Entry", () => {
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
   });
 
-  test("Back to Computer Mode returns to Landing and PLAY NOW still works without an account", async ({ page }) => {
+  test("Back to Computer Mode returns to Landing and PLAY VS COMPUTER still works without an account", async ({ page }) => {
     await page.goto("/online");
     await page.getByRole("link", { name: "Back to Computer Mode" }).click();
-    await expect(landing.playNow(page)).toBeVisible();
+    await expect(landing.playComputer(page)).toBeVisible();
     await page.waitForTimeout(600);
-    await landing.playNow(page).click();
+    await landing.playComputer(page).click();
     await expect(quickPlay.root(page)).toBeVisible();
   });
 });

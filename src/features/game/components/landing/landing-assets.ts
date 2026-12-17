@@ -101,8 +101,28 @@ export const homepageArtwork = {
 /** The homepage's desktop composition (globals.css): also on small landscape phones. */
 export const HOMEPAGE_DESKTOP_MEDIA = "(min-width: 560px) and (orientation: landscape)";
 
+/**
+ * The RPS ARENA logo of the homepage header: transparent PNGs, each rendered at its final size from the vector master
+ * homepage-logo.svg (redrawn from the approved Landing Screen V3 reference, never enlarged from it). The larger file of
+ * each device covers its largest size on screen at 3x.
+ */
+export const homepageLogo = {
+  width: 1280,
+  height: 376,
+  desktop: [
+    { src: `${base}/homepage-logo-desktop-1280px.png`, width: 1280 },
+    { src: `${base}/homepage-logo-desktop-2560px.png`, width: 2560 },
+  ],
+  mobile: [
+    { src: `${base}/homepage-logo-mobile-640px.png`, width: 640 },
+    { src: `${base}/homepage-logo-mobile-1280px.png`, width: 1280 },
+  ],
+} as const;
+
+/** `srcSet` of files with width descriptors. */
+export const srcSetOf = (files: readonly { src: string; width: number }[]) => files.map((file) => `${file.src} ${file.width}w`).join(", ");
+
 export const homepageV3 = {
-  badge: { src: `${raster}/homepage-v3-badge-860px.webp`, width: 860, height: 253 },
   playBurst: { src: `${base}/homepage-play-burst.svg`, width: 1120, height: 300 },
 } as const;
 

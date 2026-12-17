@@ -95,8 +95,9 @@ body {
 }
 
 .landing {
-  /* Portrait frame (mobile and tablet portrait). */
-  --u: min(calc(100cqw / 941), calc(100dvh / 1672));
+  /* Portrait frame (mobile and tablet portrait): the reference's 941 × 1672 plus the second row of secondary buttons. The last
+     term is for short phones, where the controls keep their minimum sizes: the artwork shrinks so that nothing scrolls. */
+  --u: min(calc(100cqw / 941), calc(100dvh / 1800), calc((100dvh - 180px) / 1333));
   container-type: inline-size;
   display: flex;
   flex: 1;
@@ -123,15 +124,10 @@ body {
 
 .landing-brand img { display: block; width: 100%; height: auto; }
 
-/* Top navigation: Ranking, Help and Settings as square icon buttons. */
-.landing-nav {
-  display: flex;
-  flex: none;
-  gap: max(5px, calc(17 * var(--u)));
-}
-
-.landing-nav__button {
+/* Help: a square icon button, the only control of the header. */
+.landing-help {
   display: grid;
+  flex: none;
   place-items: center;
   width: max(44px, calc(95 * var(--u)));
   height: max(44px, calc(95 * var(--u)));
@@ -144,11 +140,9 @@ body {
   transition: filter 120ms ease;
 }
 
-.landing-nav__button:hover { filter: brightness(1.25); }
-.landing-nav__button > svg,
-.landing-nav__button > img { width: 84%; height: auto; }
+.landing-help:hover { filter: brightness(1.25); }
 
-.landing-nav__glyph {
+.landing-help__glyph {
   font-family: var(--font-display);
   font-size: max(1.75rem, calc(66 * var(--u)));
   font-weight: 700;
@@ -223,7 +217,7 @@ body {
 }
 
 .landing-play,
-.landing-online,
+.landing-computer,
 .landing-leaderboard,
 .landing-options {
   display: flex;
@@ -245,11 +239,11 @@ body {
 }
 
 .landing-play:hover,
-.landing-online:hover,
+.landing-computer:hover,
 .landing-leaderboard:hover,
 .landing-options:hover { filter: brightness(1.08); }
 
-/* PLAY NOW: glossy yellow with an orange lower lip and two highlights. */
+/* PLAY ONLINE: glossy yellow with an orange lower lip and two highlights. */
 .landing-play-wrap {
   position: relative;
   z-index: 3;
@@ -271,7 +265,7 @@ body {
     radial-gradient(ellipse 1.6% 6% at 12% 16%, rgb(255 255 255 / 0.95) 60%, transparent 70%),
     linear-gradient(180deg, #ffef3a, #ffdc0f 45%, #ffc800 80%, #ff9d00 81%, #f97a00);
   color: var(--landing-navy);
-  font-size: max(1.875rem, calc(112 * var(--u)));
+  font-size: max(1.875rem, calc(100 * var(--u)));
   box-shadow:
     inset 0 max(1px, calc(5 * var(--u))) 0 rgb(255 255 255 / 0.75),
     0 0 0 max(2px, calc(7 * var(--u))) var(--landing-white),
@@ -284,22 +278,21 @@ body {
   height: auto;
 }
 
-/* PLAY ONLINE, RPS RANKING and GAME OPTIONS: one row of navy pills. In portrait RPS RANKING is the trophy of the top
-   navigation, so the two others keep readable labels. */
+/* PLAY VS COMPUTER, RPS RANKING and GAME OPTIONS: navy pills, in one row on desktop. In portrait PLAY VS COMPUTER has a row
+   of its own, so that every label stays readable. */
 .landing-secondary {
   position: relative;
   z-index: 3;
-  display: flex;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: max(12px, calc(28 * var(--u)));
   width: min(100% - 24px, max(calc(800 * var(--u)), 17.5rem));
   margin-top: calc(34 * var(--u));
 }
 
-.landing-online,
+.landing-computer,
 .landing-leaderboard,
 .landing-options {
-  flex: 1 1 0;
   min-width: 0;
   min-height: max(44px, calc(94 * var(--u)));
   gap: max(5px, calc(14 * var(--u)));
@@ -313,8 +306,9 @@ body {
     0 max(3px, calc(8 * var(--u))) 0 max(2px, calc(5 * var(--u))) rgb(7 29 80 / 0.5);
 }
 
-.landing-leaderboard { display: none; }
+.landing-computer { grid-column: 1 / -1; }
 
+.landing-computer__icon,
 .landing-options__icon,
 .landing-leaderboard__icon {
   flex: none;
@@ -392,14 +386,14 @@ body {
 
   .landing-header > * { pointer-events: auto; }
   .landing-brand { width: max(120px, calc(418 * var(--u))); }
-  .landing-nav { gap: max(6px, calc(20 * var(--u))); padding-top: calc(6 * var(--u)); }
 
-  .landing-nav__button {
+  .landing-help {
+    margin-top: calc(6 * var(--u));
     width: max(44px, calc(80 * var(--u)));
     height: max(44px, calc(80 * var(--u)));
   }
 
-  .landing-nav__glyph { font-size: max(1.75rem, calc(56 * var(--u))); }
+  .landing-help__glyph { font-size: max(1.75rem, calc(56 * var(--u))); }
 
   .landing-main {
     flex: none;
@@ -452,20 +446,22 @@ body {
   .landing-play__icon { width: max(1.5rem, calc(88 * var(--u))); }
 
   .landing-secondary {
+    grid-template-columns: repeat(3, auto);
     gap: max(12px, calc(30 * var(--u)));
-    width: max(calc(1040 * var(--u)), 29rem);
+    width: max(calc(1120 * var(--u)), 29rem);
     margin-top: calc(28 * var(--u));
   }
 
-  .landing-online,
+  .landing-computer { grid-column: auto; }
+
+  .landing-computer,
   .landing-leaderboard,
   .landing-options {
     min-height: max(44px, calc(68 * var(--u)));
     font-size: max(1rem, calc(40 * var(--u)));
   }
 
-  .landing-leaderboard { display: flex; }
-
+  .landing-computer__icon,
   .landing-options__icon,
   .landing-leaderboard__icon { width: max(1.125rem, calc(46 * var(--u))); }
 
@@ -514,9 +510,9 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .landing-play,
-  .landing-online,
+  .landing-computer,
   .landing-leaderboard,
-  .landing-nav__button,
+  .landing-help,
   .landing-options { transition: none; }
 }
 

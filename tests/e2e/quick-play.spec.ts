@@ -14,11 +14,11 @@ import {
 // RPS-011 V2.0 Quick Play – Computer Mode, under the existing desktop (1280 × 720) and mobile (390 × 844) projects.
 // Presentation time is stepped with page.clock (A-3); the Computer move comes from the real AI strategy.
 
-/** Landing → PLAY NOW → S1, with the clock paused so T0 is the next move. */
+/** Landing → PLAY VS COMPUTER → S1, with the clock paused so T0 is the next move. */
 async function startQuickPlay(page: Page) {
   await installPresentationClock(page);
   await openLanding(page);
-  await landing.playNow(page).click();
+  await landing.playComputer(page).click();
   await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
   await pausePresentationClock(page);
 }
@@ -40,7 +40,7 @@ const routeAnnouncerText = (page: Page) =>
   page.evaluate(() => document.querySelector("next-route-announcer")?.shadowRoot?.querySelector("[aria-live]")?.textContent ?? "");
 
 test.describe("RPS-011 V2.0 Quick Play", () => {
-  test("QP-AC-01 / QP-AC-02: PLAY NOW opens Quick Play with only Rock / Paper / Scissors", async ({ page }) => {
+  test("QP-AC-01 / QP-AC-02: PLAY VS COMPUTER opens Quick Play with only Rock / Paper / Scissors", async ({ page }) => {
     await startQuickPlay(page);
     await expect(quickPlay.root(page)).toHaveAttribute("data-mode", "single");
     await expect(quickPlay.root(page)).toHaveAttribute("data-difficulty", "normal");
@@ -135,7 +135,7 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
 
     await quickPlay.backToHome(page).click();
     await expect(landing.heading(page)).toBeVisible();
-    await expect(landing.playNow(page)).toBeVisible();
+    await expect(landing.playComputer(page)).toBeVisible();
   });
 
   test("QP-AC-14: Back to Home before a move returns to Landing without an abandoned-result screen", async ({ page }) => {
@@ -155,9 +155,9 @@ test.describe("RPS-011 V2.0 Quick Play", () => {
     expect(await routeAnnouncerText(page)).toBe("");
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
-    // Landing still works: PLAY NOW starts a new Quick Play match.
+    // Landing still works: PLAY VS COMPUTER starts a new Quick Play match.
     await page.clock.runFor(600);
-    await landing.playNow(page).click();
+    await landing.playComputer(page).click();
     await expect(quickPlay.root(page)).toHaveAttribute("data-stage", "choose");
   });
 

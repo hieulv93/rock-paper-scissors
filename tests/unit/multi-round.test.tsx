@@ -307,7 +307,7 @@ describe("Best of 3 / Best of 5 view", () => {
     expect(screen.getByRole("heading", { level: 1, name: /rock paper scissors/i })).toBeInTheDocument();
     advance(PLAY_NOW_INPUT_GUARD_MS + 1);
 
-    await user.click(screen.getByRole("button", { name: /play now/i })); // same Best of 5 setup
+    await user.click(screen.getByRole("button", { name: /play vs computer/i })); // same Best of 5 setup
     advance(PLAY_NOW_INPUT_GUARD_MS + 1);
     expect(quickPlay()).toHaveAttribute("data-mode", "best_of_5");
     await playRound(user, "W");

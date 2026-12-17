@@ -6,19 +6,19 @@ interface HelpButtonProps {
   ref?: Ref<HTMLButtonElement>;
 }
 
-/** Opens Help; one of the icons of the top navigation. */
+/** Opens Help; the only control of the header. */
 export function HelpButton({ onClick, expanded, ref }: HelpButtonProps) {
   return (
     <button
       ref={ref}
       type="button"
-      className="landing-control landing-nav__button"
+      className="landing-control landing-help"
       aria-label="Help"
       aria-haspopup="dialog"
       aria-expanded={expanded}
       onClick={onClick}
     >
-      <span className="landing-nav__glyph" aria-hidden="true">
+      <span className="landing-help__glyph" aria-hidden="true">
         ?
       </span>
     </button>

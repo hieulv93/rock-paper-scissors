@@ -117,14 +117,14 @@ test.describe("Best of 3 / Best of 5", () => {
     await expect(landing.heading(page)).toBeVisible();
   });
 
-  test("Back to Home between rounds returns to Landing; PLAY NOW starts the same mode again", async ({ page }) => {
+  test("Back to Home between rounds returns to Landing; PLAY VS COMPUTER starts the same mode again", async ({ page }) => {
     await startMode(page, "Best of 5");
     await quickPlay.move(page, "paper").click();
     await finishRoundPresentation(page);
     await page.getByRole("button", { name: /back to home/i }).click();
     await expect(landing.heading(page)).toBeVisible();
     await page.clock.runFor(600);
-    await landing.playNow(page).click();
+    await landing.playComputer(page).click();
     await expect(matchBar.format(page)).toHaveText("Best of 5 · Normal");
     await expect(matchBar.progress(page)).toContainText("Round 1");
   });

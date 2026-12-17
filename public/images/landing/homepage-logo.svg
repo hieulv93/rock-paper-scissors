@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1280" height="376" viewBox="71 21.4 430 126.3">
+  <!-- Vector master of the homepage RPS ARENA logo, redrawn over the approved Landing Screen V3 reference
+       (docs/design/approved/landing-screen-v3/landing-v3-desktop.png) in its own pixel coordinates.
+       homepage-logo-*px.png are rendered from this file, each at its final size. -->
+  <defs>
+    <path id="plate" d="M112 140.6L456 116.4C478 114 491.2 92 491.2 69.5C491.2 48 476 32.4 455 33.4L196 49.9L184 66L96 80C86 84 79.6 92 79.6 104C79.6 124 93 142 112 140.6Z"/>
+    <path id="crown" d="M97.5 72.8L126 83.6L139 50.5H143L161.5 79L187.6 60L178.6 100Q145 91.4 112 105.7Z"/>
+    <path id="band" d="M111.4 109.8C130 103.2 156 98.4 176 101.6C179 102.2 180.2 104 179.7 105.8L177 111C156 109.6 136 112 113.4 117C111.6 115.4 111 112.6 111.4 109.8Z"/>
+    <g id="balls"><circle cx="93.2" cy="69" r="7.9"/><circle cx="140.1" cy="42.6" r="8.9"/><circle cx="191.4" cy="55" r="7.9"/></g>
+    <path id="pips" d="M107 71L113 66.5C115 62.5 122 61 131 58.4L136 60L126 82ZM149 54L155 57.4C158 57.4 160 56 164.6 55.6C169 55.6 172 59 173.5 64L182 58L162 78Z"/>
+    <path id="word" fill-rule="evenodd" d="M210 68.2L225.9 66.8C231.6 66.6 234.4 70 234.3 74.8C234.2 80.6 230.4 85 225 87.4L229.4 99.8L219.5 100.8L215.9 89.4L213.6 89.6L210.7 101.6L200.9 102.4ZM217.3 74.6L215.9 82.9C221 82.6 224.4 80.4 224.4 77.2C224.4 74.8 221.8 74.2 217.3 74.6Z
+      M239.1 66L252.2 64.6C259 64.2 262.6 67.6 262.4 73C262.2 81.6 254 88.2 242.5 89L239.7 99.4L230.7 100.1ZM246.4 73.3L244.9 81.2C250 81 253.1 78.6 253.1 75.8C253.1 73.2 250.4 72.8 246.4 73.3Z
+      M287.9 66.4L282.9 73.3C281.4 71.8 279.4 71 277.4 71.1C274.8 71.2 272.9 72.4 272.9 73.9C272.9 75.4 274.8 76.2 277.3 77.2C281.8 79.2 284.2 81.6 284.1 85C283.9 92.6 278 97.8 270 98.1C265 98.2 260.6 96.8 257.7 94.8L262.2 86.7C264.4 88.6 267 89.8 269.6 89.7C272.4 89.6 274.2 88.3 274.2 86.7C274.2 85.3 272.6 84.8 270.2 83.8C265.4 82 263 79.4 263.1 75.6C263.3 68.2 270 62.9 278.4 62.7C282 62.7 285.6 64 287.9 66.4Z
+      M310 61.9L321 61L323.5 93.4L313.9 94.2L313.7 89L304.1 89.6L301.3 95.4L291.5 96.1ZM313.6 71.8L307.8 82.1L313.8 81.8Z
+      M332.9 60.6L348.4 59.3C353.8 59 356.7 61.8 356.6 66.2C356.4 72.2 352.6 77 347 79.5L352.1 91.3L342.2 92.1L337.9 81L336.2 81.1L333.3 92.8L324.8 93.4ZM339.9 66.9L337.9 74.6C343 74.4 346.7 72.2 346.7 69.1C346.7 66.6 344 66.4 339.9 66.9Z
+      M361.3 58.8L382.9 56.9L380.5 65L369.4 65.9L368.1 70.6L378.2 69.8L376.2 77L366 77.8L364.8 82.8L376.9 81.9L374.6 89.9L352.9 91.6Z
+      M385.6 57.1L394.4 56.3L400 71.8L404 55.5L413.1 54.8L404.5 88L396 88.7L390.4 73L386.6 89.2L377.4 89.9Z
+      M424.8 54L435.4 53.1L438.1 85.9L428.2 86.6L427.9 80.9L418.5 81.5L415.6 87.3L406 88.1ZM427.9 64L422 74.2L427.9 73.9Z"/>
+    <path id="star" d="M457.8 57.6L460.6 63.6L468.3 64.2L462.5 69L464 77.4L457 73.8L449.2 77.9L451.2 70.2L447.1 65.3L455 63.8Z"/>
+    <clipPath id="in-crown"><use xlink:href="#crown"/></clipPath>
+    <clipPath id="in-band"><use xlink:href="#band"/></clipPath>
+    <clipPath id="in-balls"><circle cx="93.2" cy="69" r="7.9"/><circle cx="140.1" cy="42.6" r="8.9"/><circle cx="191.4" cy="55" r="7.9"/></clipPath>
+    <linearGradient id="navy" gradientUnits="userSpaceOnUse" x1="280" y1="48" x2="284" y2="114"><stop offset="0" stop-color="#032a66"/><stop offset=".35" stop-color="#021b4e"/><stop offset="1" stop-color="#011040"/></linearGradient>
+    <linearGradient id="yellow" gradientUnits="userSpaceOnUse" x1="280" y1="46" x2="284" y2="124"><stop offset="0" stop-color="#ffe21a"/><stop offset="1" stop-color="#ffe600"/></linearGradient>
+    <linearGradient id="orange" gradientUnits="userSpaceOnUse" x1="82" y1="0" x2="487" y2="0"><stop offset="0" stop-color="#ff8a00"/><stop offset=".08" stop-color="#f56200"/><stop offset=".3" stop-color="#ff7a00"/><stop offset="1" stop-color="#ff5000"/></linearGradient>
+    <linearGradient id="rim" gradientUnits="userSpaceOnUse" x1="285" y1="0" x2="365" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="104" y1="0" x2="184" y2="0"><stop offset="0" stop-color="#ffe600"/><stop offset=".47" stop-color="#ffe60a"/><stop offset=".48" stop-color="#ffd800"/><stop offset="1" stop-color="#ffcc08"/></linearGradient>
+    <linearGradient id="strap" gradientUnits="userSpaceOnUse" x1="111" y1="0" x2="180" y2="0"><stop offset="0" stop-color="#ffec50"/><stop offset=".25" stop-color="#ffe600"/><stop offset=".6" stop-color="#ffd400"/><stop offset="1" stop-color="#ff9c00"/></linearGradient>
+    <linearGradient id="starfill" x2="0" y2="1"><stop offset="0" stop-color="#ffe81a"/><stop offset=".6" stop-color="#ffd800"/><stop offset="1" stop-color="#ffb400"/></linearGradient>
+  </defs>
+
+  <!-- White keyline, then the black plate and crown outlines -->
+  <g fill="#fff" stroke="#fff" stroke-linejoin="round">
+    <use xlink:href="#plate" stroke-width="8"/>
+    <g stroke-width="20"><use xlink:href="#crown"/><use xlink:href="#balls"/></g>
+    <use xlink:href="#pips" stroke-width="7"/><circle cx="165" cy="63.4" r="7.8" stroke-width="7"/>
+  </g>
+  <use xlink:href="#plate" fill="#050505"/>
+
+  <!-- Gold frame, white rim and navy plate -->
+  <path fill="url(#orange)" d="M112 134.6L455 109.6C474 107.8 486.4 90 486.4 69C486.4 49 472 35.8 455 36.3L196 52.7L182 68L97 81C88 86 82 93 82 103C82 121 95 135.8 112 134.6Z"/>
+  <path fill="url(#yellow)" d="M112 130L455 105C472 103 484.4 88 486.4 67C486.2 49 472 35.8 455 36.3L196 52.7L182 68L97 81C88 86 82 93 82 103C82 118 95 131.2 112 130Z"/>
+  <path fill="url(#rim)" d="M190 50.8L365 39.8L365 45.8L190 57Z"/>
+  <path fill="#fff" d="M190 53.6L320 45.8L452 40L452 42.6L190 59Z"/>
+  <path fill="url(#navy)" d="M112 125.7L452 101C469 99 480.8 85 480.8 68C480.8 51 468 40.6 452 41.2L196 57.7L180 74L98 83C90 88 86.4 95 86.4 103C86.4 116 97 126.8 112 125.7Z"/>
+
+  <!-- Crown -->
+  <g fill="#050505" stroke="#050505" stroke-linejoin="round">
+    <g stroke-width="12"><use xlink:href="#crown"/><use xlink:href="#band"/><use xlink:href="#band" y="1.2"/><use xlink:href="#balls"/></g>
+    <use xlink:href="#pips" stroke="none"/><circle cx="165" cy="63.4" r="7.8" stroke="none"/>
+  </g>
+  <path fill="#ffd21a" d="M118.6 72L124.2 70.5L123.6 76L119 74.8Z"/><circle cx="120.7" cy="69.8" r="3.7" fill="#fdf3cf"/>
+  <path fill="#ffc800" d="M162.6 66L166.4 65.6C166.4 68.6 165.4 71 162.2 71.8Z"/><circle cx="164.9" cy="63.5" r="3.7" fill="#ffd83a"/><circle cx="163.4" cy="63.3" r="2.3" fill="#fffbe6"/>
+  <use xlink:href="#crown" fill="url(#body)"/>
+  <g clip-path="url(#in-crown)">
+    <path fill="#ffee3a" d="M139 50L142 52L143.4 84L139.6 92L143 98L118 100L126 83.6Z"/>
+    <path fill="#ff7d05" d="M188 58L180.4 73L167.6 92.4L167.2 98.2L180 102Z"/>
+    <path fill="none" stroke="#fffdf0" stroke-width="5.2" stroke-linejoin="miter" d="M97.5 72.8L126 83.6L139 50.5"/>
+    <path fill="none" stroke="#fffbe0" stroke-width="3.6" d="M161.5 79L187.6 60"/>
+    <path fill="#fffbe0" d="M97.5 73L114.4 101L111.8 105.8Z"/>
+    <circle cx="119.6" cy="97.6" r="1.6" fill="#c85f10"/>
+  </g>
+  <use xlink:href="#band" fill="url(#strap)"/>
+  <g clip-path="url(#in-band)">
+    <path fill="#fa6a00" d="M112 116C130 111 156 107 178 108.2L178 113L112 119Z"/>
+    <path fill="#ff4a08" d="M167 105.6C171 103.8 176 103.8 177.4 105.6C176.6 108.4 171 109.4 167 108Z"/>
+    <path fill="#fffce0" d="M110 109L135 101.6L136 103.6C128 105.4 118 108.6 115 113L112 114Z"/>
+    <circle cx="143.6" cy="105.4" r="1.7" fill="#c85f10"/>
+  </g>
+  <use xlink:href="#balls" fill="#ff8a00"/>
+  <g clip-path="url(#in-balls)">
+    <g fill="#ffd90a"><circle cx="91.6" cy="67.2" r="8.2"/><circle cx="138.4" cy="40.8" r="9.3"/><circle cx="189.8" cy="53.2" r="8.2"/></g>
+    <g fill="#fffef2"><ellipse cx="90.8" cy="65.8" rx="3" ry="3.4"/><ellipse cx="135.6" cy="39.6" rx="3.3" ry="3.6"/><ellipse cx="188.6" cy="51.6" rx="3" ry="3"/></g>
+  </g>
+
+  <!-- Lettering and star with their black outline and drop -->
+  <g fill="#050505" stroke="#050505" stroke-width="4" stroke-linejoin="round">
+    <use xlink:href="#word"/><use xlink:href="#word" x=".7" y="1.1"/><use xlink:href="#word" x="1.3" y="2.2"/><use xlink:href="#word" x="1.8" y="3.2"/>
+    <g stroke-width="5"><use xlink:href="#star"/><use xlink:href="#star" x=".4" y="1"/></g>
+  </g>
+  <use xlink:href="#word" fill="#fafafa"/>
+  <use xlink:href="#star" fill="url(#starfill)"/>
+</svg>

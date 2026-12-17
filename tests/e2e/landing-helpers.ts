@@ -24,13 +24,11 @@ export function intersects(a: Box, b: Box): boolean {
 export const landing = {
   heading: (page: Page) => page.getByRole("heading", { level: 1, name: "Rock Paper Scissors" }),
   help: (page: Page) => page.getByRole("button", { name: "Help" }),
-  playNow: (page: Page) => page.getByRole("button", { name: /play now/i }),
+  /** Starts a Computer Mode match in one activation. */
+  playComputer: (page: Page) => page.getByRole("button", { name: /play vs computer/i }),
   gameOptions: (page: Page) => page.getByRole("button", { name: /game options/i }),
   playOnline: (page: Page) => page.getByRole("link", { name: /play online/i }),
   leaderboard: (page: Page) => page.getByRole("link", { name: /rps ranking/i }),
-  /** The trophy of the top navigation: the same page, at every size (in portrait the only Ranking entry). */
-  ranking: (page: Page) => page.getByRole("link", { name: "Ranking", exact: true }),
-  settings: (page: Page) => page.getByRole("button", { name: "Settings" }),
   brand: (page: Page) => page.getByRole("img", { name: "RPS ARENA" }),
   /** The characters and the title: one frame with the PNG composition and the SVG lettering. */
   hero: (page: Page) => page.getByTestId("landing-hero"),
@@ -58,11 +56,10 @@ export async function scrollMetrics(page: Page) {
 export async function expectLandingControlsClear(page: Page) {
   const viewport = page.viewportSize()!;
   const controls = [
-    landing.ranking(page),
     landing.help(page),
-    landing.settings(page),
-    landing.playNow(page),
     landing.playOnline(page),
+    landing.playComputer(page),
+    landing.leaderboard(page),
     landing.gameOptions(page),
   ];
   const decorations = await landing.decorative(page).all();
@@ -92,9 +89,9 @@ export async function expectLandingControlsClear(page: Page) {
   }
 }
 
-/** UX-01: one activation of PLAY NOW starts Single Round / Normal with no intermediate step. */
+/** UX-01: one activation of PLAY VS COMPUTER starts Single Round / Normal with no intermediate step. */
 export async function expectOneClickStart(page: Page) {
-  await landing.playNow(page).click();
+  await landing.playComputer(page).click();
   await expect(page.getByRole("button", { name: /play rock/i })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   // RPS-011 V2.0 (QP-06, OP-QP-14): a Single Round / Normal match opens the Quick Play view, which has no badges.
@@ -127,7 +124,7 @@ export async function expectHeroLayers(page: Page, device: "desktop" | "mobile")
 /** AC-17(a): tablet-portrait / mobile vertical stacking. */
 export async function expectPortraitStacking(page: Page) {
   const hero = await boxOf(landing.hero(page));
-  const play = await boxOf(landing.playNow(page));
+  const play = await boxOf(landing.playOnline(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 
@@ -138,10 +135,10 @@ export async function expectPortraitStacking(page: Page) {
   return { hero, play, options, strip };
 }
 
-/** AC-02 / AC-17(b): desktop composition — order hero → PLAY NOW → GAME OPTIONS → strip. */
+/** AC-02 / AC-17(b): desktop composition — order hero → PLAY ONLINE → GAME OPTIONS → strip. */
 export async function expectDesktopComposition(page: Page) {
   const hero = await boxOf(landing.hero(page));
-  const play = await boxOf(landing.playNow(page));
+  const play = await boxOf(landing.playOnline(page));
   const options = await boxOf(landing.gameOptions(page));
   const strip = await boxOf(landing.strip(page));
 

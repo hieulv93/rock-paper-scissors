@@ -16,28 +16,29 @@ import { RESULT_ANNOUNCEMENT, finishRoundPresentation, installPresentationClock,
 // RPS-010 Landing V3 under the existing Playwright projects: desktop 1280 × 720 and mobile 390 × 844.
 
 test.describe("RPS-010 Landing", () => {
-  test("AC-01: opens on Landing with the brand and the top navigation", async ({ page }) => {
+  test("AC-01: opens on Landing with the brand and Help as the only header control", async ({ page }) => {
     await openLanding(page);
 
     await expect(page).toHaveTitle("RPS ARENA");
     await expect(landing.brand(page)).toBeVisible();
-    await expect(page.getByRole("banner").getByRole("button")).toHaveCount(2);
+    await expect(page.getByRole("banner").getByRole("button")).toHaveCount(1);
+    await expect(page.getByRole("banner").getByRole("link")).toHaveCount(0);
     await expect(landing.help(page)).toBeVisible();
-    await expect(landing.settings(page)).toBeVisible();
-    await expect(landing.ranking(page)).toHaveAttribute("href", "/online/leaderboard");
+    await expect(landing.playOnline(page)).toHaveAttribute("href", "/online");
+    await expect(landing.leaderboard(page)).toHaveAttribute("href", "/online/leaderboard");
     await expect(page.getByRole("button", { name: /statistic|stats/i })).toHaveCount(0);
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });
 
-  test("UX-01 / UX-06: one PLAY NOW activation starts a Single Round / Normal match", async ({ page }) => {
+  test("UX-01 / UX-06: one PLAY VS COMPUTER activation starts a Single Round / Normal match", async ({ page }) => {
     await openLanding(page);
     await expectOneClickStart(page);
   });
 
-  test("D-03: centre stack DOM order is hero → PLAY NOW → GAME OPTIONS → mode strip", async ({ page }) => {
+  test("D-03: centre stack DOM order is hero → PLAY ONLINE → PLAY VS COMPUTER → RPS RANKING → GAME OPTIONS → mode strip", async ({ page }) => {
     await openLanding(page);
     const ordered = await page.evaluate(() => {
-      const nodes = [".landing-hero", ".landing-play", ".landing-options", ".landing-strip"].map((s) => document.querySelector(s)!);
+      const nodes = [".landing-hero", ".landing-play", ".landing-computer", ".landing-leaderboard", ".landing-options", ".landing-strip"].map((s) => document.querySelector(s)!);
       return nodes.every((node, i) => i === 0 || (nodes[i - 1].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0);
     });
     expect(ordered).toBe(true);
@@ -59,11 +60,11 @@ test.describe("RPS-010 Landing", () => {
       await expectPortraitStacking(page);
       const metrics = await scrollMetrics(page);
       expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
-      const play = await boxOf(landing.playNow(page));
+      const play = await boxOf(landing.playOnline(page));
       expect(play.y).toBeGreaterThanOrEqual(0);
       expect(bottom(play)).toBeLessThanOrEqual(viewport.height);
       expect(right(play)).toBeLessThanOrEqual(viewport.width);
-      // M-05: PLAY NOW about 82 %, GAME OPTIONS, beside PLAY ONLINE, about 41 % of the width.
+      // M-05: PLAY ONLINE about 81 %, GAME OPTIONS, beside RPS RANKING, about 41 % of the width.
       const options = await boxOf(landing.gameOptions(page));
       expect(play.width / viewport.width).toBeGreaterThan(0.75);
       expect(play.width / viewport.width).toBeLessThanOrEqual(0.85);
@@ -86,32 +87,19 @@ test.describe("RPS-010 Landing", () => {
     await expect(strip.locator("[tabindex]")).toHaveCount(0);
   });
 
-  test("AX-05 / AC-10: keyboard order top navigation → PLAY NOW → PLAY ONLINE → RPS RANKING (desktop) → GAME OPTIONS, and Enter on PLAY NOW starts a match", async ({ page }) => {
+  test("AX-05 / AC-10: keyboard order Help → PLAY ONLINE → PLAY VS COMPUTER → RPS RANKING → GAME OPTIONS, and Enter on PLAY VS COMPUTER starts a match", async ({ page }) => {
     // RPS-011 V2.0: the Quick Play result follows a 5.5 s presentation, stepped with page.clock (A-3).
     await installPresentationClock(page);
     await openLanding(page);
     await expect(page.locator(":focus")).toHaveCount(0);
 
-    const desktop = page.viewportSize()!.width >= 768;
-    await page.keyboard.press("Tab");
-    await expect(landing.ranking(page)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(landing.help(page)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(landing.settings(page)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(landing.playNow(page)).toBeFocused();
-    await page.keyboard.press("Tab");
-    await expect(page.getByRole("link", { name: /play online/i })).toBeFocused();
-    if (desktop) {
+    for (const control of [landing.help, landing.playOnline, landing.playComputer, landing.leaderboard, landing.gameOptions]) {
       await page.keyboard.press("Tab");
-      await expect(landing.leaderboard(page)).toBeFocused();
+      await expect(control(page)).toBeFocused();
     }
-    await page.keyboard.press("Tab");
-    await expect(landing.gameOptions(page)).toBeFocused();
 
-    for (let i = 0; i < (desktop ? 3 : 2); i += 1) await page.keyboard.press("Shift+Tab");
-    await expect(landing.playNow(page)).toBeFocused();
+    for (let i = 0; i < 2; i += 1) await page.keyboard.press("Shift+Tab");
+    await expect(landing.playComputer(page)).toBeFocused();
     await page.keyboard.press("Enter");
 
     const rock = page.getByRole("button", { name: /play rock/i });
@@ -144,7 +132,7 @@ test.describe("RPS-010 Landing", () => {
 
   test("AX-06: focused Landing controls show a visible focus indicator", async ({ page }) => {
     await openLanding(page);
-    for (const control of [landing.help(page), landing.playNow(page), landing.gameOptions(page)]) {
+    for (const control of [landing.help(page), landing.playOnline(page), landing.playComputer(page), landing.gameOptions(page)]) {
       await control.focus();
       await page.keyboard.press("Shift+Tab");
       await page.keyboard.press("Tab");
@@ -194,7 +182,7 @@ test.describe("RPS-010 Help dialog", () => {
     await expect(dialog).toContainText("Rock beats Scissors. Scissors beats Paper. Paper beats Rock. Same move is a draw.");
     expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
 
-    // Background is inert: PLAY NOW cannot take focus or be activated.
+    // Background is inert: PLAY ONLINE cannot take focus or be activated.
     await expect(page.locator(".landing")).toHaveAttribute("inert", "");
     for (let i = 0; i < 4; i += 1) {
       await page.keyboard.press("Tab");
@@ -214,7 +202,7 @@ test.describe("RPS-010 Help dialog", () => {
     await expect(landing.heading(page)).toBeVisible();
   });
 
-  test("FR-22 / UX-05: Close returns to an unchanged Landing; PLAY NOW still starts in one activation", async ({ page }) => {
+  test("FR-22 / UX-05: Close returns to an unchanged Landing; PLAY VS COMPUTER still starts in one activation", async ({ page }) => {
     await openLanding(page);
 
     await landing.help(page).click();
@@ -283,7 +271,7 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     }
   });
 
-  test("UX-04 / AC-15: Options Back to Home keeps the selection; PLAY NOW uses it; result Back to Home shows Landing", async ({ page }) => {
+  test("UX-04 / AC-15: Options Back to Home keeps the selection; PLAY VS COMPUTER uses it; result Back to Home shows Landing", async ({ page }) => {
     await openLanding(page);
     await landing.gameOptions(page).click();
     await page.locator("label.option-card").filter({ hasText: "Best of 5" }).click();
@@ -291,7 +279,7 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     await page.getByRole("button", { name: /back to home/i }).click();
 
     await expect(landing.heading(page)).toBeVisible();
-    await landing.playNow(page).click();
+    await landing.playComputer(page).click();
 
     const format = page.getByTestId("match-format");
     await expect(format).toHaveText("Best of 5 · Hard");
@@ -302,7 +290,7 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
     await expect(page.getByRole("heading", { name: "Game Options" })).toHaveCount(0);
 
     await page.waitForTimeout(600); // past the Back to Home double-tap guard
-    await landing.playNow(page).click();
+    await landing.playComputer(page).click();
     await expect(format).toHaveText("Best of 5 · Hard");
   });
 
@@ -342,13 +330,13 @@ test.describe("RPS-010 Game Options and Back to Home", () => {
 // Paper again at 390 × 844 (and at 320 – 393 px wide), so that was the reproduction viewport (OP-QP-14). With
 // the Landing V3 homepage, PLAY NOW's lower part is over Play Paper at 390 × 844, so the taps land there. Both
 // projects run this at that viewport. The guard itself does not depend on the position.
-test.describe("PLAY NOW double-tap", () => {
+test.describe("PLAY VS COMPUTER double-tap", () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
   for (const input of ["touch", "mouse"] as const) {
     test(`${input}: two taps ~120 ms apart start one match and play no move; gameplay input then works`, async ({ page }) => {
       await openLanding(page);
-      const box = await boxOf(landing.playNow(page));
+      const box = await boxOf(landing.playComputer(page));
       const x = box.x + box.width / 2;
       const y = box.y + box.height * 0.9;
 

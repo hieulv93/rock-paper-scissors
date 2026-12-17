@@ -9,12 +9,3 @@ export function GameOptionsButton({ onClick }: { onClick: () => void }) {
     </button>
   );
 }
-
-/** The gear of the top navigation: the same Game Options as the button below PLAY NOW. */
-export function SettingsButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button type="button" className="landing-control landing-nav__button" aria-label="Settings" onClick={onClick}>
-      <Image {...landingAssets.gear} alt="" aria-hidden="true" loading="eager" />
-    </button>
-  );
-}
