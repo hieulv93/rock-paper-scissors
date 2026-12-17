@@ -1,9 +1,9 @@
 # RPS ARENA — Project Status & Product Roadmap
 
-**Last reconciled:** 2026-12-14; Online MVP scope decisions, Phase 1 and Phase 2 Production releases added 2026-12-16  
+**Last reconciled:** 2026-12-14; Online MVP scope decisions, Phase 1 and Phase 2 Production releases added 2026-12-16; Quick Match, rate limits, test status and launch readiness added 2026-12-17  
 **Repository:** `hieulv93/rock-paper-scissors`  
 **Product direction:** Hybrid — Computer Mode + Online Multiplayer  
-**Current milestone:** Online MVP Phase 1 (shared match clock) and Phase 2 (Private Room lifecycle) released to Production, both switched on
+**Current milestone:** Online MVP Phases 1 to 3 (match clock, Private Room lifecycle, Quick Match) and the web security baseline are in Production. **Public launch: NOT READY**, see [Public launch readiness](#public-launch-readiness). Test results: [Test Record](TEST_RECORD.md)
 
 ## 1. Current project status
 
@@ -30,14 +30,15 @@
 ### Not yet confirmed / not complete
 
 - **Local repository:** the user was given `git switch main` and `git pull origin main`; completion of the local pull has not been confirmed.
-- **Production deployment:** merge commit `7feae06` (Phase 2) is deployed to Vercel Production (2026-12-16). A push to `main` deploys automatically, also when only documents change.
+- **Production deployment:** the web security baseline, commit `f77a225`, is deployed to Vercel Production (2026-12-17). A push to `main` deploys automatically, also when only documents change.
 - **Facebook Login:** not implemented. Google is the current Online sign-in provider.
-- **Global Leaderboard:** not implemented. WS-08 Technical Design V1.0 and Implementation Plan V1.0 are PO-approved. Only WP-00 read-only inspection is authorized; all implementation and database/security operations remain gated.
+- **Global Leaderboard:** implemented (WS-08); the ranking page loads on Production. Whether the ranking changes correctly after a real Production match is not tested yet (RK-01).
 - **Facebook Sharing:** not implemented.
-- **Quick Match:** in the approved Online MVP scope (PO 2026-12-16); not implemented.
+- **Quick Match:** implemented and in use on Production. Its rate limit passed on Production; cancel, timeout, leaving and reconnect are not tested there yet (QM-04 to QM-07).
+- **Rate limits for room codes, new rooms and avatar uploads:** the PO approved the migration and ran it by hand on the shared Supabase project; its verification passed. It is not in `supabase/migrations/`, so a new database built from there lacks these limits. Room codes and new rooms also passed on Production (SEC-01, SEC-02). Avatar uploads are the next test (SEC-03).
 - **Move Timeout, disconnect handling, Private Room expiration and completed-room retention:** approved by the PO 2026-12-16 and implemented for Private Rooms (next two items).
 - **Online MVP Phase 1, shared match clock (Get Ready, Next Round, Move Timeout, cancelled match):** **IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS)**, 2026-12-16. Merged into `main` with merge commit `04ca9ba`; the Vercel Production deployment of that commit is Ready. The migration is applied on Supabase, `match_clock` is on, and the one-minute background sweep job is active. Verified on Supabase and in manual two-device tests, first on Preview (including timeouts) and then on Production (one Best of 3 match). Domain and DNS integration is deferred. Evidence: [Phase 1 Runbook, Section 8](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md#8-verification-record-2026-12-16).
-- **Online MVP Phase 2 – Private Room Lifecycle:** **IMPLEMENTED – DEPLOYED TO PRODUCTION – SWITCHED ON**, 2026-12-16. Merged into `main` with merge commit `7feae06`. `room_lifecycle` is on and the old test records are cleaned up (both reported by the PO). A two-player test on Production with the switch on is not recorded yet. See [Phase 2 Implementation](implementation/active/PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md).
+- **Online MVP Phase 2 – Private Room Lifecycle:** **IMPLEMENTED – DEPLOYED TO PRODUCTION – SWITCHED ON**, 2026-12-16. Merged into `main` with merge commit `7feae06`. `room_lifecycle` is on and the old test records are cleaned up (both reported by the PO). A two-player test on Production with the switch on is not recorded yet. Its database verification passed on Supabase (2026-12-16, DB-09). The PO shortened the waiting time of a room and the time it stays open after a match from 3 minutes to 30 seconds (PO-ON-25). See [Phase 2 Implementation](implementation/active/PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md).
 - **Best of 3, rematch, voluntary forfeit and presence:** not part of the single-round milestone above; delivered in later work packages (see [Architecture Status](ARCHITECTURE_STATUS.md)).
 
 ## 2. Current MVP boundary
@@ -59,8 +60,8 @@
 ### Approved Online MVP scope (PO 2026-12-16)
 - Two ways to play: Play with Friend (Private Room) and Quick Match.
 - Both share one Online Match system; only entry and opponent matching differ. Private Room supports Best of 3 and Best of 5; Quick Match is Best of 3 only, without rematch.
-- Time limits: 10-second Move Timeout, 15-second pre-match reconnect, 3-minute Private Room waiting period, 3-minute Quick Match search and 3-minute completed-room retention.
-- Rules: [Product Decision Register](PRODUCT_DECISION_REGISTER.md), PO-ON-01 to PO-ON-13.
+- Time limits: 10-second Move Timeout, 15-second pre-match reconnect, 30-second Private Room waiting period, 3-minute Quick Match search and 30-second completed-room retention (room times: PO-ON-25, originally 3 minutes).
+- Rules: [Product Decision Register](PRODUCT_DECISION_REGISTER.md), PO-ON-01 to PO-ON-13 and PO-ON-25 to PO-ON-28.
 
 The original broader Online product direction remains valid, but the implemented first playable slice is deliberately narrower than the earlier Best-of-3 proposal. Do not silently treat deferred features as implemented.
 
@@ -111,29 +112,30 @@ The original broader Online product direction remains valid, but the implemented
 - Best of 3, Best of 5 and mutual-consent rematch are decided (PD-01, PD-09); this supersedes the earlier item to review whether to introduce them. For delivery status, see [Architecture Status](ARCHITECTURE_STATUS.md).
 - Keep Private Room as the stable baseline while completing the Online MVP.
 
-**Online MVP completion (scope approved 2026-12-16; items 1 and 2 are in Production; item 3 is not authorized for implementation).** Proposed order, by dependency:
+**Online MVP completion (scope approved 2026-12-16; items 1 to 3 are in Production).** Proposed order, by dependency:
 
 | Order | Delivery item | Depends on |
 |---|---|---|
 | 1 | Shared match lifecycle: 10-second Move Timeout, round retry, timeout loss, cancelled match | Technical design of the round start and server deadlines |
-| 2 | Private Room lifecycle: 3-minute waiting expiration, 15-second pre-match reconnect, Host transfer, 3-minute completed-room retention, new room and Room Code on retry | Item 1 for closing the room of a cancelled match |
+| 2 | Private Room lifecycle: 30-second waiting expiration, 15-second pre-match reconnect, Host transfer, 30-second completed-room retention, new room and Room Code on retry | Item 1 for closing the room of a cancelled match |
 | 3 | Quick Match: matchmaking queue, 3-minute search, server-side pairing, 15-second pre-match reconnect, then the shared match lifecycle (Best of 3, no rematch) | Item 1 |
 
-The product rules for these items are decided, and the technical design is approved (PO-ON-14). The PO decisions for developing item 2 are made (PO-ON-20 to PO-ON-24); item 3 still needs those that the design leaves open. Item 2 was authorized on 2026-12-16; item 3 needs its own implementation authorization. The Private Room invitation link also needs the AD-16–18 token design.
+The product rules for these items are decided, and the technical design is approved (PO-ON-14). The PO decisions for developing item 2 are made (PO-ON-20 to PO-ON-24). Items 2 and 3 are implemented. The Private Room invitation link also needs the AD-16–18 token design.
 
-#### Online MVP status, 2026-12-16
+#### Online MVP status, 2026-12-17
 
-| Phase | Status |
-|---|---|
-| **Phase 1 – Shared Match Clock** (item 1) | **IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS)** |
-| **Phase 2 – Private Room Lifecycle** (item 2) | **IMPLEMENTED – DEPLOYED TO PRODUCTION – SWITCHED ON**; two-player test on Production not recorded yet |
-| **Phase 3 – Quick Match** (item 3) | Not started, not authorized |
+| Phase | Implemented | Merged to `main` | Deployed to Production | Tested on Production |
+|---|---|---|---|---|
+| **Phase 1 – Shared Match Clock** (item 1) | Yes | `04ca9ba` | Yes, switched on | **PASS** for one Best of 3 match (GP-01); timeouts on Preview only |
+| **Phase 2 – Private Room Lifecycle** (item 2) | Yes | `7feae06`; 30-second times and 5-digit codes later | Yes, switched on | Rate limits only (SEC-01, SEC-02); lifecycle **not tested** (PR-01 to PR-07) |
+| **Phase 3 – Quick Match** (item 3) | Yes | `f5eff10`, rate limit `fe7accd` | Yes, in use | Rate limit only (QM-01 to QM-03); the rest **not tested** (QM-04 to QM-07) |
+| **Phase 4 – Invitation link** | No | – | – | – |
 
 These are the phases of the [Online MVP Technical Design](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md), Section 15.4. They are not the roadmap phases with the same numbers in this document.
 
 #### Phase 2 – Private Room Lifecycle: release record
 
-**Scope** (PO-ON-05 to PO-ON-09 and PO-ON-13; design Sections 4.1, 4.4, 7 and 8): 3-minute room expiry, server-side connection evidence, 15-second reconnect before the match, removal and Host transfer, automatic start, 3-minute retention after a match, one activity at a time, and "Return" in the Lobby. Quick Match (Phase 3) and the invitation link (Phase 4) are not included.
+**Scope** (PO-ON-05 to PO-ON-09 and PO-ON-13; design Sections 4.1, 4.4, 7 and 8), as released; the 3-minute times are 30 seconds since PO-ON-25: 3-minute room expiry, server-side connection evidence, 15-second reconnect before the match, removal and Host transfer, automatic start, 3-minute retention after a match, one activity at a time, and "Return" in the Lobby. Quick Match (Phase 3) and the invitation link (Phase 4) are not included.
 
 **Released and switched on, 2026-12-16.** Open: the two-player test on Production and proof of a recoverable backup.
 
@@ -161,7 +163,7 @@ These are the phases of the [Online MVP Technical Design](implementation/active/
 - [x] PO authorized the Phase 2 implementation, including the sweep for rooms (2026-12-16).
 - [x] PO approved the merge and the Production deployment; full test passed before the merge (2026-12-16).
 - [x] `room_lifecycle` switched on (reported by the PO).
-- [ ] Two-player test on Production with the switch on, on two devices with real sign-in.
+- [ ] Two-player test on Production with the switch on, on two devices with real sign-in ([Test Record](TEST_RECORD.md): PR-01 to PR-06, GP-02).
 
 **PO-Q10 cleanup: DONE, 2026-12-16 (completion reported by the PO)**
 
@@ -197,6 +199,7 @@ Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/pl
 
 ### Phase 4 — Global Leaderboard
 
+- **Status:** implemented and in Production; the test after a real Production match is open (RK-01). The items below are the approved rules.
 - **Design baseline:** WS-08 Leaderboard Technical Design V1.0 — PO APPROVED 2026-12-14.
 - Implement persistent player statistics from eligible completed Online matches only after separate implementation authorization.
 - Apply ranking order Wins DESC → Draws DESC → Losses ASC; Win Rate is display-only.
@@ -212,6 +215,41 @@ Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/pl
 
 ### Phase 6 — Hardening, public release and future growth
 
+#### Public launch readiness
+
+**NOT READY, 2026-12-17.** Passed rate limit tests alone do not make the product ready. Results, evidence and all open cases are in the [Test Record](TEST_RECORD.md); the IDs below refer to it.
+
+Completed:
+
+- [x] Local automated tests: launch readiness and web security baseline (LR-18, LR-19).
+- [x] Phase 2 and rate limit migrations with their verification on Supabase (DB-09, DB-03, DB-04).
+- [x] Production smoke and security checks without sign-in (PS-01 to PS-12).
+- [x] Production rate limits: room codes, new rooms, Quick Match (SEC-01, SEC-02, QM-01 to QM-03).
+
+Open, Production acceptance:
+
+- [ ] **Next:** avatar upload rate limit, 11th upload (SEC-03).
+- [ ] Real Google sign-in and the complete Online flow (SEC-04).
+- [ ] Two accounts on the current version, and concurrency (GP-02).
+- [ ] Quick Match: cancel, 3-minute timeout, leave, reconnect (QM-04 to QM-07).
+- [ ] Private Room: Host transfer, rejoin, expiry, leave, invalid codes, rematch (PR-01 to PR-06).
+- [ ] Ranking after a real match (RK-01).
+- [ ] Real mobile devices (OPS-01).
+
+Open, infrastructure and security:
+
+- [ ] **Room Code reuse (PR-07):** Rejoin on an old page could enter another player's new room. Fixed and tested locally (LR-20). Open: apply migration `20261226000000_room_rejoin_identity.sql` and run its verification, **then** deploy, then the Production test.
+- [ ] Backup and restore (OPS-03).
+- [ ] Main Quick Match verification on Supabase: not confirmed.
+- [ ] Add the online rate limits to the standard migration path.
+- [ ] Supabase Auth settings and Realtime private channels (SEC-05, SEC-06).
+- [ ] Supabase and Vercel cost alerts and limits (OPS-04).
+- [ ] Vercel Firewall and IP rate limiting, feasibility (OPS-05).
+- [ ] Load and performance (OPS-02); broader security testing (SEC-07).
+- [ ] PO approval of the public release.
+
+#### Scope
+
 - Production security and privacy review.
 - Cross-device/browser QA, accessibility, performance and operational monitoring.
 - Confirm deployment environment, database backups/recovery and cost limits before release.
@@ -221,12 +259,11 @@ Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/pl
 ## 5. Immediate next actions
 
 1. On a new machine: pull `main`. Project work continues from there.
-2. Done 2026-12-16: Production runs merge commit `7feae06`.
-3. Perform a focused smoke test against the intended environment: landing → Google sign-in → create/join room → two-player match → refresh/re-entry → access-control checks.
-4. Done 2026-12-16: Online MVP Phase 1 is deployed to Production and verified.
-5. For WS-08, execute only WP-00 read-only repository inspection and review its report before authorizing any implementation work package.
-6. Online MVP Phase 2 is in Production and switched on. Next: the two-player test on Production (cases in [Phase 2 Implementation](implementation/active/PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md)), then confirm the Supabase backup. Watch `select public.rps_online_health();`.
-7. Quick Match (Online MVP Phase 3) needs the decisions the design leaves open and its own authorization.
+2. **Next test: SEC-03**, the avatar upload rate limit on Production. The 11th upload within 60 minutes must be refused.
+3. Then test on Production with two real accounts: Google sign-in, Private Room, Quick Match and the ranking after a match (SEC-04, GP-02, PR-01 to PR-06, QM-04 to QM-07, RK-01).
+4. Confirm the Supabase backup and a restore (OPS-03), then the Auth, Realtime, cost and firewall items (SEC-05, SEC-06, OPS-04, OPS-05).
+5. Record each result in the [Test Record](TEST_RECORD.md), and tick it in [Public launch readiness](#public-launch-readiness).
+6. Watch `select public.rps_online_health();`.
 
 ## 6. Working rules
 
@@ -239,4 +276,4 @@ Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/pl
 
 ## 7. Source of truth
 
-This document is the concise status/roadmap snapshot. Detailed product decisions remain in [Product Decision Register](PRODUCT_DECISION_REGISTER.md), and implementation contracts remain in the active specifications. If this snapshot and live implementation differ, verify the current source and latest execution evidence before changing status.
+This document is the concise status/roadmap snapshot. Test results are kept only in the [Test Record](TEST_RECORD.md). Detailed product decisions remain in [Product Decision Register](PRODUCT_DECISION_REGISTER.md), and implementation contracts remain in the active specifications. If this snapshot and live implementation differ, verify the current source and latest execution evidence before changing status.

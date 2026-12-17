@@ -27,9 +27,9 @@
 - Product approval is not architecture approval or implementation authorization.
 - Hybrid Architecture Proposal v1.3 and P2-D01 v0.2 are not approved implementation baselines.
 - Do not implement Online auth, rooms, APIs, DB schema, RLS, Realtime, leaderboard or Facebook sharing until architecture baseline and task are explicitly approved.
-- Online MVP scope, timeouts and room lifecycle follow PO-ON-01 to PO-ON-13 in the Product Decision Register. They are approved but not implemented, and do not authorize implementation.
+- Online MVP scope, timeouts and room lifecycle follow PO-ON-01 to PO-ON-28 in the Product Decision Register; later entries supersede the marked parts of earlier ones. The match clock, the Private Room lifecycle and Quick Match are implemented, merged and deployed to Production; the invitation link is not implemented. Deployed does not mean tested on Production: check `docs/TEST_RECORD.md`. These decisions do not authorize further changes.
 - Do not guess PD-12, PD-14, the invitation token design (AD-16–18) or the open design questions in Architecture Status.
-- Supabase is a POC candidate; do not assume it is configured.
+- Supabase is in use. Local, Preview and Production share one project, so Online tests and SQL act on Production data. Do not run SQL without explicit authorization.
 
 ## Change control
 - Do only the requested task; do not refactor unrelated modules.

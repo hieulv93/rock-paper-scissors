@@ -3,11 +3,12 @@
 **Status:** PO APPROVED — DESIGN BASELINE (PO-ON-14)  
 **Revision:** 3  
 **Approval date:** 2026-12-16  
-**Implementation status:** Phases 1 and 2 were authorized separately and are in Production, switched on (2026-12-16). Phases 3 to 5 are NOT AUTHORIZED; the approval of this design does not authorize implementation, migrations, deployment or configuration changes.  
+**Implementation status:** Phases 1 to 3 (match clock, Private Room lifecycle, Quick Match) are implemented, merged and deployed to Production. Phase 4 (invitation link) is not implemented and not authorized. Phase 5 (release readiness) is open. What is tested on Production is in the [Roadmap](../../PROJECT_STATUS_AND_ROADMAP.md) and the [Test Record](../../TEST_RECORD.md). The approval of this design does not authorize implementation, migrations, deployment or configuration changes.  
+**Superseded since the baseline (2026-12-17):** this text keeps the approved design of 2026-12-16. For Private Rooms, the 3-minute times are 30 seconds (PO-ON-25); the remaining player gets a new 30 seconds after a removal (PO-ON-26); a room with two players does not expire while waiting (PO-ON-27); Room Codes have 5 digits and can be reused after one hour (PO-ON-28). This affects Sections 4, 7, 8, 12 and 15.  
 **Decided after the baseline approval (2026-12-16):** PO-Q1, PO-Q2 and PO-Q13 approved; PO-Q12a authorized, read-only (PO-ON-15 to PO-ON-18). PO-Q12b approved for the Phase 1 match sweep only (PO-ON-19). PO-Q3, PO-Q4 (Private Room part), PO-Q6, PO-Q7 and PO-Q9 approved (PO-ON-20 to PO-ON-24).  
-**Open items:** PO-Q5, PO-Q8 and PO-Q11 remain undecided, and PO-Q12b beyond the Phase 1 match sweep and the Phase 2 room sweep. PO-Q10 is decided and done (2026-12-16). T-1 to T-7 remain open.  
+**Open items:** PO-Q11 remains undecided. PO-Q5 and PO-Q8 have no separate decision record; Quick Match was built on the PO task of 2026-12-17. Also open: PO-Q12b beyond the Phase 1 match sweep and the Phase 2 room sweep. PO-Q10 is decided and done (2026-12-16). T-1 to T-7 remain open.  
 **Baseline inspected:** `main` at `0684a4d0f45a37c064c9c88c436afb5ee8e53cd1`  
-**Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-24 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
+**Product authority:** PO-ON-01 to PO-ON-13 and PO-ON-15 to PO-ON-28 in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md). If this document conflicts with the register, the register wins.
 
 **Labels**
 
@@ -506,10 +507,10 @@ A normally resolved round also resets both streaks, because a streak counts cons
 ### Rejoining after removal — PO APPROVED (PO-Q7, PO-ON-23)
 
 1. Removal deletes the membership, so the removed player is free to start another activity at once.
-2. An old tab that keeps polling gets `ROOM_NOT_FOUND`. **A poll never adds a player back.** The page shows a Rejoin button, which uses the code it already knows.
+2. An old tab that keeps polling gets `ROOM_NOT_FOUND`. **A poll never adds a player back.** The page shows a Rejoin button, which uses the code it already knows. *(Since PR-07 with the room ID; the database accepts only a player who had a seat in that room.)*
 3. Rejoin is a normal join: room open and not expired, seat free, player not in another activity. All of this is checked in one transaction under the room lock and then the player lock.
 4. The returning player always takes seat 2, also if they were Host before. The current Host stays Host.
-5. The room keeps its original expiry. A new pair gets its own 15-second protection, counted from the new join.
+5. The room keeps its original expiry (superseded by PO-ON-26 and PO-ON-27). A new pair gets its own 15-second protection, counted from the new join.
 
 | Situation | Result |
 |---|---|
@@ -518,7 +519,7 @@ A normally resolved round also resets both streaks, because a streak counts cons
 | The match started with another friend | `ROOM_FULL`; the removed player has no access to that match |
 | Room expired or closed | `ROOM_CLOSED`; create a new room |
 
-Repeated leaving and rejoining cannot keep a room alive, because the 3 minutes never change.
+Repeated leaving and rejoining cannot keep a room alive, because the 3 minutes never change. *(No longer true since PO-ON-26.)*
 
 ### Several tabs or devices
 
@@ -617,7 +618,7 @@ Step 4 is the confirmation that makes PO-ON-11 meaningful. It normally takes one
 | Automatic start (PO-ON-05) | The match is created inside either member's poll. No separate start request is needed |
 | Retention (PO-ON-13) | `expires_at = completed_at + 3 min`, set when the match completes. An accepted rematch clears it |
 | Rematch while the requester is gone | Accepting requires the requester to be active. Otherwise the requester would join a match they do not see and lose by timeout (PO-Q9, approved as PO-ON-24) |
-| Expired code (PO-ON-07) | Room rows are kept and `join_code` is unique, so a code is never issued twice |
+| Expired code (PO-ON-07) | Room rows are kept and `join_code` is unique, so a code is never issued twice. *Superseded by PO-ON-28: reuse after one hour. Rejoin therefore names its room (PR-07)* |
 | Formats | Best of 3 and Best of 5. The existing Single Round option stays as it is |
 
 ### 8.3 Quick Match rules

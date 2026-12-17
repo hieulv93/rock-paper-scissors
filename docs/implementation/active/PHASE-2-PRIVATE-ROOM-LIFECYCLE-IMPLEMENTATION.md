@@ -10,6 +10,8 @@ Private Room only: waiting expiry, reconnect, removal and Host transfer, re-entr
 
 ## Approved rules
 
+**The 3-minute times below are the rules as released on 2026-12-16. Since [PO-ON-25](../../PRODUCT_DECISION_REGISTER.md) both are 30 seconds.** PO-ON-26 to PO-ON-28 in the same register replace parts of PO-ON-07, 08 and 21: a new 30 seconds after a removal, no expiry while two players are in the room, and Room Codes that can be reused after one hour. Because of the reuse, Rejoin now names its room (below).
+
 | Rule | Decision |
 |---|---|
 | A room closes 3 minutes after its creation. Nothing extends this | PO-ON-06, 07, 08 |
@@ -75,7 +77,17 @@ Players' requests settle overdue rooms at once; the existing one-minute job does
 
 **Production, 2026-12-16, switch still off:** the new version is live (`/api/online/activity` answers 401 without sign-in; it was 404 before). Computer Mode and the guest access checks passed (70 automated tests), and sign-in opens the Google page.
 
-**Not recorded yet:** a two-player test on Production with `room_lifecycle` on: create, join, automatic start, Host transfer, Rejoin, both expiries, rematch, Return and Leave.
+**Not recorded yet:** a two-player test on Production with `room_lifecycle` on: create, join, automatic start, Host transfer, Rejoin, both expiries, rematch, Return and Leave. Status: [Test Record](../../TEST_RECORD.md), PR-01 to PR-07 and GP-02.
+
+## Rejoin only into the original room (PR-07)
+
+**Status, 2026-12-17:** implemented and tested locally. Migration not applied, not tested on Production.
+
+- **Request:** `POST /api/online/rooms/join` with `code` and `roomId`. With a `roomId` the server never joins by the code alone; an invalid one is refused.
+- **Check in the database:** `rps_rejoin_private_room` accepts only a player who has or had a seat in this room (else `ROOM_NOT_FOUND`), and only while it is open with this code (else `ROOM_CLOSED`). Then the normal join runs with all its rules and limits. If it led to another room, it is undone.
+- **Why a migration:** losing a seat deletes the membership, so nothing said who had been in a room. The table `rps_room_former_members` keeps that.
+- **Order:** 1. `20261226000000_room_rejoin_identity.sql` → 2. `supabase/tests/room_rejoin_verification.sql`, expected `ALL ROOM REJOIN CHECKS PASSED (7 checks) — rolled back intentionally` → 3. application. The application running now works with the migration. The new one without it refuses every Rejoin, but everything else works.
+- **Way back:** `supabase/operations/room_rejoin_rollback.sql`.
 
 ## Environment
 

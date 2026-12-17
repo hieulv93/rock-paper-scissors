@@ -1,5 +1,7 @@
 -- =================================================================================================
--- PROPOSAL — NOT APPROVED, NOT APPLIED. Run by the PO only, after approval.
+-- APPROVED AND APPLIED. The PO ran this file by hand on the shared Supabase project (Preview and Production use the same
+-- one). Its verification passed: docs/TEST_RECORD.md, DB-04. Do not run it there again.
+-- NOT in supabase/migrations: a new database built from that directory does not get these limits.
 -- RPS ARENA — Limits for room codes, new rooms and avatar uploads
 --
 -- Requires 20261225000000_quick_match_rate_limit.sql, and the application of feat/web-security-baseline deployed FIRST:

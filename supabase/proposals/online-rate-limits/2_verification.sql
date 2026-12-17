@@ -1,5 +1,6 @@
 -- =====================================================================================================================
--- PROPOSAL — verification of 1_migration.sql. Run by the PO only, after it, as one statement.
+-- Verification of 1_migration.sql. Run by the PO only, after it, as one statement.
+-- Executed on the shared Supabase project: PASS, 6 checks (docs/TEST_RECORD.md, DB-04).
 --
 -- Creates SYNTHETIC users, impersonates them the way PostgREST does, and ALWAYS ends by raising an exception, so
 -- everything rolls back. Real rooms, players and avatars are not touched.

@@ -4,7 +4,7 @@ This is the active, curated project context for contributors and AI coding agent
 
 ## Current project status
 
-Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for the latest implementation status, merged milestone, deferred features and next actions.
+Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for the latest implementation status, merged milestone, deferred features and next actions. Test results and open tests are in the [Test Record](TEST_RECORD.md).
 
 ## Read first
 
@@ -32,11 +32,11 @@ Start with [Project Status & Product Roadmap](PROJECT_STATUS_AND_ROADMAP.md) for
 | Document | Purpose | Status | Path |
 |---|---|---|---|
 | RPS-010-SPEC V1.0 | Landing Screen V3 implementation specification | PO APPROVED; implemented; visual acceptance recorded | [RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md](implementation/active/RPS-010-Landing-Screen-V3-Implementation-Specification-V1.0.md) |
-| WS-03 Technical Specification V1.0 | Online Private Room match implementation contract | Implementation slices WS-03A–WS-03D completed and merged; current implementation is Single Round | [WS-03-Technical-Specification-V1.0.md](implementation/active/WS-03-Technical-Specification-V1.0.md) |
+| WS-03 Technical Specification V1.0 | Online Private Room match implementation contract | Implementation slices WS-03A–WS-03D completed and merged. Covers the first, Single Round version; Best of 3 and 5 and rematch came later | [WS-03-Technical-Specification-V1.0.md](implementation/active/WS-03-Technical-Specification-V1.0.md) |
 | WS-07A Player Profile Technical Design | Online Player Profile technical design | Design reference; implementation status tracked separately | [WS-07A-Player-Profile-Technical-Design.md](implementation/active/WS-07A-Player-Profile-Technical-Design.md) |
-| WS-08 Leaderboard Technical Design V1.0 | Online Leaderboard ranking, aggregation, API, avatar access, and verification contract | PO APPROVED 2026-12-14; official V1.0 design baseline; implementation not authorized | [WS-08-Leaderboard-Technical-Design-V1.0.md](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md) |
-| WS-08 Leaderboard Implementation Plan V1.0 | Work-package sequence, dependencies, approval gates, and execution rules | PO APPROVED 2026-12-14; WP-00 read-only inspection authorized only | [WS-08-Leaderboard-Implementation-Plan-V1.0.md](implementation/active/WS-08-Leaderboard-Implementation-Plan-V1.0.md) |
-| Online MVP Technical Design V1.0 | Private Room and Quick Match design, in phases | PO APPROVED design baseline; Phase 1 IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS), see the [Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md); Phase 2 DEPLOYED TO PRODUCTION, switched on | [ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md) |
+| WS-08 Leaderboard Technical Design V1.0 | Online Leaderboard ranking, aggregation, API, avatar access, and verification contract | PO APPROVED 2026-12-14; official V1.0 design baseline; implemented, merged and deployed to Production; ranking after a real Production match not tested | [WS-08-Leaderboard-Technical-Design-V1.0.md](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md) |
+| WS-08 Leaderboard Implementation Plan V1.0 | Work-package sequence, dependencies, approval gates, and execution rules | PO APPROVED 2026-12-14; historical plan, the leaderboard is implemented and deployed | [WS-08-Leaderboard-Implementation-Plan-V1.0.md](implementation/active/WS-08-Leaderboard-Implementation-Plan-V1.0.md) |
+| Online MVP Technical Design V1.0 | Private Room and Quick Match design, in phases | PO APPROVED design baseline; Phase 1 IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS), see the [Runbook](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md); Phase 2 (Private Room lifecycle) and Phase 3 (Quick Match) IMPLEMENTED – MERGED – DEPLOYED TO PRODUCTION; on Production only their rate limits are tested. Phase 4 (invitation link) not implemented | [ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md](implementation/active/ONLINE-MVP-TECHNICAL-DESIGN-V1.0.md) |
 | Phase 2 Private Room Lifecycle | Rules, components, old records, tests and activation order | IMPLEMENTED – DEPLOYED TO PRODUCTION – SWITCHED ON; merge commit `7feae06`; two-player test on Production not recorded yet | [PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md](implementation/active/PHASE-2-PRIVATE-ROOM-LIFECYCLE-IMPLEMENTATION.md) |
 | Phase 1 Match Clock Runbook | Manual migration, activation and background sweep steps; verification record | IMPLEMENTED – DEPLOYED TO PRODUCTION – PRODUCTION VERIFIED (PASS); merge commit `04ca9ba` | [PHASE-1-MATCH-CLOCK-RUNBOOK.md](implementation/active/PHASE-1-MATCH-CLOCK-RUNBOOK.md) |
 

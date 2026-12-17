@@ -1,5 +1,5 @@
 -- =================================================================================================
--- PROPOSAL — rollback of 1_migration.sql. Run by the PO only.
+-- Rollback of 1_migration.sql. NOT EXECUTED: the limits are in use. Run by the PO only, if they must be removed.
 --
 -- Gives the original functions their names and privileges back and removes the new table, which holds nothing but the
 -- times of recent attempts. Rooms, matches and avatars are not changed. The deployed application works with both states.
