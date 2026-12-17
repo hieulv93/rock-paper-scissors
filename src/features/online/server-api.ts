@@ -22,6 +22,7 @@ export {
   isRoomId,
   isRoundAttempt,
   isRoundNumber,
+  isSearchId,
   normalizeJoinCode,
 } from "./room-code";
 
@@ -74,8 +75,47 @@ export type RoomStateView = {
 /** Phase 2: one answer of the room sync. `removed`: the caller was away too long and has lost the seat. */
 export type RoomSyncView = { room: RoomStateView | null; match: MatchStateView | null; removed: boolean };
 
-/** Phase 2: what the caller is in now: an open room before its match, or an active match. */
-export type OnlineActivityView = { kind: "room" | "match"; roomId: string; matchId: string | null };
+/**
+ * Phase 2: what the caller is in now: an open room before its match, or an active match (`roomId` is null for a Quick
+ * Match). Quick Match adds a live search, which has only a `requestId`.
+ */
+export type OnlineActivityView =
+  | { kind: "room" | "match"; roomId: string | null; matchId: string | null }
+  | { kind: "search"; roomId: null; matchId: null; requestId: string };
+
+/** Quick Match: live while "searching" or "paired"; the others are final. "dropped": did not start the found match in time. */
+export type QuickMatchStatus = "searching" | "paired" | "matched" | "cancelled" | "expired" | "dropped";
+
+/** Quick Match: the caller's own search. No user IDs, and nothing about other players except the found opponent. */
+export type QuickMatchView = {
+  requestId: string;
+  status: QuickMatchStatus;
+  stateVersion: number;
+  createdAt: string;
+  /** When the search ends, 3 minutes after it began; a found opponent does not extend it. */
+  expiresAt: string;
+  serverNow: string;
+  /** How often a found opponent did not start, so this player searched on. */
+  failedPairs: number;
+  /** Only once "matched": both players pressed START MATCH and the match exists. */
+  matchId: string | null;
+  /** Only while "paired". */
+  pair: {
+    pairId: string;
+    /** Until then both must press START MATCH. */
+    startBy: string;
+    viewerStarted: boolean;
+    opponentStarted: boolean;
+    opponent: { displayName: string; avatarUrl: string | null; avatarUrlExpiresAt: string | null };
+  } | null;
+};
+
+/** The database's answer (server-only): the opponent's opaque avatar key is replaced by a signed URL. */
+type QuickMatchRecord = Omit<QuickMatchView, "pair"> & {
+  pair:
+    | (Omit<NonNullable<QuickMatchView["pair"]>, "opponent"> & { opponent: { displayName: string; avatarKey: string | null } })
+    | null;
+};
 
 export type OnlineResult<T> = { ok: true; data: T } | { ok: false; code: OnlineErrorCode };
 
@@ -200,7 +240,8 @@ export type RematchStateView = {
 
 /** WS-06: the caller's room and its latest match (null without one) after leaving. */
 export type LeaveRoomView = {
-  room: RoomStateView;
+  /** Null for a Quick Match, which has no room. */
+  room: RoomStateView | null;
   match: MatchStateView | null;
   /** Phase 1: false when the room has moved on to another match than the page showed; nothing was changed. */
   accepted?: boolean;
@@ -391,6 +432,76 @@ export async function leaveRoom(
     if (checked.ok || checked.code !== "FEATURE_OFF") return checked;
   }
   return callRpc<LeaveRoomView>(supabase, "rps_leave_room", { p_room_id: roomId });
+}
+
+/** Quick Match: only the whitelisted fields leave the server; a failed avatar becomes null, never an error. */
+async function toQuickMatchView(
+  supabase: ServerSupabase,
+  result: OnlineResult<QuickMatchRecord>,
+): Promise<OnlineResult<QuickMatchView>> {
+  if (!result.ok) return result;
+  const { requestId, status, stateVersion, createdAt, expiresAt, serverNow, failedPairs, matchId, pair } = result.data;
+  const search = { requestId, status, stateVersion, createdAt, expiresAt, serverNow, failedPairs, matchId };
+  if (!pair) return { ok: true, data: { ...search, pair: null } };
+
+  const { pairId, startBy, viewerStarted, opponentStarted, opponent } = pair;
+  const names = await lookupAvatarObjectNames([opponent.avatarKey]);
+  const signed = await signAvatarUrls(supabase, [...names.values()]);
+  const avatar = opponent.avatarKey ? signed.get(names.get(opponent.avatarKey) ?? "") : undefined;
+  return {
+    ok: true,
+    data: {
+      ...search,
+      pair: {
+        pairId,
+        startBy,
+        viewerStarted,
+        opponentStarted,
+        opponent: {
+          displayName: opponent.displayName,
+          avatarUrl: avatar?.url ?? null,
+          avatarUrlExpiresAt: avatar?.expiresAt ?? null,
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Quick Match: start searching. Nothing is sent: the player comes from the session, the opponent is chosen by the
+ * database. ALREADY_ACTIVE while the player searches (also in another tab), is in a room or in a match.
+ */
+export async function startQuickMatchSearch(supabase: ServerSupabase) {
+  return toQuickMatchView(supabase, await callOptionalRpc<QuickMatchRecord>(supabase, "rps_search_start", {}));
+}
+
+/** Quick Match: the caller's search now. Also the proof that the player is connected; only connected players are paired. */
+export async function syncQuickMatchSearch(supabase: ServerSupabase, requestId: string) {
+  return toQuickMatchView(
+    supabase,
+    await callOptionalRpc<QuickMatchRecord>(supabase, "rps_search_sync", { p_request_id: requestId }),
+  );
+}
+
+/** Quick Match START MATCH for exactly this pair; the match exists once both players pressed. Safe to repeat. */
+export async function confirmQuickMatch(supabase: ServerSupabase, requestId: string, pairId: string) {
+  return toQuickMatchView(
+    supabase,
+    await callOptionalRpc<QuickMatchRecord>(supabase, "rps_search_confirm", { p_request_id: requestId, p_pair_id: pairId }),
+  );
+}
+
+/** Quick Match: cancel the search, also after an opponent was found. If the match already exists, the answer names it. */
+export async function cancelQuickMatchSearch(supabase: ServerSupabase, requestId: string) {
+  return toQuickMatchView(
+    supabase,
+    await callOptionalRpc<QuickMatchRecord>(supabase, "rps_search_cancel", { p_request_id: requestId }),
+  );
+}
+
+/** Quick Match: leave the running match; the opponent wins by forfeit. A Private Room match is left through its room. */
+export function leaveQuickMatch(supabase: ServerSupabase, matchId: string) {
+  return callOptionalRpc<MatchStateView>(supabase, "rps_leave_match", { p_match_id: matchId });
 }
 
 /**

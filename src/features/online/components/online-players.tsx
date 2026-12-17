@@ -23,7 +23,7 @@ const STATUS_ORDER: LobbyStatus[] = ["online", "in_room", "in_match"];
  * WS-09 Online Players in the Lobby: who is connected and what their tabs show (Realtime Presence), with the name, avatar
  * and match state the server reads from the database (see lobbyStatus). Leaving a match, a room or Online is shown at
  * once; joining and a new match after the next read. Every failure stays inside this section, the rest of
- * the Lobby keeps working. A panel of its own next to the Lobby card: beside it on desktop, below it otherwise.
+ * the Lobby keeps working. A panel of its own below the Lobby card.
  */
 export function OnlinePlayers() {
   const { status, selfKey, keys, places, revision } = useOnlinePresence();
@@ -132,13 +132,15 @@ export function OnlinePlayers() {
 }
 
 /**
- * Desktop page width for the Lobby (at most 42.5rem) and the Online Players sidebar. The logo and "Back to Computer Mode"
- * leave out the sidebar column (19rem + 1.5rem gap, .online-lobby-layout), so they are centred on the Lobby card.
- * See LobbyWidePageStyle.
+ * Page rules for the Lobby only: a wide page on desktop, and room for the two round corner buttons beside the logo on
+ * phones. See LobbyWidePageStyle.
  */
-export const LOBBY_WIDE_PAGE_CSS = `@media (min-width: 1024px) {
-  .online-page:has(> .online-lobby-layout) { width: min(100%, 63rem); }
-  .online-page:has(> .online-lobby-layout) > :is(header, .online-footer) { padding-right: 20.5rem; }
+export const LOBBY_WIDE_PAGE_CSS = `.online-page:has(> .online-lobby-layout) .online-heading__logo { width: min(100% - 8rem, 18rem); }
+@media (max-width: 767.98px) {
+  .online-page:has(> .online-lobby-layout) { margin-block: 0 auto; }
+}
+@media (min-width: 768px) {
+  .online-page:has(> .online-lobby-layout) { width: min(100%, 66rem); }
 }`;
 
 /**

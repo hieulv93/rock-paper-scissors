@@ -1,48 +1,60 @@
 "use client";
 
-import Link from "next/link";
+import { useOnlinePresence } from "./presence-provider";
 import { ProfileAvatar } from "./profile-avatar";
 import { useSharedProfile } from "./profile-provider";
 
+const CONNECTION = {
+  idle: "Connecting…",
+  connecting: "Connecting…",
+  connected: "Online",
+  reconnecting: "Reconnecting…",
+  unavailable: "Status unavailable",
+} as const;
+
 /**
- * WS-07A.3 entry point in the Online Lobby: the signed-in player's avatar and Display Name with an EDIT PROFILE link to
- * Profile Settings. No email, provider data or RPS User ID. The profile is shared with the other Online screens
- * (ProfileStore), so a change made in Profile Settings is here on return; it is read again when the Lobby is shown and
- * it is no longer recent, just before the signed avatar URL expires, and when the image fails to load. The signed URL
- * lives in memory only. A failed read never blocks the Lobby: the link to Profile Settings stays available.
+ * The signed-in player in the Online Lobby: avatar, Display Name and whether other players see them online. No email,
+ * provider data or RPS User ID. The profile is shared with the other Online screens (ProfileStore), so a change made in
+ * Profile Settings is here on return; it is read again when the Lobby is shown and it is no longer recent, just before the
+ * signed avatar URL expires, and when the image fails to load. The signed URL lives in memory only. A failed read never
+ * blocks the Lobby.
  */
 export function ProfileSummary({ fetchImpl }: { fetchImpl?: typeof fetch } = {}) {
   const { profile, shownAvatarUrl, errorCode, store, reload } = useSharedProfile({ fetchImpl });
+  const { status } = useOnlinePresence();
   const failed = errorCode !== null;
 
   return (
-    <div className="profile-summary" data-testid="profile-summary" aria-busy={!profile && !failed}>
-      {profile ? (
-        <ProfileAvatar
-          avatarUrl={shownAvatarUrl}
-          onError={() => {
-            store.markBroken(shownAvatarUrl);
-            reload();
-          }}
-        />
-      ) : (
-        <span className="profile-avatar profile-avatar--medium profile-avatar--placeholder" aria-hidden="true" />
-      )}
-      <p className="profile-summary__name" data-testid="profile-summary-name">
+    <div className="profile-summary" data-testid="profile-summary" data-presence={status} aria-busy={!profile && !failed}>
+      <span className="profile-summary__avatar">
         {profile ? (
-          <>
-            <span className="profile-summary__label">Playing as</span>{" "}
-            <span className="profile-summary__display-name">{profile.displayName}</span>
-          </>
-        ) : failed ? (
-          <span className="profile-summary__label">Your profile could not be loaded.</span>
+          <ProfileAvatar
+            avatarUrl={shownAvatarUrl}
+            size="large"
+            onError={() => {
+              store.markBroken(shownAvatarUrl);
+              reload();
+            }}
+          />
         ) : (
-          <span className="profile-summary__label">Loading profile…</span>
+          <span className="profile-avatar profile-avatar--large profile-avatar--placeholder" aria-hidden="true" />
         )}
-      </p>
-      <Link href="/online/profile" className="profile-summary__edit" data-testid="edit-profile">
-        Edit profile
-      </Link>
+        <span className="profile-summary__dot" aria-hidden="true" />
+      </span>
+      <div className="profile-summary__text">
+        <p className="profile-summary__name" data-testid="profile-summary-name">
+          {profile ? (
+            <span className="profile-summary__display-name">{profile.displayName}</span>
+          ) : (
+            <span className="profile-summary__label">
+              {failed ? "Your profile could not be loaded." : "Loading profile…"}
+            </span>
+          )}
+        </p>
+        <p className="profile-summary__status" data-testid="profile-summary-status">
+          {CONNECTION[status]}
+        </p>
+      </div>
     </div>
   );
 }

@@ -42,7 +42,9 @@ export function useLeaveToLobby() {
 
   const finishLeaving = useCallback(
     ({ room, match }: LeaveRoomView, show: () => void) => {
-      const left = room.status === "closed" && (room.closedBySeat === room.viewerSeat || !match);
+      const left = room
+        ? room.status === "closed" && (room.closedBySeat === room.viewerSeat || !match)
+        : match !== null && match.forfeitedSeat === match.viewerSeat; // Quick Match
       // A player who is already on another page stays there.
       if (left && visible.current) {
         showWhenHidden.current = show;
@@ -76,7 +78,8 @@ export function LeaveRoom({
   label = "Leave room",
   backToLobbyTestId,
 }: {
-  roomId: string;
+  /** Null for a Quick Match: then `expectedMatchId` is the match to leave. */
+  roomId: string | null;
   /** An active match: leaving ends it by forfeit (the opponent wins). */
   forfeit: boolean;
   /**
@@ -109,14 +112,14 @@ export function LeaveRoom({
     onLeavingChange?.(true);
     setError(null);
     try {
-      const response = await fetch(`/api/online/rooms/${roomId}/leave`, {
+      const response = await fetch(roomId ? `/api/online/rooms/${roomId}/leave` : `/api/online/matches/${expectedMatchId}/leave`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ expectedMatchId }),
       });
       const payload = (await response.json().catch(() => ({}))) as LeaveResponse;
-      if (response.ok && payload.room) {
-        onLeft({ room: payload.room, match: payload.match ?? null, accepted: payload.accepted });
+      if (response.ok && (payload.room || (!roomId && payload.match))) {
+        onLeft({ room: payload.room ?? null, match: payload.match ?? null, accepted: payload.accepted });
         return;
       }
       onLeavingChange?.(false);
@@ -169,9 +172,11 @@ export function LeaveRoom({
   }
 
   return (
-    <div role="group" aria-label="Leave room" className="online-leave" data-testid="leave-room-confirm">
+    <div role="group" aria-label={roomId ? "Leave room" : "Leave match"} className="online-leave" data-testid="leave-room-confirm">
       <p className="online-leave__question">
-        {forfeit
+        {!roomId
+          ? "Leave the match? It ends now and you lose by forfeit."
+          : forfeit
           ? "Leave the room? The match ends now and you lose by forfeit."
           : "Leave the room? The room will be closed."}
       </p>

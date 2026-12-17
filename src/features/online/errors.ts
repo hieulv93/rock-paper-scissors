@@ -46,6 +46,9 @@ export const ONLINE_ERRORS = {
   ALREADY_ACTIVE: 409,
   OPPONENT_AWAY: 409,
   OPPONENT_BUSY: 409,
+  // Quick Match: no such search of this player; the request or pair ID is malformed.
+  SEARCH_NOT_FOUND: 404,
+  INVALID_SEARCH_ID: 400,
   // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
   INVALID_DISPLAY_NAME: 400,
   // WS-07A.2 Avatar upload / private Storage.

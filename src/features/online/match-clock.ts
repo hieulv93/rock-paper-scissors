@@ -55,6 +55,14 @@ export function timeLeft(deadline: string | null | undefined, now: number | null
   return Number.isNaN(seconds) ? null : `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** "00:24" since `from`, at most until `end`; null without server time. */
+export function elapsedTime(from: string, end: string, now: number | null): string | null {
+  if (now === null) return null;
+  const seconds = Math.max(0, Math.floor((Math.min(now, Date.parse(end)) - Date.parse(from)) / 1000));
+  if (Number.isNaN(seconds)) return null;
+  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
 /** How far the server clock is ahead of this device's clock. `measured`: from a timed request, not only a guess. */
 export type ClockOffset = { ms: number; measured: boolean };
 

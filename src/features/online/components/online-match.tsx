@@ -18,6 +18,7 @@ import { BackToLobby } from "./back-to-lobby";
 import { LeaveRoom, useLeaveToLobby } from "./leave-room";
 import { matchErrorMessage } from "./messages";
 import { OnlineErrorScreen } from "./online-error-screen";
+import { FindNewMatch } from "./quick-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
 import { useServerTime } from "./use-server-time";
@@ -174,6 +175,7 @@ function panelsFor(
   view: MatchViewModel,
   showRoundResult: boolean,
   clock: MatchClock | null,
+  quick: boolean,
 ): { you: PanelData; opponent: PanelData } {
   if (view.phase === "cancelled" || view.phase === "unsupported") {
     const panel: PanelData = { move: null, status: "—", winner: false };
@@ -184,7 +186,7 @@ function panelsFor(
     const left = (isYou: boolean) => view.forfeit?.byViewer === isYou;
     const panel = (isYou: boolean): PanelData => ({
       move: null,
-      status: left(isYou) ? "Left the room" : "Wins by forfeit",
+      status: left(isYou) ? (quick ? "Left the match" : "Left the room") : "Wins by forfeit",
       winner: !left(isYou),
     });
     return { you: panel(true), opponent: panel(false) };
@@ -233,6 +235,9 @@ function panelsFor(
  * result with Next Round, the move countdown, the replay after nobody played and the cancelled match. The page asks
  * through the sync route and only displays the server's times: it opens the buttons at the opening time and closes them
  * at the deadline, but the database alone decides what counts. A match without a clock behaves exactly as before.
+ *
+ * Quick Match: the same match without a room. Leaving it forfeits the match itself, and afterwards there is no rematch
+ * but a new search (PO-ON-12).
  */
 export function OnlineMatch({
   initialMatch,
@@ -429,7 +434,8 @@ export function OnlineMatch({
     playing &&
     view.lastRound !== null &&
     (clock ? onBreak && !clock.replay : view.lastRound.round > seenRounds);
-  const panels = panelsFor(view, showRoundResult, clock);
+  const quick = match.sourceType === "quick_match";
+  const panels = panelsFor(view, showRoundResult, clock, quick);
   // The stage of play on screen; with a clock, moves are offered only while the round is open.
   const phase = showRoundResult
     ? "round-result"
@@ -641,9 +647,13 @@ export function OnlineMatch({
       {view.forfeit ? (
         // WS-06: who left (by seat role, the same for both players) and the forfeit result for this viewer.
         <p className="online-match__forfeit" data-testid="match-forfeit" data-leaver-seat={view.forfeit.leaverSeat}>
-          {view.forfeit.byViewer
-            ? "You left the room. You lose by forfeit."
-            : `${SEAT_ROLE_LABEL[view.forfeit.leaverSeat]} left the room. You win by forfeit!`}
+          {quick
+            ? view.forfeit.byViewer
+              ? "You left the match. You lose by forfeit."
+              : "Your opponent left the match. You win by forfeit!"
+            : view.forfeit.byViewer
+              ? "You left the room. You lose by forfeit."
+              : `${SEAT_ROLE_LABEL[view.forfeit.leaverSeat]} left the room. You win by forfeit!`}
         </p>
       ) : null}
 
@@ -665,7 +675,8 @@ export function OnlineMatch({
             Match cancelled
           </p>
           <p className="online-match__notice">
-            Nobody played twice in a row. The match does not count as a win, draw or loss, and the room is closed.
+            Nobody played twice in a row. The match does not count as a win, draw or loss
+            {quick ? "." : ", and the room is closed."}
           </p>
         </div>
       ) : null}
@@ -707,7 +718,12 @@ export function OnlineMatch({
       ) : null}
 
       {!playing ? (
-        view.forfeit || !completed ? (
+        quick ? (
+          <div className="online-match__after">
+            {view.phase === "unsupported" ? null : <FindNewMatch />}
+            {lobbyLink}
+          </div>
+        ) : view.forfeit || !completed ? (
           // WS-06: the room is closed; no rematch. Also after a cancelled match.
           lobbyLink
         ) : (
@@ -721,7 +737,7 @@ export function OnlineMatch({
         )
       ) : (
         <div className="online-match__exits">
-          {match.roomId ? (
+          {match.roomId || quick ? (
             // WS-06: Back to Lobby ends the match by forfeit, after a confirmation. Anything else (browser back, refresh,
             // closing the tab, a lost connection) keeps the match: it can be resumed.
             <LeaveRoom

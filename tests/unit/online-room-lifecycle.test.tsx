@@ -226,7 +226,8 @@ describe("Phase 2 Lobby: one activity at a time", () => {
     render(<RoomLobby />);
     await tick(0);
     expect(screen.getByTestId("activity-return")).toHaveAttribute("href", `/online/room/${ROOM_ID}`);
-    expect(screen.getByTestId("create-room")).toBeDisabled();
+    expect(screen.getByTestId("quick-match-search")).toBeDisabled();
+    expect(screen.getByTestId("open-create-room")).toBeDisabled();
     expect(screen.getByTestId("join-private-room")).toBeDisabled();
 
     expect(screen.getByTestId("online-activity")).toHaveTextContent(/^In matchReturn to matchLeave match$/);
@@ -238,7 +239,7 @@ describe("Phase 2 Lobby: one activity at a time", () => {
     await tick(0);
     expect(calls.find((call) => call.url === `${ROOM}/leave`)?.body).toEqual({ expectedMatchId: MATCH_ID });
     expect(screen.queryByTestId("online-activity")).toBeNull();
-    expect(screen.getByTestId("create-room")).toBeEnabled();
+    expect(screen.getByTestId("open-create-room")).toBeEnabled();
   });
 
   it("shows the activity when the server refuses a second one", async () => {
@@ -247,6 +248,7 @@ describe("Phase 2 Lobby: one activity at a time", () => {
     await tick(0);
     routes["/api/online/activity"] = () => json({ activity: { kind: "room", roomId: ROOM_ID, matchId: null } });
     routes["/api/online/rooms"] = () => json({ error: { code: "ALREADY_ACTIVE" } }, 409);
+    fireEvent.click(screen.getByTestId("open-create-room"));
     fireEvent.click(screen.getByTestId("create-room"));
     await tick(0);
     expect(screen.getByRole("alert")).toHaveTextContent("already in another room or match");

@@ -593,7 +593,7 @@ describe("WS-08 WP-05 Leaderboard page and Lobby entry", () => {
     const lobby = screen.getByTestId("online-lobby");
     expect(within(lobby).getByTestId("profile-summary")).toBeInTheDocument();
     expect(within(lobby).getByTestId("open-leaderboard")).toHaveAttribute("href", "/online/leaderboard");
-    expect(within(lobby).getByRole("link", { name: "RPS RANKING" })).toBeInTheDocument();
+    expect(within(lobby).getByRole("link", { name: "Ranking" })).toBeInTheDocument();
     vi.unstubAllGlobals();
   });
 });

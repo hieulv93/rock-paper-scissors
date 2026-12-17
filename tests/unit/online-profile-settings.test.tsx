@@ -753,8 +753,7 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(block).toMatch(/\.profile-settings__form \{[^}]*grid-template-columns: minmax\(0, 1fr\);/); // one column; two on desktop
     expect(block).toMatch(/\.online-page \.profile-settings__action \{[^}]*min-height: 50px;/); // BACK and SAVE
     expect(block).toMatch(/\.profile-settings__photo \{[^}]*--photo-size: 7rem;/);
-    expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: nowrap;/);
-    expect(block).toMatch(/\.online-page \.profile-summary__edit \{[^}]*min-height: 44px;/);
+    expect(css).toMatch(/\.online-page \.lobby-nav__item \{[^}]*min-height: 48px;/); // Lobby: Ranking, Profile Settings
     expect(css).toMatch(/\.online-page \.online-action \{[^}]*min-height: 44px;/);
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
@@ -825,21 +824,20 @@ describe("WS-07A.3 Profile Settings – Activity (preserved route)", () => {
 });
 
 describe("WS-07A.3 Lobby entry point", () => {
-  it("shows the player's avatar and Display Name with EDIT PROFILE", async () => {
+  it("shows the player's avatar and Display Name, and the online status", async () => {
     const server = api({ "GET /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "Ana" }))] });
     render(<ProfileSummary fetchImpl={server.fetchImpl} />);
 
     expect(screen.getByTestId("profile-summary-name")).toHaveTextContent("Loading profile…");
     expect(await screen.findByText("Ana")).toBeVisible();
     expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", PHOTO);
-    expect(screen.getByRole("link", { name: "Edit profile" })).toHaveAttribute("href", "/online/profile");
+    expect(screen.getByTestId("profile-summary-status")).toHaveTextContent("Connecting…"); // "Online" only once connected
   });
 
-  it("a failed read never blocks the Lobby: Edit profile stays available", async () => {
+  it("a failed read is said, without blocking the Lobby", async () => {
     const server = api({ "GET /api/online/profile": [() => fail("SERVER_ERROR", 500)] });
     render(<ProfileSummary fetchImpl={server.fetchImpl} />);
     expect(await screen.findByText("Your profile could not be loaded.")).toBeVisible();
-    expect(screen.getByRole("link", { name: "Edit profile" })).toBeVisible();
   });
 
   it("refreshes a broken avatar URL with the RPS ARENA logo in between", async () => {
@@ -861,8 +859,8 @@ describe("WS-07A.3 Lobby entry point", () => {
     const lobby = screen.getByTestId("online-lobby");
     const summary = within(lobby).getByTestId("profile-summary");
     expect(await within(summary).findByText("Lobby Name")).toBeVisible();
-    expect(within(lobby).getByRole("link", { name: "Edit profile" })).toHaveAttribute("href", "/online/profile");
-    expect(within(lobby).getByRole("button", { name: "Create private room" })).toBeEnabled();
+    expect(within(lobby).getByRole("link", { name: "Profile Settings" })).toHaveAttribute("href", "/online/profile");
+    expect(within(lobby).getByRole("button", { name: "Create room" })).toBeEnabled();
     expect(document.body).not.toHaveTextContent(fake.rpsUserId!);
   });
 

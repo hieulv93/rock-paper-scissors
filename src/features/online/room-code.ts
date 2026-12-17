@@ -29,6 +29,11 @@ export function isRematchId(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw);
 }
 
+/** Quick Match: a search request ID or a pair ID (UUID). */
+export function isSearchId(raw: unknown): raw is string {
+  return typeof raw === "string" && UUID.test(raw);
+}
+
 /** WS-09: a player's opaque presence key (UUID, lower case). */
 export function isPresenceKey(raw: unknown): raw is string {
   return typeof raw === "string" && UUID.test(raw) && raw === raw.toLowerCase();

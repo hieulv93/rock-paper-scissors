@@ -382,7 +382,7 @@ export function RoomView({
           onLeavingChange={onLeavingChange}
           onLeft={(result) =>
             finishLeaving(result, () => {
-              setRoom(result.room);
+              if (result.room) setRoom(result.room);
               if (result.match) setMatch(result.match);
             })
           }

@@ -35,6 +35,23 @@ export function roomErrorMessage(code: string | undefined): string {
   return (code && roomErrorMessages[code]) || "Something went wrong. Please try again.";
 }
 
+/** Quick Match: messages for the stable error codes of a search. */
+export const quickMatchErrorMessages: Record<string, string> = {
+  NOT_AUTHENTICATED: "Your session has ended. Please sign in again.",
+  IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
+  FEATURE_OFF: "Quick Match is not available right now. You can still play with a friend.",
+  ALREADY_ACTIVE: "You are already in a room or match. Return to it or leave it first.",
+  SEARCH_NOT_FOUND: "That search no longer exists. Please search again.",
+  MATCH_NOT_FOUND: "Match not found.",
+  NOT_CONFIGURED: "Online play is not configured in this environment.",
+  FORBIDDEN_ORIGIN: "Request rejected.",
+  NETWORK_ERROR: "Connection problem. Please try again.",
+};
+
+export function quickMatchErrorMessage(code: string | undefined): string {
+  return (code && quickMatchErrorMessages[code]) || "Something went wrong. Please try again.";
+}
+
 export const matchErrorMessages: Record<string, string> = {
   NOT_AUTHENTICATED: "Please sign in first.",
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
