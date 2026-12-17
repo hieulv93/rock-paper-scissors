@@ -10,18 +10,10 @@ import { OnlinePlayers } from "./online-players";
 import { LoginScreen } from "./login-screen";
 import { ProfileSummary } from "./profile-summary";
 import { RoomLobby } from "./room-lobby";
+import { SessionRecheck } from "./session-recheck";
+import { SignOutForm } from "./sign-out-form";
 
 type OnlineHomeProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
-
-function SignOutForm({ className }: { className?: string }) {
-  return (
-    <form method="post" action="/auth/sign-out" className={className}>
-      <button type="submit" className="online-button online-button--utility online-button--small" data-testid="sign-out">
-        Sign out
-      </button>
-    </form>
-  );
-}
 
 /**
  * The way out of Online, at /online only (Lobby, or Login when signed out). Rendered here and not in the shared /online
@@ -67,7 +59,14 @@ async function onlineHomeScreen({ searchParams }: OnlineHomeProps) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return <LoginScreen configured authError={authError} next={next} />;
+  if (!user) {
+    return (
+      <>
+        <LoginScreen configured authError={authError} next={next} />
+        <SessionRecheck rendered="signed-out" stamp={crypto.randomUUID()} />
+      </>
+    );
+  }
 
   const rpsUser = await getCurrentRpsUserId(supabase);
   if (!rpsUser.ok || !rpsUser.data) {
@@ -77,6 +76,7 @@ async function onlineHomeScreen({ searchParams }: OnlineHomeProps) {
           {identityUnavailableMessage}
         </p>
         <SignOutForm />
+        <SessionRecheck rendered="unknown" stamp={crypto.randomUUID()} />
       </section>
     );
   }
@@ -92,7 +92,6 @@ async function onlineHomeScreen({ searchParams }: OnlineHomeProps) {
             {/* WS-08 WP-05: entry point to the Online Leaderboard, below the two room actions. */}
             <Link
               href={LEADERBOARD_PATH}
-              prefetch={false}
               className="leaderboard-entry"
               aria-label="RPS RANKING"
               aria-describedby="open-leaderboard-description"
@@ -115,6 +114,7 @@ async function onlineHomeScreen({ searchParams }: OnlineHomeProps) {
       />
       {/* Beside the Lobby on desktop, below it on tablet and mobile (online.css). */}
       <OnlinePlayers />
+      <SessionRecheck rendered="signed-in" stamp={crypto.randomUUID()} />
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { getCurrentRpsUserId } from "../server-api";
 import { authErrorMessages, identityUnavailableMessage } from "./messages";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { ProfileSettings } from "./profile-settings";
+import { SessionRecheck } from "./session-recheck";
 
 export const PROFILE_PATH = "/online/profile";
 
@@ -24,19 +25,27 @@ export async function ProfileScreen() {
   } = await supabase.auth.getUser();
   if (!user) {
     return (
-      <p className="online-card online-note" data-testid="profile-sign-in-required">
-        Please{" "}
-        <Link href={`/online?next=${encodeURIComponent(PROFILE_PATH)}`} prefetch={false}>
-          sign in
-        </Link>{" "}
-        to edit your profile. You will come back here afterwards.
-      </p>
+      <>
+        <p className="online-card online-note" data-testid="profile-sign-in-required">
+          Please{" "}
+          <Link href={`/online?next=${encodeURIComponent(PROFILE_PATH)}`} prefetch={false}>
+            sign in
+          </Link>{" "}
+          to edit your profile. You will come back here afterwards.
+        </p>
+        <SessionRecheck rendered="signed-out" stamp={crypto.randomUUID()} />
+      </>
     );
   }
 
   const rpsUser = await getCurrentRpsUserId(supabase);
   if (!rpsUser.ok || !rpsUser.data) {
-    return <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />;
+    return (
+      <>
+        <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />
+        <SessionRecheck rendered="unknown" stamp={crypto.randomUUID()} />
+      </>
+    );
   }
 
   return (
@@ -44,6 +53,7 @@ export async function ProfileScreen() {
       {/* Computer Mode's background artwork, as on the Lobby. */}
       <LandingBackground />
       <ProfileSettings />
+      <SessionRecheck rendered="signed-in" stamp={crypto.randomUUID()} />
     </>
   );
 }

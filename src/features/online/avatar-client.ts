@@ -379,6 +379,21 @@ export async function fetchProfile(fetchImpl: typeof fetch = fetch): Promise<Pro
   }
 }
 
+/**
+ * Every response signs an avatar again. The earlier URL and its expiry if it shows the same photo and is valid for more
+ * than another minute, so the browser does not download the photo again; otherwise null. A new photo has a new path.
+ */
+export function reusableAvatarUrl(
+  previous: Pick<ProfileView, "avatarUrl" | "avatarUrlExpiresAt">,
+  next: Pick<ProfileView, "avatarUrl">,
+  now: number = Date.now(),
+): { avatarUrl: string; avatarUrlExpiresAt: string } | null {
+  const { avatarUrl, avatarUrlExpiresAt } = previous;
+  if (!avatarUrl || !avatarUrlExpiresAt || !next.avatarUrl) return null;
+  if (avatarUrl.split("?")[0] !== next.avatarUrl.split("?")[0]) return null;
+  return Date.parse(avatarUrlExpiresAt) - now > 60_000 ? { avatarUrl, avatarUrlExpiresAt } : null;
+}
+
 /** Milliseconds until the profile should be fetched again for a fresh avatar URL (one minute early); null if none. */
 export function avatarRefreshDelay(
   profile: Pick<ProfileView, "avatarUrl" | "avatarUrlExpiresAt">,

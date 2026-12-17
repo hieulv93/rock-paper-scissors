@@ -3,6 +3,7 @@ import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { authErrorMessages, identityUnavailableMessage } from "./messages";
 import { OnlineErrorScreen } from "./online-error-screen";
+import { SessionRecheck } from "./session-recheck";
 import { Leaderboard } from "./leaderboard";
 
 /**
@@ -25,13 +26,19 @@ export async function LeaderboardScreen() {
       <>
         <LandingBackground />
         <Leaderboard key="guest" guest />
+        <SessionRecheck rendered="signed-out" stamp={crypto.randomUUID()} />
       </>
     );
   }
 
   const rpsUser = await getCurrentRpsUserId(supabase);
   if (!rpsUser.ok || !rpsUser.data) {
-    return <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />;
+    return (
+      <>
+        <OnlineErrorScreen message={identityUnavailableMessage} testId="online-identity-problem" />
+        <SessionRecheck rendered="unknown" stamp={crypto.randomUUID()} />
+      </>
+    );
   }
 
   return (
@@ -39,6 +46,7 @@ export async function LeaderboardScreen() {
       {/* Computer Mode's background artwork, as on the Lobby and Profile Settings. */}
       <LandingBackground />
       <Leaderboard key="player" />
+      <SessionRecheck rendered="signed-in" stamp={crypto.randomUUID()} />
     </>
   );
 }

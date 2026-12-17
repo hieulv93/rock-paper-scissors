@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
+import { OnlineProfileProvider } from "@/features/online/components/profile-provider";
 import { OnlinePresenceProvider } from "@/features/online/components/presence-provider";
 import "@/features/online/components/online.css";
 
@@ -22,7 +23,9 @@ export default function OnlineLayout({ children }: LayoutProps<"/online">) {
           </h1>
         </header>
         {/* WS-09: one presence connection for the Lobby, rooms and matches. */}
-        <OnlinePresenceProvider>{children}</OnlinePresenceProvider>
+        <OnlinePresenceProvider>
+          <OnlineProfileProvider>{children}</OnlineProfileProvider>
+        </OnlinePresenceProvider>
       </main>
     </div>
   );

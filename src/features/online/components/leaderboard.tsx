@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { fetchProfile } from "../avatar-client";
+import { reusableAvatarUrl } from "../avatar-client";
 import {
   LEADERBOARD_PAGE_SIZE,
   LEADERBOARD_PATH,
@@ -18,12 +18,29 @@ import type { LeaderboardPlayerRecord, ProfileView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
 import { leaderboardErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
+import { useSharedProfile } from "./profile-provider";
 import { RankBadge } from "./rank-badge";
 
 /** Why a request was made (Design V1.1 §11.4): navigation and scheduled refreshes start a new cycle; a retry does not. */
 type RequestKind = "navigate" | "scheduled" | "retry";
 
-type Loaded = { key: string; data: LeaderboardPage } | { key: string; error: string };
+/** `outdated`: the rows are from an earlier visit, and reading them again when the player returned failed. */
+type Loaded = { key: string; data: LeaderboardPage; outdated?: boolean } | { key: string; error: string };
+
+/** Keeps avatar URLs already shown that still work (reusableAvatarUrl), so the browser does not download them again. */
+function keepShownAvatars(previous: LeaderboardPage, next: LeaderboardPage, broken: ReadonlySet<string>): LeaderboardPage {
+  const photo = (url: string) => url.split("?")[0];
+  const shown = new Map(
+    previous.entries.flatMap((entry) => (entry.avatarUrl && !broken.has(entry.avatarUrl) ? [[photo(entry.avatarUrl), entry] as const] : [])),
+  );
+  return {
+    ...next,
+    entries: next.entries.map((entry) => {
+      const old = entry.avatarUrl ? shown.get(photo(entry.avatarUrl)) : undefined;
+      return old ? { ...entry, ...reusableAvatarUrl(old, entry) } : entry;
+    }),
+  };
+}
 
 /**
  * WS-08 WP-05 Online Leaderboard (Technical Design V1.1 §11; the server page has already checked the session).
@@ -36,6 +53,8 @@ type Loaded = { key: string; data: LeaderboardPage } | { key: string; error: str
  *   an image that fails shows the default avatar at once and allows at most one image-error retry per entry until the next
  *   scheduled refresh (a new URL does not reset it); errors arriving together share one request. A failed navigation
  *   or scheduled refresh shows an error, never the previous ranking as current, and is not retried automatically.
+ * - Returning to this screen shows the rows already loaded and reads them again in the background. If that fails the
+ *   rows stay, marked as possibly out of date.
  */
 export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof fetch; guest?: boolean } = {}) {
   const ids = useId();
@@ -49,8 +68,8 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
   const [response, setResponse] = useState<Loaded | null>(null);
   // Signed URLs whose image failed: shown as the default avatar until a response brings another URL.
   const [brokenUrls, setBrokenUrls] = useState<ReadonlySet<string>>(() => new Set());
-  const [profile, setProfile] = useState<ProfileView | null>(null);
-  const [profileAvatarBroken, setProfileAvatarBroken] = useState(false);
+  // The caller's Display Name and avatar for the personal area (Profile API). Optional: statistics never depend on it.
+  const { profile, shownAvatarUrl, store } = useSharedProfile({ fetchImpl, enabled: !guest });
   // Horizontal scroll hint for narrow screens: shown only while more columns are hidden to the right.
   const [scrollable, setScrollable] = useState(false);
   const [moreToRight, setMoreToRight] = useState(false);
@@ -62,6 +81,8 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
   // Entry positions that already used their image-error retry in the current cycle.
   const retried = useRef(new Set<number>());
   const retryScheduled = useRef(false);
+  // The same URLs as brokenUrls, for requests that are already running.
+  const broken = useRef(new Set<string>());
 
   const load = useCallback(
     async (kind: Exclude<RequestKind, "navigate">, key: string, target: { page: number }) => {
@@ -80,20 +101,30 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
     [fetchImpl],
   );
 
-  // Page or "Try again" changed (and first render): fresh data, new cycle.
+  // Page or "Try again" changed, first render, or the player returned to this screen: fresh data, new cycle.
   useEffect(() => {
     const seq = ++sequence.current;
     retried.current = new Set();
     (async () => {
       const result = await fetchLeaderboard(page, LEADERBOARD_PAGE_SIZE, fetchImpl);
       if (seq !== sequence.current) return;
-      setResponse(result.ok ? { key: requestKey, data: result.leaderboard } : { key: requestKey, error: result.code });
+      setResponse((previous) => {
+        // Rows of this very request, loaded before: the player has returned to them.
+        const shown = previous && "data" in previous && previous.key === requestKey ? previous.data : null;
+        if (result.ok) {
+          const data = shown ? keepShownAvatars(shown, result.leaderboard, broken.current) : result.leaderboard;
+          return { key: requestKey, data };
+        }
+        if (shown && result.code !== "NOT_AUTHENTICATED") return { key: requestKey, data: shown, outdated: true };
+        return { key: requestKey, error: result.code };
+      });
     })();
   }, [fetchImpl, requestKey, page]);
 
   const loading = response?.key !== requestKey;
   // Data stays visible (marked busy) while the next page loads; after a failure nothing stale is shown.
   const data = response && "data" in response ? response.data : null;
+  const outdated = response !== null && "data" in response && response.outdated === true;
   const errorCode = !loading && response && "error" in response ? response.error : null;
 
   // Scheduled refresh from the latest response's earliest avatar expiry.
@@ -105,20 +136,9 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
     return () => clearTimeout(timer);
   }, [loading, data, load, requestKey, page]);
 
-  // The caller's Display Name and avatar for the personal area (Profile API). Optional: statistics never depend on it.
-  useEffect(() => {
-    if (guest) return;
-    let cancelled = false;
-    void fetchProfile(fetchImpl).then((result) => {
-      if (!cancelled && result.ok) setProfile(result.profile);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchImpl, guest]);
-
   const onAvatarError = useCallback(
     (position: number, url: string) => {
+      broken.current.add(url);
       setBrokenUrls((previous) => new Set(previous).add(url));
       if (retried.current.has(position)) return;
       retried.current.add(position);
@@ -167,8 +187,8 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
           player={data?.currentPlayer ?? null}
           placement={data?.currentPlayer ? personalRankPlacement(data.currentPlayer.rank, data.entries) : "unranked"}
           profile={profile}
-          profileAvatarBroken={profileAvatarBroken}
-          onProfileAvatarError={() => setProfileAvatarBroken(true)}
+          avatarUrl={shownAvatarUrl}
+          onProfileAvatarError={() => store.markBroken(shownAvatarUrl)}
         />
       )}
 
@@ -184,6 +204,7 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
             {/* Hidden on phones, where the pager below already shows the page. */}
             <span className="leaderboard__status-page">{`Page ${data.page} of ${totalPages} · `}</span>
             {`${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"}`}
+            {outdated ? " · Could not refresh. This may be out of date." : null}
           </>
         ) : null}
       </p>
@@ -395,13 +416,14 @@ function PersonalStats({
   player,
   placement,
   profile,
-  profileAvatarBroken,
+  avatarUrl,
   onProfileAvatarError,
 }: {
   player: LeaderboardPlayerRecord | null;
   placement: "unranked" | "outside" | "within";
   profile: ProfileView | null;
-  profileAvatarBroken: boolean;
+  /** The caller's photo, or null for the default avatar. */
+  avatarUrl: string | null;
   onProfileAvatarError: () => void;
 }) {
   const remaining = player ? Math.max(0, LEADERBOARD_QUALIFYING_MATCHES - player.eligibleMatches) : 0;
@@ -410,7 +432,7 @@ function PersonalStats({
       <div className="leaderboard__me-identity">
         {profile && (
           <ProfileAvatar
-            avatarUrl={profile.avatarUrl && !profileAvatarBroken ? profile.avatarUrl : null}
+            avatarUrl={avatarUrl}
             size="small"
             onError={onProfileAvatarError}
           />

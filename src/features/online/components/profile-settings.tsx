@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,10 +12,8 @@ import {
 import {
   AVATAR_ACCEPT,
   avatarCropRect,
-  avatarRefreshDelay,
   avatarUploadFile,
   browserAvatarCanvas,
-  fetchProfile,
   loadAvatarSource,
   prepareAvatarUpload,
   removeAvatar,
@@ -32,10 +29,10 @@ import {
   normalizeDisplayName,
   validateDisplayName,
 } from "../display-name";
-import type { ProfileView } from "../server-api";
 import { BackToLobby } from "./back-to-lobby";
 import { profileErrorMessage } from "./messages";
 import { ProfileAvatar } from "./profile-avatar";
+import { useSharedProfile } from "./profile-provider";
 
 /** "pending" = a change on screen that is not saved yet; "success" is only shown once the server has saved it. */
 type Notice = { kind: "success" | "error" | "progress" | "pending"; text: string } | null;
@@ -55,8 +52,9 @@ type Busy = "name" | "upload" | "remove" | null;
  * - Name and avatar state are separate: a failed avatar operation never touches the unsaved name, and a failed name
  *   save never touches the avatar or the selected photo. One request at a time; every button is disabled while it
  *   runs, and a ref guard also drops a second click arriving before the re-render.
- * - The signed avatar URL lives in state only: the profile is read again just before it expires, when the image fails
- *   to load, and whenever Next.js shows this preserved route again.
+ * - The profile is shared with the other Online screens (ProfileStore), in memory only. It is changed only by what the
+ *   server returned, so a rejected save leaves it as it was. It is read again just before the signed avatar URL
+ *   expires, when the image fails to load, and when this screen is shown and it is no longer recent.
  */
 export function ProfileSettings({
   fetchImpl,
@@ -71,12 +69,10 @@ export function ProfileSettings({
   const nameErrorId = `${ids}-name-error`;
   const fileInputId = `${ids}-file`;
 
-  const [profile, setProfile] = useState<ProfileView | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [brokenUrl, setBrokenUrl] = useState<string | null>(null);
+  const { profile, shownAvatarUrl: shownUrl, errorCode, store, reload } = useSharedProfile({ fetchImpl });
+  const loadError = errorCode === null ? null : profileErrorMessage(errorCode);
 
-  // null until the profile is first read; then the player's (possibly unsaved) Display Name.
+  // null: the saved Display Name, as read. Once typed in, the player's own text, which no later read changes.
   const [draft, setDraft] = useState<string | null>(null);
   const [nameInvalid, setNameInvalid] = useState(false);
   const [nameNotice, setNameNotice] = useState<Notice>(null);
@@ -90,47 +86,6 @@ export function ProfileSettings({
   const nameInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const applyProfile = useCallback((next: ProfileView) => {
-    setProfile(next);
-    // Keep the "failed to load" mark if the same URL comes back, so a broken image cannot cause a refresh loop.
-    setBrokenUrl((broken) => (broken !== null && broken === next.avatarUrl ? broken : null));
-    // The first read fills the field; later reads (URL refresh, avatar changes) never overwrite what is typed.
-    setDraft((current) => current ?? next.displayName);
-  }, []);
-
-  // Bumped to read the profile again (retry, expired or broken avatar URL). The read runs in the Effect below, which
-  // ignores a response that arrives after a newer read started or after the screen was hidden.
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey((key) => key + 1), []);
-
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const result = await fetchProfile(fetchImpl);
-      if (cancelled) return;
-      setLoading(false);
-      if (result.ok) {
-        applyProfile(result.profile);
-        setLoadError(null);
-      } else {
-        // A failed refresh keeps the profile already shown (an expired photo falls back to the default avatar).
-        setLoadError(profileErrorMessage(result.code));
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [fetchImpl, applyProfile, reloadKey]);
-
-  // Fetch a fresh signed URL one minute before the current one expires.
-  useEffect(() => {
-    if (!profile) return;
-    const delay = avatarRefreshDelay(profile);
-    if (delay === null) return;
-    const timer = setTimeout(reload, delay);
-    return () => clearTimeout(timer);
-  }, [profile, reload]);
-
   // Release the preview's object URL when the selection changes or the screen goes away.
   useEffect(() => {
     if (!selected) return;
@@ -138,8 +93,8 @@ export function ProfileSettings({
     return () => URL.revokeObjectURL(url);
   }, [selected]);
 
-  // When Next.js hides this preserved route, drop transient state: returning shows the saved profile (re-read by the
-  // Effect above), no stale messages and no half-finished photo selection.
+  // When Next.js hides this preserved route, drop transient state: returning shows the saved profile, no stale
+  // messages and no half-finished photo selection.
   useLayoutEffect(() => {
     return () => {
       setSelected(null);
@@ -163,9 +118,9 @@ export function ProfileSettings({
   }
 
   /** Handles a profile response for an avatar operation. Only the avatar side of the screen is affected. */
-  function finishAvatar(result: ProfileResponse, success: string): boolean {
+  function finishAvatar(result: ProfileResponse, saved: ReturnType<typeof store.beginSave>, success: string): boolean {
     if (result.ok) {
-      applyProfile(result.profile);
+      saved(result.profile, true);
       setAvatarNotice({ kind: "success", text: success });
       return true;
     }
@@ -175,7 +130,7 @@ export function ProfileSettings({
 
   // ---- Display Name -------------------------------------------------------------------------------------------------
 
-  const draftValue = draft ?? "";
+  const draftValue = draft ?? profile?.displayName ?? "";
   const validation = validateDisplayName(draftValue);
   const normalized = normalizeDisplayName(draftValue);
   const length = countCodePoints(normalized ?? draftValue);
@@ -202,9 +157,10 @@ export function ProfileSettings({
     }
     if (!begin("name")) return;
     setNameNotice({ kind: "progress", text: "Saving Display Name…" });
+    const saved = store.beginSave();
     const result = await saveDisplayName(validation.value, fetchImpl);
     if (result.ok) {
-      applyProfile(result.profile);
+      saved(result.profile);
       setDraft(result.profile.displayName);
       setNameInvalid(false);
       setNameNotice({ kind: "success", text: "Display Name saved." });
@@ -261,17 +217,19 @@ export function ProfileSettings({
     // Only the processed square crop is sent, never the original photo. The server stores it and commits it to the
     // profile (rps_commit_avatar_upload) before responding, and the response is the committed profile: success is
     // reported only then, and the avatar shown is the saved one from that profile.
+    const saved = store.beginSave();
     const result = await uploadAvatar(avatarUploadFile(prepared.blob), fetchImpl);
     // On failure the selection is kept, so Save can simply be tried again; the saved avatar is not touched.
-    if (finishAvatar(result, "Profile photo updated successfully!")) clearSelection();
+    if (finishAvatar(result, saved, "Profile photo updated successfully!")) clearSelection();
     end();
   }
 
   async function remove() {
     if (!begin("remove")) return;
     setAvatarNotice({ kind: "progress", text: "Removing photo…" });
+    const saved = store.beginSave();
     const result = await removeAvatar(fetchImpl);
-    finishAvatar(result, "Photo removed. Your default avatar is shown.");
+    finishAvatar(result, saved, "Photo removed. Your default avatar is shown.");
     end();
   }
 
@@ -288,7 +246,7 @@ export function ProfileSettings({
         aria-labelledby={`${ids}-heading`}
         className="online-card online-lobby profile-settings"
         data-testid="profile-settings"
-        aria-busy={loading}
+        aria-busy={loadError === null}
       >
         <ProfileWidePageStyle />
         <h2 id={`${ids}-heading`} className="online-subheading online-lobby__heading">
@@ -302,11 +260,7 @@ export function ProfileSettings({
             <button
               type="button"
               className="online-button"
-              onClick={() => {
-                setLoading(true);
-                setLoadError(null);
-                reload();
-              }}
+              onClick={reload}
               data-testid="profile-retry"
             >
               Try again
@@ -322,7 +276,6 @@ export function ProfileSettings({
     );
   }
 
-  const shownUrl = profile.avatarUrl && profile.avatarUrl !== brokenUrl ? profile.avatarUrl : null;
   const nameDescribedBy = nameInvalid ? `${nameHintId} ${nameErrorId}` : nameHintId;
   const working = busy !== null;
 
@@ -378,7 +331,7 @@ export function ProfileSettings({
               label={shownUrl ? "Your current avatar" : "Your default avatar, the RPS ARENA logo"}
               onError={() => {
                 // Most likely an expired signed URL: show the default avatar and fetch a fresh URL (once per URL).
-                setBrokenUrl(profile.avatarUrl);
+                store.markBroken(shownUrl);
                 reload();
               }}
             />
