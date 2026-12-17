@@ -101,37 +101,6 @@ export function isAnimatedWebp(bytes: Uint8Array): boolean {
   return false;
 }
 
-/**
- * Reads a request body with a hard cap: stops (and cancels the stream) as soon as more than `maxBytes` arrive, so an
- * oversized or chunked upload is never fully buffered.
- */
-export async function readLimitedBody(
-  body: ReadableStream<Uint8Array> | null,
-  maxBytes: number,
-): Promise<Uint8Array | "too_large"> {
-  if (!body) return new Uint8Array(0);
-  const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => undefined);
-      return "too_large";
-    }
-    chunks.push(value);
-  }
-  const result = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return result;
-}
-
 /** Validates and normalizes one avatar upload. `declared` is the request's (already supported) Content-Type. */
 export async function normalizeAvatarImage(input: Uint8Array, declared: AvatarInputType): Promise<AvatarImageResult> {
   if (input.byteLength === 0) return { ok: false, code: "AVATAR_INVALID_IMAGE" };

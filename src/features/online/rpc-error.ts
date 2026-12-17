@@ -46,12 +46,13 @@ export function sanitizeDbMessage(message: string | null | undefined): string {
 
 /**
  * Server-side diagnostics for RPC failures that are not an expected application outcome: every privilege error (42501,
- * including the guest case) and every error that maps to SERVER_ERROR. Logs only the function name, SQLSTATE, the
+ * including the guest case), every error that maps to SERVER_ERROR, and every RATE_LIMITED, a possible sign of
+ * abuse. Logs only the function name, SQLSTATE, the
  * resulting application code and the sanitized message — never arguments, request data, tokens or headers. Raised
  * application codes (ROOM_FULL, INVALID_DISPLAY_NAME, …) are expected outcomes and are not logged. Never throws.
  */
 export function logRpcFailure(fn: string, error: RpcError, code: OnlineErrorCode): void {
-  if (error.code !== INSUFFICIENT_PRIVILEGE && code !== "SERVER_ERROR") return;
+  if (error.code !== INSUFFICIENT_PRIVILEGE && code !== "SERVER_ERROR" && code !== "RATE_LIMITED") return;
   try {
     const line =
       `[online-rpc] ${fn} failed: sqlstate=${sanitizeDbMessage(error.code) || "none"} code=${code}` +

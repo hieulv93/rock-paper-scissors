@@ -10,9 +10,9 @@ import {
   isAnimatedWebp,
   normalizeAvatarImage,
   parseAvatarContentType,
-  readLimitedBody,
   sniffImageType,
 } from "@/features/online/avatar-image";
+import { readLimitedBody } from "@/features/online/request-body";
 
 type Format = "jpeg" | "png" | "webp";
 

@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { isMatchId, isRoomId, leaveRoom } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * WS-06: voluntary departure ("Leave room"), the explicit user action only — never sent on unload, refresh or lost
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   const { roomId } = await ctx.params;
   if (!isRoomId(roomId)) return jsonError("INVALID_ROOM_ID");
 
-  const body = (await request.json().catch(() => null)) as { expectedMatchId?: unknown } | null;
+  const body = (await readJsonBody(request)) as { expectedMatchId?: unknown } | null;
   const expected = body?.expectedMatchId;
   if (expected !== undefined && expected !== null && !isMatchId(expected)) return jsonError("INVALID_MATCH_ID");
 

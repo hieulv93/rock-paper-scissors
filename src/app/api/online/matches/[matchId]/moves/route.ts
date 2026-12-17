@@ -3,6 +3,7 @@ import { isMove } from "@/features/game/engine/rules";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { isMatchId, isRoundAttempt, isRoundNumber, submitOnlineMove } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * WS-03B SubmitMove, extended by WS-04. Only `move` and the optional `round` are read from the body; any user, seat,
@@ -16,12 +17,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   const { matchId } = await ctx.params;
   if (!isMatchId(matchId)) return jsonError("INVALID_MATCH_ID");
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("INVALID_MOVE");
-  }
+  const body = await readJsonBody(request);
   const move = (body as { move?: unknown } | null)?.move;
   if (!isMove(move)) return jsonError("INVALID_MOVE");
   // WS-04: optional round the move is for (Main Round or Tie-break). Omitted = the current round. The database rejects

@@ -39,5 +39,6 @@ export function jsonError(code: OnlineErrorCode) {
 }
 
 export function forbiddenOrigin() {
+  console.warn("[online-security] request from a foreign or missing Origin refused");
   return jsonNoStore({ error: { code: "FORBIDDEN_ORIGIN" } }, 403);
 }

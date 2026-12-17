@@ -26,6 +26,7 @@ export const roomErrorMessages: Record<string, string> = {
   ROOM_CLOSED: "This room is closed.",
   ALREADY_ACTIVE: "You are already in another room or match. Return to it or leave it first.",
   LEAVE_MATCH_REQUIRED: "A match is running in this room. Reload the page, then leave.",
+  RATE_LIMITED: "Too many attempts in a short time. Wait a minute, then try again.",
   INVALID_MATCH_FORMAT: "Choose Single Round, Best of 3 or Best of 5.",
   NOT_CONFIGURED: "Online play is not configured in this environment.",
   FORBIDDEN_ORIGIN: "Request rejected.",
@@ -106,6 +107,7 @@ export const profileErrorMessages: Record<string, string> = {
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
   INVALID_DISPLAY_NAME:
     "Use 3–20 characters. Line breaks, tabs and other invisible control characters are not allowed.",
+  RATE_LIMITED: "You have changed your photo many times. Try again in an hour.",
   AVATAR_UNSUPPORTED_TYPE: "Choose a JPEG, PNG, WebP or HEIC photo.",
   // Only the processed square is limited to 2 MB; a large original photo is resized, not rejected.
   AVATAR_TOO_LARGE: "The photo is still larger than 2 MB after resizing. Choose another photo.",

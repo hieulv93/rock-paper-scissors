@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { getSupabasePublicConfig } from "@/features/online/config";
+import { getSupabasePublicConfig, SESSION_COOKIE_OPTIONS } from "@/features/online/config";
 
 /**
  * WS-01 session refresh for the Online area only. Computer Mode routes are not matched, so the guest game never
@@ -14,6 +14,7 @@ export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(config.url, config.key, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return request.cookies.getAll();

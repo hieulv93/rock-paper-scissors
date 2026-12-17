@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { createPrivateRoom, isMatchFormat } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * WS-02 CreatePrivateRoom, extended by WS-04: the creator chooses the match format (`{ "matchFormat": "single" |
@@ -11,12 +12,8 @@ import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/feature
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbiddenOrigin();
 
-  let body: unknown = null;
-  try {
-    body = await request.json();
-  } catch {
-    // An empty or non-JSON body keeps the previous behaviour: a Single Round room.
-  }
+  // An empty or non-JSON body keeps the previous behaviour: a Single Round room.
+  const body = await readJsonBody(request);
   const requested = (body as { matchFormat?: unknown } | null)?.matchFormat;
   if (requested !== undefined && !isMatchFormat(requested)) return jsonError("INVALID_MATCH_FORMAT");
   const matchFormat = requested ?? "single";

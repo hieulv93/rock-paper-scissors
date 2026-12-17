@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { joinPrivateRoom, normalizeJoinCode } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * WS-02 JoinPrivateRoom by join code (sent in the body, never in a URL). Only `code` is read from the request;
@@ -11,12 +12,7 @@ import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/feature
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbiddenOrigin();
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("INVALID_CODE");
-  }
+  const body = await readJsonBody(request);
   const code = normalizeJoinCode((body as { code?: unknown } | null)?.code);
   if (!code) return jsonError("INVALID_CODE");
 

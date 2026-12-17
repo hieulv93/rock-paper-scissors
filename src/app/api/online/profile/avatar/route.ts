@@ -5,8 +5,8 @@ import {
   AVATAR_MAX_INPUT_BYTES,
   normalizeAvatarImage,
   parseAvatarContentType,
-  readLimitedBody,
 } from "@/features/online/avatar-image";
+import { readLimitedBody } from "@/features/online/request-body";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
 
 /**

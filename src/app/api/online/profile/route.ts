@@ -3,6 +3,7 @@ import { createServerSupabase } from "@/features/online/supabase/server";
 import { getMyProfile, updateMyProfile } from "@/features/online/server-api";
 import { validateDisplayName } from "@/features/online/display-name";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * WS-07A.1 GetMyProfile: the signed-in player's own Display Name, avatar path and last update. The player is derived
@@ -30,12 +31,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbiddenOrigin();
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("INVALID_DISPLAY_NAME");
-  }
+  const body = await readJsonBody(request);
   const name = validateDisplayName((body as { displayName?: unknown } | null)?.displayName);
   if (!name.ok) return jsonError("INVALID_DISPLAY_NAME");
 

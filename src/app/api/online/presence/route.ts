@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { getMyPresenceKey, getOnlinePlayers, parsePresenceKeys } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /** WS-09: the caller's own opaque presence key (`{ key }`), under which this browser joins the presence channel. */
 export async function GET() {
@@ -20,7 +21,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   if (!isSameOrigin(request)) return forbiddenOrigin();
 
-  const body = (await request.json().catch(() => null)) as { keys?: unknown } | null;
+  const body = (await readJsonBody(request)) as { keys?: unknown } | null;
   const keys = parsePresenceKeys(body?.keys);
   if (!keys) return jsonError("INVALID_PRESENCE_KEYS");
 

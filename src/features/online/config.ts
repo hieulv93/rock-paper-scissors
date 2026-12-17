@@ -12,6 +12,12 @@ export type SupabasePublicConfig = {
   key: string;
 };
 
+/**
+ * Session cookies only over HTTPS in production. They cannot be HttpOnly: the browser client needs the session for
+ * Realtime. Plain http:// on a LAN address is used with the development server only.
+ */
+export const SESSION_COOKIE_OPTIONS = { secure: process.env.NODE_ENV === "production" };
+
 export function getSupabasePublicConfig(): SupabasePublicConfig | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

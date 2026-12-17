@@ -4,7 +4,7 @@ import type { Move } from "@/features/game/types/domain";
 import { isPresenceKey, PRESENCE_MAX_PLAYERS, type MatchFormat, type RematchAction } from "./room-code";
 import type { ServerSupabase } from "./supabase/server";
 import { lookupAvatarObjectNames } from "./supabase/avatar-lookup";
-import type { OnlineErrorCode } from "./errors";
+import { toOnlineErrorCode, type OnlineErrorCode } from "./errors";
 import { classifyRpcError, logRpcFailure } from "./rpc-error";
 import {
   isAvatarObjectName,
@@ -302,8 +302,15 @@ export function createPrivateRoom(supabase: ServerSupabase, matchFormat: MatchFo
   );
 }
 
-export function joinPrivateRoom(supabase: ServerSupabase, code: string) {
-  return callRpc<RoomStateView>(supabase, "rps_join_private_room", { p_code: code });
+/**
+ * A database that limits wrong room codes has to remember them, and a raised error would undo that. It therefore answers
+ * a refused code with `{ "error": code }`; without the limit the error is raised as everywhere else.
+ */
+export async function joinPrivateRoom(supabase: ServerSupabase, code: string): Promise<OnlineResult<RoomStateView>> {
+  const result = await callRpc<RoomStateView | { error: string }>(supabase, "rps_join_private_room", { p_code: code });
+  if (!result.ok) return result;
+  if (result.data && "error" in result.data) return { ok: false, code: toOnlineErrorCode(result.data.error) };
+  return { ok: true, data: result.data };
 }
 
 export function getRoomState(supabase: ServerSupabase, roomId: string) {

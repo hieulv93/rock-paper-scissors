@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { confirmQuickMatch, isSearchId } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /**
  * Quick Match START MATCH. `{ pairId }` is the found pair on the player's screen, so a late press never starts a match
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   if (!isSameOrigin(request)) return forbiddenOrigin();
 
   const { requestId } = await ctx.params;
-  const body = (await request.json().catch(() => null)) as { pairId?: unknown } | null;
+  const body = (await readJsonBody(request)) as { pairId?: unknown } | null;
   const pairId = body?.pairId;
   if (!isSearchId(requestId) || !isSearchId(pairId)) return jsonError("INVALID_SEARCH_ID");
 

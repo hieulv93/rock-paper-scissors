@@ -3,7 +3,7 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
-import { getSupabasePublicConfig } from "../config";
+import { getSupabasePublicConfig, SESSION_COOKIE_OPTIONS } from "../config";
 
 /**
  * Request-scoped Supabase client for Server Components, Route Handlers and Server Functions.
@@ -22,6 +22,7 @@ export async function createServerSupabase() {
   const cookieStore = await cookies();
 
   return createServerClient(config.url, config.key, {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();

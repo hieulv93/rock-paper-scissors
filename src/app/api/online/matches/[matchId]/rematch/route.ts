@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { createServerSupabase } from "@/features/online/supabase/server";
 import { changeRematch, getRematchState, isMatchId, isRematchAction, isRematchId } from "@/features/online/server-api";
 import { forbiddenOrigin, isSameOrigin, jsonError, jsonNoStore } from "@/features/online/http";
+import { readJsonBody } from "@/features/online/request-body";
 
 /** WS-05: the rematch state of a completed match, for either participant. Read-only (never creates anything). */
 export async function GET(_request: NextRequest, ctx: RouteContext<"/api/online/matches/[matchId]/rematch">) {
@@ -26,12 +27,7 @@ export async function POST(request: NextRequest, ctx: RouteContext<"/api/online/
   const { matchId } = await ctx.params;
   if (!isMatchId(matchId)) return jsonError("INVALID_MATCH_ID");
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError("INVALID_REMATCH_ACTION");
-  }
+  const body = await readJsonBody(request);
   const action = (body as { action?: unknown } | null)?.action;
   if (!isRematchAction(action)) return jsonError("INVALID_REMATCH_ACTION");
   const requestId = (body as { requestId?: unknown } | null)?.requestId;
