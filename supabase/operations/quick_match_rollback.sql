@@ -32,6 +32,7 @@ drop function public.rps_search_confirm(uuid, uuid);
 drop function public.rps_search_sync(uuid);
 drop function public.rps_search_start();
 drop function public.rps_search_advance(uuid, uuid);
+drop function if exists public.rps_check_search_rate(uuid); -- from 20261225000000_quick_match_rate_limit.sql
 drop function public.rps_require_search(uuid, uuid);
 drop function public.rps_search_state(uuid);
 drop function public.rps_start_pair_locked(uuid, timestamptz);

@@ -27,15 +27,29 @@ shape() { q "select string_agg(x, E'\n' order by x) from (
 "$PSQL" -X -d postgres -q -c "drop database if exists $DB with (force)" -c "create database $DB" 2>&1 | grep -v NOTICE
 run supabase/tests/local/supabase_stubs.sql
 for f in supabase/migrations/*.sql; do
-  case "$f" in *quick_match*) shape >"$TMP/before" ;; esac
+  case "$f" in *_rate_limit.sql) break ;; *_quick_match.sql) shape >"$TMP/before" ;; esac
   run "$f"
-  case "$f" in *quick_match*)
+  case "$f" in *_quick_match.sql)
     run supabase/operations/quick_match_rollback.sql; shape >"$TMP/after"
     ok "rollback restores the schema, functions and grants" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
     run "$f" ;;
   esac
 done
+# The rate limit: its rollback, its verification, and the rollback of Quick Match on top of it.
+LIMIT=supabase/migrations/20261225000000_quick_match_rate_limit.sql
+shape >"$TMP/unlimited"; run "$LIMIT"; run supabase/operations/quick_match_rate_limit_rollback.sql; shape >"$TMP/after"
+ok "rate limit: rollback restores the functions, index and grants" "$(diff "$TMP/unlimited" "$TMP/after" | head -20)" ""
+run "$LIMIT"; run supabase/operations/quick_match_rollback.sql; shape >"$TMP/after"
+ok "the Quick Match rollback also removes the rate limit" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
+run supabase/migrations/20261224000000_quick_match.sql; run "$LIMIT"
 echo "PASS  every migration applies"
+out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/quick_match_rate_limit_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
+case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  rate limit: $out"; FAILED=1 ;; esac
+# The checks below start far more than 10 searches a minute and move time by hand: same functions, wider limits.
+run supabase/operations/quick_match_rate_limit_rollback.sql
+sed -e 's/limit 10) x) >= 10 /limit 100000) x) >= 100000 /' -e "s/interval '500 milliseconds'/interval '0'/" "$LIMIT" >"$TMP/wide.sql"
+ok "the wider limits are in place" "$(grep -c ">= 100000 \|interval '0'" "$TMP/wide.sql")" 2
+run "$TMP/wide.sql"
 out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/quick_match_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
 case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  verification: $out"; FAILED=1 ;; esac
 out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/ranking_result_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
