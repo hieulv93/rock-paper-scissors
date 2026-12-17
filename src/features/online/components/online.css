@@ -1516,6 +1516,26 @@
   .online-page .lobby-nav__item { font-size: 1rem; }
 }
 
+/* A room or match whose requests do not get through; over the page, so nothing moves. */
+.online-connection {
+  position: fixed;
+  z-index: 20;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  padding: 0.625rem 1.125rem;
+  transform: translateX(-50%);
+  border: 2px solid var(--landing-gold);
+  border-radius: 9999px;
+  background: var(--landing-navy);
+  color: var(--landing-white);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+
 /* After a Quick Match: FIND NEW MATCH and Back to Lobby. */
 .online-match__after {
   display: flex;

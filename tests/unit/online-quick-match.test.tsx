@@ -192,6 +192,16 @@ describe("Quick Match", () => {
     expect(screen.getByTestId("create-room")).toBeEnabled();
   });
 
+  it("too many searches: says to wait, does not ask again by itself, and everything stays usable", async () => {
+    routes[`POST ${START}`] = () => json({ error: { code: "RATE_LIMITED" } }, 429);
+    await openSearch();
+    expect(screen.getByRole("alert")).toHaveTextContent("Too many searches in a short time. Wait a minute, then try again.");
+    await tick(10_000);
+    expect(count(`POST ${START}`)).toBe(1);
+    expect(screen.getByTestId("quick-match-search")).toBeEnabled();
+    expect(screen.getByTestId("create-room")).toBeEnabled();
+  });
+
   it("a running Quick Match is returned to and left without a room", async () => {
     routes[`GET ${ACTIVITY}`] = () => json({ activity: { kind: "match", roomId: null, matchId: MATCH_ID } });
     routes[`POST /api/online/matches/${MATCH_ID}/leave`] = () => json({ room: null, match: { matchId: MATCH_ID }, accepted: true });

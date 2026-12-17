@@ -112,6 +112,13 @@ describe("Quick Match routes", () => {
     expect((await sync(request("POST"), ctx())).status).toBe(404);
   });
 
+  it("answers too many searches with 429 and when to try again", async () => {
+    fake.rpc.mockResolvedValue({ data: null, error: { code: "P0001", message: "RATE_LIMITED" } });
+    const answer = await start(request("POST"));
+    expect([answer.status, answer.headers.get("Retry-After")]).toEqual([429, "60"]);
+    expect(await answer.json()).toEqual({ error: { code: "RATE_LIMITED" } });
+  });
+
   it("returns the opponent's name and a signed photo, never the avatar key, object name or unknown fields", async () => {
     fake.rpc.mockResolvedValue({ data: { ...paired, rps_user_id: "secret" }, error: null });
     const text = await (await sync(request("POST"), ctx())).text();

@@ -21,6 +21,7 @@ import { OnlineErrorScreen } from "./online-error-screen";
 import { FindNewMatch } from "./quick-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
 import { RematchPanel } from "./rematch-panel";
+import { ConnectionNotice, useConnection } from "./use-connection";
 import { useServerTime } from "./use-server-time";
 
 /** A move sent a moment before the server opens the round is sent once more after this time. */
@@ -278,6 +279,7 @@ export function OnlineMatch({
   const [pressing, setPressing] = useState(false);
 
   const { leaving, leavingRef, onLeavingChange, finishLeaving } = useLeaveToLobby();
+  const { connectionLost, report } = useConnection();
 
   const receive = useCallback(
     (next: MatchStateView, sentAt: number) => {
@@ -290,12 +292,17 @@ export function OnlineMatch({
 
   const refresh = useCallback(async () => {
     const sentAt = Date.now();
-    const response = timed
-      ? await fetch(`/api/online/matches/${matchId}/sync`, { method: "POST", cache: "no-store" })
-      : await fetch(`/api/online/matches/${matchId}`, {
+    const request = timed
+      ? fetch(`/api/online/matches/${matchId}/sync`, { method: "POST", cache: "no-store" })
+      : fetch(`/api/online/matches/${matchId}`, {
           cache: "no-store",
           ...(versioned ? { headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION } } : {}),
         });
+    const response = await request.catch((failure: unknown) => {
+      report(null);
+      throw failure;
+    });
+    report(response.status);
     const payload = (await response.json().catch(() => ({}))) as MatchResponse;
     if (response.ok && payload.match) {
       receive(payload.match, sentAt);
@@ -303,7 +310,7 @@ export function OnlineMatch({
     }
     if (leavingRef.current) return;
     if (response.status === 401 || response.status === 404) setLost(matchErrorMessage(payload.error?.code));
-  }, [leavingRef, matchId, receive, timed, versioned]);
+  }, [leavingRef, matchId, receive, report, timed, versioned]);
 
   const pollMs = matchPollMs(clock, match.viewerMoveSubmitted);
   useEffect(() => {
@@ -710,6 +717,8 @@ export function OnlineMatch({
           ))}
         </ol>
       ) : null}
+
+      {connectionLost && playing && !leaving ? <ConnectionNotice /> : null}
 
       {error ? (
         <p role="alert" className="online-error" data-testid="match-error">

@@ -81,6 +81,26 @@ describe("Phase 2 room page", () => {
     expect(screen.getByTestId("room-expiry")).toHaveTextContent("1:55");
   });
 
+  it("says when its requests do not get through, not for a single lost one, and goes on by itself", async () => {
+    const value = room();
+    let down = false;
+    routes[`${ROOM}/sync`] = () => {
+      if (down) throw new TypeError("Failed to fetch");
+      return answer(value);
+    };
+    render(<RoomView initialRoom={value} />);
+    await tick(0);
+    down = true;
+    await tick(2000);
+    expect(screen.queryByTestId("connection-lost")).toBeNull();
+    await tick(2000);
+    expect(screen.getByTestId("connection-lost")).toHaveTextContent("Connection problem. Trying again");
+    expect(screen.getByTestId("room-state")).toBeVisible();
+    down = false;
+    await tick(2000);
+    expect(screen.queryByTestId("connection-lost")).toBeNull();
+  });
+
   it("shows a reconnecting opponent, then that the seat was lost, and never starts the match itself", async () => {
     let value = full({ opponentConnection: "reconnecting", opponentReconnectBy: iso(Date.now() + 90_000 + 12_000) });
     routes[`${ROOM}/sync`] = () => answer(value);

@@ -172,6 +172,22 @@ describe("match clock model", () => {
   });
 });
 
+describe("lost connection", () => {
+  it("says so during a running match, keeps the state on screen, and stops when the server answers again", async () => {
+    const world = server(timed(3000));
+    render(<OnlineMatch initialMatch={world.match} />);
+    await tick(0);
+    expect(screen.queryByTestId("connection-lost")).toBeNull();
+    world.on["/sync"] = () => Promise.reject(new TypeError("Failed to fetch"));
+    await tick(5000);
+    expect(screen.getByTestId("connection-lost")).toHaveTextContent("Connection problem. Trying again");
+    expect(screen.getByTestId("online-match")).toBeVisible();
+    delete world.on["/sync"];
+    await tick(5000);
+    expect(screen.queryByTestId("connection-lost")).toBeNull();
+  });
+});
+
 describe("Get Ready", () => {
   it("counts down 3 seconds with no moves, then opens the moves by itself with a 10-second countdown", async () => {
     const world = server(timed(3000));

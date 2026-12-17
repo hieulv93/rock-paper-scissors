@@ -2,7 +2,7 @@
 # RPS ARENA — Quick Match tests on a DISPOSABLE LOCAL PostgreSQL only. Never point this at Supabase.
 #
 # Builds the database "rps_quick_match_local" from supabase_stubs.sql and every migration, checks the rollback script, runs
-# the rolled-back verification, then races with real parallel connections. It DROPS and recreates that database.
+# the rolled-back verifications (Quick Match, and the ranking after a match), then races with real parallel connections. It DROPS and recreates that database.
 #
 #   PGPORT=55439 PSQL="/c/Program Files/PostgreSQL/14/bin/psql.exe" bash supabase/tests/local/quick_match_local.sh
 #
@@ -38,6 +38,8 @@ done
 echo "PASS  every migration applies"
 out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/quick_match_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
 case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  verification: $out"; FAILED=1 ;; esac
+out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/ranking_result_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
+case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  ranking: $out"; FAILED=1 ;; esac
 ok "the switch is off after the migration" "$(q "select quick_match from public.rps_online_settings")" "f"
 
 uid() { printf 'e%07d-0000-4000-8000-000000000000' "$1"; }

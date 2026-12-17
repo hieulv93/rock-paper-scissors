@@ -1,7 +1,8 @@
 -- =====================================================================================================================
 -- RPS ARENA — Online MVP Phase 2 (Private Room Lifecycle) database verification
 --
--- Run AFTER 20261221000000_online_mvp_phase2_room_lifecycle.sql as one statement. Like the earlier scripts it creates
+-- Run AFTER 20261223000000_room_expiry_30s_numeric_codes.sql (waiting time and retention are 30 seconds since the PO
+-- decision of 2026-12-16) as one statement. Like the earlier scripts it creates
 -- SYNTHETIC users, impersonates them the way PostgREST does, and ALWAYS ends by raising an exception, so everything
 -- rolls back: the switch, the players, the rooms and the events. Time is tested by moving the stored timestamps into
 -- the past, never by waiting.
@@ -110,16 +111,16 @@ begin
   perform public.rps_set_online_switch('room_lifecycle', true);
   update public.rps_online_settings set room_lifecycle_resumed_at = clock_timestamp() - interval '1 day', match_clock_resumed_at = clock_timestamp() - interval '1 day';
 
-  -- ----- P2-3: waiting expiry: 3 minutes from creation, not moved by contact; expired = closed for everybody -----
+  -- ----- P2-3: waiting expiry: 30 seconds from creation, not moved by contact; expired = closed for everybody -----
   r := pg_temp.mk(a);
   s := pg_temp.sync(a, r)->'room';
-  if (s->>'expiresAt')::timestamptz - (s->>'createdAt')::timestamptz <> interval '3 minutes' or s->>'syncRequired' <> 'true' then raise exception 'FAIL P2-3: expiry (%)', s; end if;
+  if (s->>'expiresAt')::timestamptz - (s->>'createdAt')::timestamptz <> interval '30 seconds' or s->>'syncRequired' <> 'true' then raise exception 'FAIL P2-3: expiry (%)', s; end if;
   t := (s->>'expiresAt')::timestamptz;
   perform pg_temp.sync(a, r); perform pg_temp.rpc(a, pg_temp.joinq(r)); perform pg_temp.rpc(a, format('public.rps_get_room_state(%L)', r));
   if (select expires_at from public.rps_rooms where id = r) <> t then raise exception 'FAIL P2-3: contact moved the expiry'; end if;
-  perform pg_temp.passed(r, interval '179 s');
+  perform pg_temp.passed(r, interval '28 s');
   if pg_temp.sync(a, r)->'room'->>'status' <> 'waiting' then raise exception 'FAIL P2-3: expired early'; end if;
-  perform pg_temp.passed(r, interval '1 s');
+  perform pg_temp.passed(r, interval '2 s');
   if pg_temp.err(b, pg_temp.joinq(r)) <> 'ROOM_CLOSED' then raise exception 'FAIL P2-3: joined an expired room'; end if;
   if pg_temp.rpc(a, 'public.rps_get_my_activity()')->'activity' <> 'null' then raise exception 'FAIL P2-3: an overdue room still counts'; end if;
   s := pg_temp.sync(a, r)->'room';
@@ -145,9 +146,9 @@ begin
   if pg_temp.rpc(c, 'public.rps_get_my_activity()')->'activity'->>'kind' <> 'room' then raise exception 'FAIL P2-5: waiting room activity'; end if;
   n := n + 1;
 
-  -- ----- P2-6: retention: 3 minutes from completed_at; an accepted rematch stops it -----
+  -- ----- P2-6: retention: 30 seconds from completed_at; an accepted rematch stops it -----
   perform pg_temp.win(m, a, b);
-  if (select ro.expires_at - ma.completed_at from public.rps_rooms ro join public.rps_matches ma on ma.source_room_id = ro.id where ma.id = m) <> interval '3 minutes' then raise exception 'FAIL P2-6: retention start'; end if;
+  if (select ro.expires_at - ma.completed_at from public.rps_rooms ro join public.rps_matches ma on ma.source_room_id = ro.id where ma.id = m) <> interval '30 seconds' then raise exception 'FAIL P2-6: retention start'; end if;
   t := (select expires_at from public.rps_rooms where id = r);
   perform pg_temp.rpc(a, format('public.rps_sync_match(%L)', m));
   if (select expires_at from public.rps_rooms where id = r) <> t then raise exception 'FAIL P2-6: contact moved the retention'; end if;
@@ -183,22 +184,26 @@ begin
   n := n + 1;
 
   -- ----- P2-9: the 15 seconds start when the second player joins, not at the Host's older contact -----
-  r := pg_temp.mk(a); perform pg_temp.passed(r, interval '60 s'); t := (select expires_at from public.rps_rooms where id = r);
+  r := pg_temp.mk(a); perform pg_temp.passed(r, interval '25 s');
   s := pg_temp.rpc(b, pg_temp.joinq(r));
   if pg_temp.who(r) <> '1a,2b' or (s->>'opponentReconnectBy')::timestamptz - (select pair_formed_at from public.rps_rooms where id = r) <> interval '15 s' then raise exception 'FAIL P2-9: window (%)', s; end if;
   update public.rps_rooms set pair_formed_at = clock_timestamp() - interval '14 s' where id = r;
   if pg_temp.sync(b, r)->>'removed' <> 'false' or pg_temp.who(r) <> '1a,2b' then raise exception 'FAIL P2-9: removed before 15 s'; end if;
   s := pg_temp.sync(a, r); -- back within the time: the match starts
   if s->'match'->>'status' <> 'in_progress' then raise exception 'FAIL P2-9: reconnect in time (%)', s; end if;
+  if pg_temp.sync(a, r)->'match'->>'matchId' <> s->'match'->>'matchId' then raise exception 'FAIL P2-9: a reload gets another match'; end if;
   perform pg_temp.rpc(a, format('public.rps_leave_room_checked(%L, %L)', r, s->'match'->>'matchId'));
   n := n + 1;
 
-  -- ----- P2-10: Host away for 15 s: removed once, Guest becomes Host, same code, same expiry -----
-  r := pg_temp.mk(a); v_code := (select join_code from public.rps_rooms where id = r); t := (select expires_at from public.rps_rooms where id = r);
+  -- ----- P2-10: Host away for 15 s: removed once, Guest becomes Host, same code, a full waiting time again -----
+  r := pg_temp.mk(a); v_code := (select join_code from public.rps_rooms where id = r);
   perform pg_temp.rpc(b, pg_temp.joinq(r));
   update public.rps_rooms set pair_formed_at = clock_timestamp() - interval '15 s' where id = r; perform pg_temp.away(r, a, interval '20 s');
   s := pg_temp.sync(b, r)->'room';
-  if pg_temp.who(r) <> '1b' or s->>'status' <> 'waiting' or s->>'viewerSeat' <> '1' or s->>'joinCode' <> v_code or (s->>'expiresAt')::timestamptz <> t then raise exception 'FAIL P2-10: removal (%)', s; end if;
+  if pg_temp.who(r) <> '1b' or s->>'status' <> 'waiting' or s->>'viewerSeat' <> '1' or s->>'joinCode' <> v_code
+     or (s->>'expiresAt')::timestamptz not between clock_timestamp() + interval '28 s' and clock_timestamp() + interval '30 s' then raise exception 'FAIL P2-10: removal (%)', s; end if;
+  if (select count(*) from public.rps_lifecycle_events where object_id = r and event = 'host_transferred') <> 1 or exists (select 1 from public.rps_matches x where x.source_room_id = r) then raise exception 'FAIL P2-10: transferred once, no match'; end if;
+  t := (s->>'expiresAt')::timestamptz;
   if pg_temp.err(a, format('public.rps_sync_room(%L)', r)) <> 'ROOM_NOT_FOUND' or pg_temp.who(r) <> '1b' then raise exception 'FAIL P2-10: a late sync brought the player back'; end if;
   if pg_temp.rpc(a, 'public.rps_get_my_activity()')->'activity' <> 'null' then raise exception 'FAIL P2-10: the removed player is not free'; end if;
   -- ----- P2-11: re-entry: normal join, seat 2, same expiry; not while in another activity, not into a full or closed room -----
@@ -217,23 +222,26 @@ begin
   if s->>'removed' <> 'true' or s->'room' <> 'null' or pg_temp.who(r) <> '1b' then raise exception 'FAIL P2-12: (%)', s; end if;
   n := n + 1;
 
-  -- ----- P2-13: both away: only the first to run out goes; the other keeps the room until the original expiry -----
+  -- ----- P2-13: both away: only the first to run out goes; the other waits a full waiting time; the room then closes -----
   perform pg_temp.rpc(a, pg_temp.joinq(r));
   update public.rps_rooms set pair_formed_at = clock_timestamp() - interval '60 s' where id = r;
   perform pg_temp.away(r, b, interval '40 s'); perform pg_temp.away(r, a, interval '30 s');
   perform public.rps_sweep_games(); perform public.rps_sweep_games();
-  if pg_temp.who(r) <> '1a' or pg_temp.st(r) <> 'waiting' or (select expires_at from public.rps_rooms where id = r) <> t then raise exception 'FAIL P2-13: both away (%)', pg_temp.who(r); end if;
+  if pg_temp.who(r) <> '1a' or pg_temp.st(r) <> 'waiting' or (select expires_at from public.rps_rooms where id = r) not between clock_timestamp() + interval '28 s' and clock_timestamp() + interval '30 s' then raise exception 'FAIL P2-13: both away (%)', pg_temp.who(r); end if;
   perform pg_temp.rpc(b, pg_temp.joinq(r)); -- equal deadlines: the Host stays
   update public.rps_rooms set pair_formed_at = clock_timestamp() - interval '20 s' where id = r;
   perform pg_temp.away(r, a, interval '50 s'); perform pg_temp.away(r, b, interval '50 s');
   perform public.rps_sweep_games();
   if pg_temp.who(r) <> '1a' then raise exception 'FAIL P2-13: tie (%)', pg_temp.who(r); end if;
-  -- Expiry and reconnect limit together: expiry wins, nobody is removed.
+  -- A room with two players is not closed by its waiting time: the late player is removed, the other waits again.
   perform pg_temp.rpc(b, pg_temp.joinq(r));
   update public.rps_rooms set pair_formed_at = clock_timestamp() - interval '20 s', expires_at = clock_timestamp() - interval '5 s' where id = r;
-  perform pg_temp.away(r, a, interval '20 s'); perform pg_temp.away(r, b, interval '20 s');
+  perform pg_temp.away(r, a, interval '20 s'); perform pg_temp.away(r, b, interval '1 s');
   perform public.rps_sweep_games();
-  if pg_temp.st(r) <> 'closed:waiting_expired' or pg_temp.who(r) <> '1a,2b' then raise exception 'FAIL P2-13: expiry first (% %)', pg_temp.st(r), pg_temp.who(r); end if;
+  if pg_temp.st(r) <> 'waiting' or pg_temp.who(r) <> '1b' then raise exception 'FAIL P2-13: two players at the expiry (% %)', pg_temp.st(r), pg_temp.who(r); end if;
+  -- Nobody comes back: closed without a match, and both are free.
+  perform pg_temp.passed(r, interval '31 s'); perform public.rps_sweep_games();
+  if pg_temp.st(r) <> 'closed:waiting_expired' or pg_temp.rpc(b, 'public.rps_get_my_activity()')->'activity' <> 'null' then raise exception 'FAIL P2-13: not closed (%)', pg_temp.st(r); end if;
   n := n + 1;
 
   -- ----- P2-14: switched on again: a full 15 seconds, but the same expiry -----

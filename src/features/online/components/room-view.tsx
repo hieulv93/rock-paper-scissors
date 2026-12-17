@@ -11,6 +11,7 @@ import { roomErrorMessage } from "./messages";
 import { OnlineErrorScreen } from "./online-error-screen";
 import { OnlineMatch } from "./online-match";
 import { usePresenceActivity, usePresencePlace } from "./presence-provider";
+import { ConnectionNotice, useConnection } from "./use-connection";
 import { useServerTime } from "./use-server-time";
 
 // The match starts with a 3-second countdown, so the waiting player must learn of the opponent quickly. Like the approved
@@ -65,6 +66,7 @@ export function RoomView({
   // The opponent lost the seat while this player was watching; said until somebody joins.
   const [opponentDropped, setOpponentDropped] = useState(false);
   const { leaving, onLeavingChange, finishLeaving } = useLeaveToLobby();
+  const { connectionLost, report } = useConnection();
   const [wasFull, setWasFull] = useState(full);
   if (wasFull !== full) {
     setWasFull(full);
@@ -104,7 +106,13 @@ export function RoomView({
   const sync = useCallback(
     async (isCurrent: () => boolean) => {
       const sentAt = Date.now();
-      const response = await fetch(`/api/online/rooms/${roomId}/sync`, { method: "POST", cache: "no-store" });
+      const response = await fetch(`/api/online/rooms/${roomId}/sync`, { method: "POST", cache: "no-store" }).catch(
+        (failure: unknown) => {
+          if (isCurrent()) report(null);
+          throw failure;
+        },
+      );
+      if (isCurrent()) report(response.status);
       const payload = (await response.json().catch(() => ({}))) as SyncResponse;
       if (!isCurrent()) return;
       if (response.ok && payload.removed) setRemoved(true);
@@ -118,7 +126,7 @@ export function RoomView({
       else if (response.status === 404) setRemoved(true);
       else if (response.status === 401) setLost(roomErrorMessage(payload.error?.code));
     },
-    [observe, roomId],
+    [observe, report, roomId],
   );
 
   // Phase 2: at once when the page opens, becomes visible or is online again, then at short intervals.
@@ -372,6 +380,7 @@ export function RoomView({
           )}
         </div>
       )}
+      {connectionLost && !leaving && !expired ? <ConnectionNotice /> : null}
       <div className="online-match__exits">
         <LeaveRoom
           roomId={roomId}

@@ -41,6 +41,7 @@ export const quickMatchErrorMessages: Record<string, string> = {
   IDENTITY_NOT_MAPPED: "Your RPS identity is not available. Please sign out and sign in again.",
   FEATURE_OFF: "Quick Match is not available right now. You can still play with a friend.",
   ALREADY_ACTIVE: "You are already in a room or match. Return to it or leave it first.",
+  RATE_LIMITED: "Too many searches in a short time. Wait a minute, then try again.",
   SEARCH_NOT_FOUND: "That search no longer exists. Please search again.",
   MATCH_NOT_FOUND: "Match not found.",
   NOT_CONFIGURED: "Online play is not configured in this environment.",

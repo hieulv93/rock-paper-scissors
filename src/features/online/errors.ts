@@ -48,6 +48,8 @@ export const ONLINE_ERRORS = {
   OPPONENT_BUSY: 409,
   // Quick Match: no such search of this player; the request or pair ID is malformed.
   SEARCH_NOT_FOUND: 404,
+  // Too many searches started in a short time. Decided by the database, per player.
+  RATE_LIMITED: 429,
   INVALID_SEARCH_ID: 400,
   // WS-07A.1 Player Profile: the Display Name breaks the PO-confirmed rules (see display-name.ts).
   INVALID_DISPLAY_NAME: 400,

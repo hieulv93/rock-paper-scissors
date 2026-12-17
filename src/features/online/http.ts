@@ -33,7 +33,9 @@ export function jsonNoStore(body: unknown, status = 200) {
 }
 
 export function jsonError(code: OnlineErrorCode) {
-  return jsonNoStore(onlineErrorBody(code), ONLINE_ERRORS[code]);
+  const response = jsonNoStore(onlineErrorBody(code), ONLINE_ERRORS[code]);
+  if (code === "RATE_LIMITED") response.headers.set("Retry-After", "60"); // the limit is per minute
+  return response;
 }
 
 export function forbiddenOrigin() {
