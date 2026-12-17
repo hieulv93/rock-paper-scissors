@@ -48,12 +48,15 @@ export function LandingScreen({ onPlayNow, onOpenOptions, onOpenHelp, onCloseHel
           <LandingDecor />
           <LandingHero />
           <PlayOnlineLink />
-          <div className="landing-secondary">
-            <PlayComputerButton onClick={onPlayNow} />
-            <LeaderboardLink />
-            <GameOptionsButton onClick={onOpenOptions} />
+          {/* On desktop the two rows share this wrapper's width, so their edges line up; elsewhere it has no box. */}
+          <div className="landing-rows">
+            <div className="landing-secondary">
+              <PlayComputerButton onClick={onPlayNow} />
+              <LeaderboardLink />
+              <GameOptionsButton onClick={onOpenOptions} />
+            </div>
+            <ModeStrip />
           </div>
-          <ModeStrip />
         </main>
       </div>
       {helpOpen && <HelpDialog onClose={onCloseHelp} />}

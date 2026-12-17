@@ -278,6 +278,9 @@ body {
   height: auto;
 }
 
+/* The secondary buttons and the mode strip. No box of its own, except on desktop (below). */
+.landing-rows { display: contents; }
+
 /* PLAY VS COMPUTER, RPS RANKING and GAME OPTIONS: navy pills, in one row on desktop. In portrait PLAY VS COMPUTER has a row
    of its own, so that every label stays readable. */
 .landing-secondary {
@@ -481,6 +484,20 @@ body {
 
   .landing-strip__icon { width: max(1.5rem, calc(72 * var(--u))); }
   .landing-strip__label { font-size: max(0.9375rem, calc(31 * var(--u))); }
+}
+
+/* Desktop screens (not landscape phones): one shared width for both rows, so their left and right edges line up. It is the
+   width at which three equal buttons hold the longest label, PLAY VS COMPUTER, with its normal padding. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  .landing-rows {
+    display: block;
+    width: max(calc(1220 * var(--u)), 33rem);
+  }
+
+  .landing-secondary,
+  .landing-strip { width: 100%; }
+
+  .landing-secondary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* Help dialog (RPS-010 §9 AX-20 – AX-25, §10). Body font. */
