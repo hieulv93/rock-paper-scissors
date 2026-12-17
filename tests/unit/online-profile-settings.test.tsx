@@ -136,8 +136,10 @@ async function renderSettings(routes: Record<string, Handler[]>, canvas = fakeCa
 }
 
 const nameInput = () => screen.getByLabelText<HTMLInputElement>("Display Name");
-// The Display Name button ("Saving…" while busy); the avatar button is "Save" / "Saving...".
-const saveButton = () => screen.getByRole("button", { name: /^(save display name|saving…)$/i });
+/** The one SAVE ("Saving…" while it runs). */
+const saveButton = () => screen.getByRole("button", { name: /^(save|saving…)$/i });
+const photoButton = () => screen.getByRole("button", { name: "Change photo" });
+const newPhoto = () => screen.findByRole("img", { name: "Preview of your new avatar" });
 const fileInput = () => screen.getByTestId<HTMLInputElement>("avatar-file-input");
 
 describe("WS-07A.3 Profile Settings – rendering and loading", () => {
@@ -157,17 +159,26 @@ describe("WS-07A.3 Profile Settings – rendering and loading", () => {
     expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
     expect(avatar).toHaveTextContent("");
     expect(screen.getByRole("img", { name: /default avatar/i })).toBe(avatar);
-    expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
-    expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Back to Lobby" })).toHaveAttribute("href", "/online");
+    expect(photoButton()).toContainElement(avatar);
+    expect(screen.getByRole("link", { name: "Back" })).toHaveAttribute("href", "/online");
   });
 
-  it("shows the current photo with Replace and Remove when the profile has one", async () => {
+  it("shows the current photo as the button that changes it; BACK and SAVE are the only other actions", async () => {
     await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] });
     const avatar = screen.getByRole("img", { name: "Your current avatar" });
     expect(avatar.querySelector("img")).toHaveAttribute("src", PHOTO);
-    expect(screen.getByRole("button", { name: "Replace photo" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Remove photo" })).toBeEnabled();
+    expect(photoButton()).toContainElement(avatar);
+    expect(screen.getAllByRole("button")).toEqual([photoButton(), saveButton()]);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(["Back"]);
+    expect(saveButton()).toHaveTextContent(/^Save$/);
+    expect(saveButton()).toBeDisabled(); // nothing has changed
+  });
+
+  it("clicking the avatar opens the file picker", async () => {
+    await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] });
+    const open = vi.spyOn(fileInput(), "click");
+    await user().click(photoButton());
+    expect(open).toHaveBeenCalledOnce();
   });
 
   it("never renders an RPS User ID, auth ID or Storage path", async () => {
@@ -218,7 +229,7 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
 
     const post = calls.find((call) => call.key === "POST /api/online/profile")!;
     expect(JSON.parse(String(post.init!.body))).toEqual({ displayName: "Hiếu Lê" });
-    expect(await screen.findByText("Display Name saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(nameInput()).toHaveValue("Hiếu Lê");
     // The default avatar is the RPS ARENA logo, whatever the name.
     expect(screen.getByTestId("profile-avatar").querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
@@ -258,7 +269,7 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
     fireEvent.change(nameInput(), { target: { value: "😀😀😀" } });
     expect(screen.getByTestId("display-name-count")).toHaveTextContent("3 / 20");
     await user().click(saveButton());
-    expect(await screen.findByText("Display Name saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(count("POST /api/online/profile")).toBe(1);
 
     fireEvent.change(nameInput(), { target: { value: "𠜎".repeat(20) } }); // 20 supplementary characters = 40 units
@@ -287,36 +298,36 @@ describe("WS-07A.3 Profile Settings – Display Name", () => {
     fireEvent.change(nameInput(), { target: { value: "New Name" } });
     await user().click(saveButton());
 
-    expect(await screen.findByTestId("name-notice-error")).toHaveTextContent("Something went wrong");
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("Something went wrong");
     expect(nameInput()).toHaveValue("New Name");
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
-    expect(screen.getByRole("button", { name: "Remove photo" })).toBeEnabled();
 
     await user().click(saveButton());
-    expect(await screen.findByText("Display Name saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(count("POST /api/online/profile")).toBe(2);
   });
 
-  it("prevents duplicate submissions while saving and locks the avatar actions", async () => {
+  it("prevents duplicate submissions while saving and locks the screen", async () => {
     const gate = deferred<Response>();
     const { count } = await renderSettings({
       "GET /api/online/profile": [() => ok(withPhoto())],
       "POST /api/online/profile": [() => gate.promise],
     });
     fireEvent.change(nameInput(), { target: { value: "Quick Name" } });
-    const form = screen.getByTestId("profile-name-form");
+    const form = screen.getByTestId("profile-form");
     fireEvent.submit(form);
     fireEvent.submit(form);
     fireEvent.submit(form);
 
     expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Replace photo" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Remove photo" })).toBeDisabled();
-    expect(screen.getByTestId("name-notice")).toHaveTextContent("Saving Display Name…");
+    expect(photoButton()).toBeDisabled();
+    expect(nameInput()).toHaveAttribute("readonly");
+    expect(screen.getByTestId("profile-settings")).toHaveAttribute("aria-busy", "true");
+    expect(screen.getByTestId("profile-notice")).toHaveTextContent("Saving your profile…");
     expect(count("POST /api/online/profile")).toBe(1);
 
     await act(async () => gate.resolve(ok(withPhoto(PHOTO, { displayName: "Quick Name" }))));
-    expect(await screen.findByText("Display Name saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(count("POST /api/online/profile")).toBe(1);
   });
 });
@@ -334,16 +345,14 @@ describe("WS-07A.3 Profile Settings – avatar selection and crop", () => {
     expect(image.style.left).toBe(`${(-100 / 600) * 100}%`);
     expect(image.style.top).toBe("0%");
     expect(canvas.decode).toHaveBeenCalledOnce();
-    expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Photo ready");
-    expect(screen.getByTestId("avatar-unsaved-label")).toHaveTextContent("New photo · not saved yet");
+    expect(screen.getByTestId("avatar-notice")).toHaveTextContent("New photo selected. It is not saved yet.");
+    expect(photoButton()).toContainElement(preview); // click again to choose another one
+    expect(saveButton()).toBeEnabled();
+    expect(canvas.render).not.toHaveBeenCalled(); // nothing is prepared or sent before SAVE
 
     // The crop is automatic: no Adjust crop group, no sliders.
     expect(screen.queryByRole("group", { name: "Adjust crop" })).toBeNull();
     expect(screen.queryAllByRole("slider")).toHaveLength(0);
-
-    await user().click(screen.getByRole("button", { name: "Cancel" }));
-    expect(screen.queryByRole("img", { name: "Preview of your new avatar" })).toBeNull();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
   });
 
   it.each([
@@ -395,7 +404,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(screen.queryByTestId("avatar-notice-error")).toBeNull();
 
     await user().click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     // The upload is cropped from the working copy, never from the original file.
     expect(canvas.decode.mock.calls.map(([blob]) => blob)).not.toContain(undefined);
     expect(canvas.decode.mock.calls[0][0]).toBe(original);
@@ -425,7 +434,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     await preview();
     expect(canvas.convertHeif).toHaveBeenCalledWith(heic);
     await user().click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
 
@@ -459,7 +468,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(second.type).toBe("image/png"); // PNG keeps transparency in its working copy
 
     await user().click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     const decoded = canvas.decode.mock.calls.map(([blob]) => blob);
     expect(decoded[decoded.length - 1]).toBe(second);
     expect(decoded).not.toContain(undefined);
@@ -467,13 +476,17 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     expect(posts(calls)).toHaveLength(1);
   });
 
-  it("Cancel keeps the existing avatar and sends nothing", async () => {
+  it("closing the picker without a photo, or choosing one that cannot be used, keeps what is there", async () => {
     const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] });
+    fireEvent.change(fileInput(), { target: { files: [] } });
+    expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
+    expect(saveButton()).toBeDisabled();
+
     await user().upload(fileInput(), photoFile());
     await preview();
-    await user().click(screen.getByRole("button", { name: "Cancel" }));
-
-    expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
+    await user().upload(fileInput(), photoFile("image/gif", 100, "a.gif"));
+    expect(await screen.findByTestId("avatar-notice-error")).toBeVisible();
+    expect((await preview()).querySelector("img")).toHaveAttribute("src", "blob:preview-1");
     expect(posts(calls)).toHaveLength(0);
   });
 
@@ -484,7 +497,7 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     await user().upload(fileInput(), photoFile());
     await user().click(await screen.findByRole("button", { name: "Save" }));
 
-    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("still larger than 2 MB after resizing");
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("still larger than 2 MB after resizing");
     expect(canvas.render).toHaveBeenCalledTimes(12); // every quality and size step was tried first
     // Nothing reached the server, so the saved avatar is unchanged; the selection stays for another choice.
     expect(posts(calls)).toHaveLength(0);
@@ -501,28 +514,35 @@ describe("WS-07A Profile Settings – client-side image processing", () => {
     await user().upload(fileInput(), photoFile());
     await user().click(await screen.findByRole("button", { name: "Save" }));
 
-    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("could not be prepared for upload");
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("could not be prepared for upload");
     expect(posts(calls)).toHaveLength(0);
     expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
 
     await user().click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(posts(calls)).toHaveLength(1);
   });
 });
 
-describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () => {
-  it("uploads the cropped photo via the WS-07A.2 helper and shows it, keeping an unsaved Display Name", async () => {
+describe("WS-07A.3 Profile Settings – one SAVE", () => {
+  const sent = (calls: { key: string }[]) => calls.map((call) => call.key).filter((key) => key.startsWith("POST"));
+  async function edit(name: string | null, photo = true) {
+    if (name !== null) fireEvent.change(nameInput(), { target: { value: name } });
+    if (!photo) return;
+    await user().upload(fileInput(), photoFile());
+    await newPhoto();
+  }
+
+  it("photo only: uploads the cropped photo via the WS-07A.2 helper and shows it, without saving the name", async () => {
     const { calls, canvas } = await renderSettings({
       "GET /api/online/profile": [() => ok(profile())],
       "POST /api/online/profile/avatar": [() => ok(withPhoto())],
     });
-    fireEvent.change(nameInput(), { target: { value: "Unsaved Name" } });
-    await user().upload(fileInput(), photoFile());
-    await screen.findByRole("img", { name: "Preview of your new avatar" });
-    await user().click(screen.getByRole("button", { name: "Save" }));
+    await edit(null);
+    await user().click(saveButton());
 
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(sent(calls)).toEqual(["POST /api/online/profile/avatar"]);
     // Exactly the previewed centred square (800 × 600 → 600 px square at x = 100).
     expect(canvas.render).toHaveBeenCalledWith(expect.anything(), { x: 100, y: 0, side: 600 }, 512, {
       type: "image/webp",
@@ -540,9 +560,85 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
     expect(body.size).not.toBe(2048);
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
     expect(screen.queryByRole("img", { name: "Preview of your new avatar" })).toBeNull();
-    // The avatar response never overwrites the Display Name being edited.
-    expect(nameInput()).toHaveValue("Unsaved Name");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview-1");
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("both: saves the name and the photo with one click, and reports success only after both", async () => {
+    const gate = deferred<Response>();
+    const { calls } = await renderSettings({
+      "GET /api/online/profile": [() => ok(withPhoto())],
+      "POST /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "New Name" }))],
+      "POST /api/online/profile/avatar": [() => gate.promise],
+    });
+    await edit("New Name");
+    await user().click(saveButton());
+    await waitFor(() => expect(sent(calls)).toEqual(["POST /api/online/profile", "POST /api/online/profile/avatar"]));
+    expect(screen.queryByText("Profile saved.")).toBeNull();
+    expect(saveButton()).toBeDisabled();
+
+    await act(async () => gate.resolve(ok(withPhoto(PHOTO_2, { displayName: "New Name" }))));
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(nameInput()).toHaveValue("New Name");
+    expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2);
+    expect(saveButton()).toBeDisabled();
+  });
+
+  it("the photo fails after the name was saved: says so, keeps the photo, and saves only the photo next time", async () => {
+    const { calls } = await renderSettings({
+      "GET /api/online/profile": [() => ok(withPhoto())],
+      "POST /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "New Name" }))],
+      "POST /api/online/profile/avatar": [() => fail("AVATAR_UPLOAD_FAILED", 502), () => ok(withPhoto(PHOTO_2, { displayName: "New Name" }))],
+    });
+    await edit("New Name");
+    await user().click(saveButton());
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("Your Display Name was saved, but your new photo was not.");
+    expect(screen.queryByText("Profile saved.")).toBeNull();
+    expect(nameInput()).toHaveValue("New Name");
+    expect(await newPhoto()).toBeVisible();
+
+    await user().click(saveButton());
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(sent(calls)).toEqual(["POST /api/online/profile", "POST /api/online/profile/avatar", "POST /api/online/profile/avatar"]);
+  });
+
+  it.each([
+    ["a server error", () => fail("SERVER_ERROR", 500)],
+    ["a rejected name", () => fail("INVALID_DISPLAY_NAME", 400)],
+    ["no connection", () => Promise.reject(new TypeError("offline"))],
+  ])("the name fails (%s): the photo is not sent and both edits stay", async (_label, answer) => {
+    const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())], "POST /api/online/profile": [answer] });
+    await edit("New Name");
+    await user().click(saveButton());
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("Nothing was saved.");
+    expect(sent(calls)).toEqual(["POST /api/online/profile"]);
+    expect(nameInput()).toHaveValue("New Name");
+    expect(await newPhoto()).toBeVisible();
     expect(saveButton()).toBeEnabled();
+  });
+
+  it("an invalid name or an unusable photo stops the save before anything is sent", async () => {
+    const canvas = fakeCanvas();
+    const { calls } = await renderSettings({ "GET /api/online/profile": [() => ok(withPhoto())] }, canvas);
+    await edit("ab");
+    await user().click(saveButton());
+    expect(await screen.findByTestId("display-name-error")).toBeVisible();
+
+    canvas.render.mockRejectedValue(new Error("canvas lost"));
+    await edit("Valid Name", false);
+    await user().click(saveButton());
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("Nothing was saved. The photo could not be prepared");
+    expect(sent(calls)).toEqual([]);
+    expect(nameInput()).toHaveValue("Valid Name");
+    expect(await newPhoto()).toBeVisible();
+  });
+
+  it("typing the saved name again leaves nothing to save", async () => {
+    await renderSettings({ "GET /api/online/profile": [() => ok(profile())] });
+    await edit("Other", false);
+    expect(saveButton()).toBeEnabled();
+    await edit("Player-A1B2C3D4", false);
+    expect(saveButton()).toBeDisabled();
   });
 
   it("replaces an existing photo", async () => {
@@ -550,85 +646,33 @@ describe("WS-07A.3 Profile Settings – avatar upload, replace and remove", () =
       "GET /api/online/profile": [() => ok(withPhoto())],
       "POST /api/online/profile/avatar": [() => ok(withPhoto(PHOTO_2))],
     });
-    await user().click(screen.getByRole("button", { name: "Replace photo" })); // opens the file picker (input click)
     await user().upload(fileInput(), photoFile("image/png", 4096, "new.png"));
     await user().click(await screen.findByRole("button", { name: "Save" }));
 
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO_2);
   });
 
-  it("a failed upload keeps the current avatar, the selected photo and the Display Name edit; retry works", async () => {
-    const { count } = await renderSettings({
-      "GET /api/online/profile": [() => ok(withPhoto())],
-      "POST /api/online/profile/avatar": [() => fail("AVATAR_UPLOAD_FAILED", 502), () => ok(withPhoto(PHOTO_2))],
-    });
-    fireEvent.change(nameInput(), { target: { value: "Keep Me" } });
-    await user().upload(fileInput(), photoFile());
-    await user().click(await screen.findByRole("button", { name: "Save" }));
-
-    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("Your current avatar is unchanged");
-    expect(nameInput()).toHaveValue("Keep Me");
-    expect(screen.getByRole("img", { name: "Preview of your new avatar" })).toBeVisible();
-
-    await user().click(screen.getByRole("button", { name: "Save" }));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
-    expect(count("POST /api/online/profile/avatar")).toBe(2);
-    expect(nameInput()).toHaveValue("Keep Me");
-  });
-
-  it("shows an indeterminate progress bar and accepts one upload click at a time", async () => {
+  it("a failed upload keeps the current avatar and the selected photo; one request at a time; retry works", async () => {
     const gate = deferred<Response>();
     const { count } = await renderSettings({
-      "GET /api/online/profile": [() => ok(profile())],
-      "POST /api/online/profile/avatar": [() => gate.promise],
-    });
-    await user().upload(fileInput(), photoFile());
-    const button = await screen.findByRole("button", { name: "Save" });
-    fireEvent.click(button);
-    fireEvent.click(button);
-
-    const progress = await screen.findByRole("progressbar", { name: "Saving photo" });
-    expect(progress).not.toHaveAttribute("value");
-    expect(screen.getByRole("button", { name: "Saving..." })).toBeDisabled();
-    expect(saveButton()).toBeDisabled();
-    expect(screen.getByTestId("avatar-notice")).toHaveTextContent("Saving photo…");
-
-    await act(async () => gate.resolve(ok(withPhoto())));
-    expect(await screen.findByText("Profile photo updated successfully!")).toBeVisible();
-    expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(count("POST /api/online/profile/avatar")).toBe(1);
-  });
-
-  it("removes the photo and restores the RPS ARENA logo", async () => {
-    const { count } = await renderSettings({
-      "GET /api/online/profile": [() => ok(withPhoto(PHOTO, { displayName: "zoe" }))],
-      "DELETE /api/online/profile/avatar": [() => ok(profile({ displayName: "zoe" }))],
-    });
-    const button = screen.getByRole("button", { name: "Remove photo" });
-    fireEvent.click(button);
-    fireEvent.click(button);
-
-    expect(await screen.findByText("Photo removed. Your default avatar is shown.")).toBeVisible();
-    const avatar = screen.getByTestId("profile-avatar");
-    expect(avatar).toHaveAttribute("data-avatar", "default");
-    expect(avatar.querySelector("img")).toHaveAttribute("src", expect.stringContaining("avatar-mark.png"));
-    expect(screen.queryByRole("button", { name: "Remove photo" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Choose photo" })).toBeEnabled();
-    expect(count("DELETE /api/online/profile/avatar")).toBe(1);
-  });
-
-  it("a failed removal keeps the photo and a Display Name edit", async () => {
-    await renderSettings({
       "GET /api/online/profile": [() => ok(withPhoto())],
-      "DELETE /api/online/profile/avatar": [() => Promise.reject(new TypeError("offline"))],
+      "POST /api/online/profile/avatar": [() => gate.promise, () => ok(withPhoto(PHOTO_2))],
     });
-    fireEvent.change(nameInput(), { target: { value: "Draft Name" } });
-    await user().click(screen.getByRole("button", { name: "Remove photo" }));
+    await edit(null);
+    const button = saveButton();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    expect(await screen.findByRole("button", { name: "Saving…" })).toBeDisabled();
 
-    expect(await screen.findByTestId("avatar-notice-error")).toHaveTextContent("Check your connection");
-    expect(screen.getByRole("img", { name: "Your current avatar" }).querySelector("img")).toHaveAttribute("src", PHOTO);
-    expect(nameInput()).toHaveValue("Draft Name");
+    await act(async () => gate.resolve(fail("AVATAR_UPLOAD_FAILED", 502)));
+    expect(await screen.findByTestId("profile-notice-error")).toHaveTextContent("Your current avatar is unchanged");
+    expect(await newPhoto()).toBeVisible();
+    expect(count("POST /api/online/profile/avatar")).toBe(1);
+
+    await user().click(saveButton());
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
+    expect(count("POST /api/online/profile/avatar")).toBe(2);
   });
 });
 
@@ -678,12 +722,12 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     expect(screen.getByRole("heading", { level: 3, name: "Display Name" })).toBeVisible();
     expect(nameInput()).toHaveAccessibleDescription(/3–20 characters/);
     expect(nameInput()).toHaveAttribute("autocomplete", "nickname");
-    expect(screen.getByRole("button", { name: "Replace photo" })).toHaveAccessibleDescription(/JPEG, PNG, WebP or HEIC. Large photos are resized automatically/);
+    expect(photoButton()).toHaveAccessibleDescription(/JPEG, PNG, WebP or HEIC. Large photos are resized and cropped to a square/);
     // The native file input is not a separate tab stop; the labelled button opens it.
     expect(fileInput()).toHaveAttribute("tabindex", "-1");
     expect(fileInput()).toHaveAttribute("accept", "image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif");
     // Polite live regions are present before anything is announced.
-    expect(screen.getByTestId("name-notice")).toHaveAttribute("role", "status");
+    expect(screen.getByTestId("profile-notice")).toHaveAttribute("role", "status");
     expect(screen.getByTestId("avatar-notice")).toHaveAttribute("role", "status");
   });
 
@@ -694,23 +738,24 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     });
     const keyboard = user();
     await keyboard.tab();
-    expect(screen.getByRole("button", { name: "Choose photo" })).toHaveFocus();
+    expect(photoButton()).toHaveFocus();
     await keyboard.tab();
     expect(nameInput()).toHaveFocus();
     await keyboard.clear(nameInput());
     await keyboard.type(nameInput(), "Keyboard{Enter}");
-    expect(await screen.findByText("Display Name saved.")).toBeVisible();
+    expect(await screen.findByText("Profile saved.")).toBeVisible();
     expect(count("POST /api/online/profile")).toBe(1);
   });
 
   it("keeps touch targets at 44px+ and lays out mobile-first (stylesheet contract)", () => {
     const css = readFileSync(join(process.cwd(), "src/features/online/components/online.css"), "utf8");
     const block = css.slice(css.indexOf("/* WS-07A.3 Player Profile"));
-    expect(block).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: column;/);
-    expect(block).toMatch(/@media \(min-width: 560px\) \{\s*\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
+    expect(block).toMatch(/\.profile-settings__form \{[^}]*grid-template-columns: minmax\(0, 1fr\);/); // one column; two on desktop
+    expect(block).toMatch(/\.online-page \.profile-settings__action \{[^}]*min-height: 50px;/); // BACK and SAVE
+    expect(block).toMatch(/\.profile-settings__photo \{[^}]*--photo-size: 7rem;/);
     expect(block).toMatch(/\.profile-summary \{[^}]*flex-wrap: nowrap;/);
     expect(block).toMatch(/\.online-page \.profile-summary__edit \{[^}]*min-height: 44px;/);
-    expect(css).toMatch(/\.online-page \.online-action \{[^}]*min-height: 44px;/); // Back to Lobby
+    expect(css).toMatch(/\.online-page \.online-action \{[^}]*min-height: 44px;/);
     expect(block).toMatch(/\.profile-settings__input \{[^}]*min-height: 48px;/);
     expect(block).toMatch(/:focus-visible/);
   });
@@ -725,9 +770,8 @@ describe("WS-07A.3 Profile Settings – accessibility", () => {
     const end = css.indexOf("\n}\n", start);
     expect(end).toBeGreaterThan(start);
     const mobile = css.slice(start, end);
-    // Avatar beside its actions at 92px (target 88–96px); the new-photo preview is the same size.
-    expect(mobile).toMatch(/\.profile-settings__avatar-row \{[^}]*flex-direction: row;/);
-    expect(mobile).toMatch(/\.profile-settings \.profile-avatar--large,\s*\.profile-settings \.profile-crop__frame \{[^}]*width: 5\.75rem;[^}]*height: 5\.75rem;/);
+    // Avatar (96px) beside its instructions; the new-photo preview fills the same button.
+    expect(mobile).toMatch(/\.profile-settings__photo \{[^}]*--photo-size: 6rem;/);
     // Safe-area aware shell; no scaling, fixed viewport heights or fixed positioning that could clip or hide controls.
     expect(mobile).toMatch(/env\(safe-area-inset-bottom\)/);
     expect(mobile).not.toMatch(/transform|zoom|position: fixed|(?<!min-)height: \d+(dvh|vh)/);

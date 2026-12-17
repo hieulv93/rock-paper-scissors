@@ -106,12 +106,12 @@ describe("shared profile", () => {
     await screen.findByDisplayValue("Ann");
     const save = async (name: string) => {
       fireEvent.change(screen.getByTestId("display-name-input"), { target: { value: name } });
-      fireEvent.click(screen.getByTestId("display-name-save"));
+      fireEvent.click(screen.getByTestId("profile-save"));
       await settle();
     };
     saveAnswer = () => new Response(JSON.stringify({ error: { code: "SERVER_ERROR" } }), { status: 500 });
     await save("Rejected");
-    expect(screen.getByTestId("name-notice-error")).toBeInTheDocument();
+    expect(screen.getByTestId("profile-notice-error")).toBeInTheDocument();
     expect(screen.getByTestId("display-name-input")).toHaveValue("Rejected");
     view.rerender(app(["lobby", "profile"], "lobby"));
     expect(screen.getByTestId("lobby")).toHaveTextContent("Ann");

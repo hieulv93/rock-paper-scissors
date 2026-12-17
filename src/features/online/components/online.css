@@ -1735,75 +1735,201 @@
   box-shadow: 0 0 0 6px var(--landing-white);
 }
 
-/* Profile Settings card. */
-.profile-settings__section {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-  padding: 1rem;
-  border: 2px solid var(--lobby-blue);
-  border-radius: 1rem;
-  background: var(--landing-white);
-  color: var(--lobby-ink);
+/* Profile Settings (approved redesign, 2026-12): a centred title between two gold lines, the AVATAR and DISPLAY NAME
+   panels with a blue tab each, and BACK / SAVE below a divider. Mobile first; sizes grow in the two blocks at the end of
+   this file. The avatar is the button that opens the file picker. */
+.online-card.profile-settings {
+  --profile-blue: #0a4fcf; /* tabs, panel and field outlines, camera badge */
+  background: linear-gradient(180deg, #fafcff, var(--lobby-ice));
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-.profile-settings__section-heading {
-  font-family: var(--online-title);
-  font-size: 1.46rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  line-height: 1.03;
-  color: var(--lobby-ink);
-  text-transform: uppercase;
+.profile-settings__title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  text-align: center;
+  white-space: nowrap;
 }
 
-.profile-settings__avatar-row {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.profile-settings__title::before,
+.profile-settings__title::after {
+  content: "";
+  flex: 0 1 11rem;
+  height: 0.4rem;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, transparent, var(--online-gold) 75%);
+}
+
+.profile-settings__title::after {
+  background: linear-gradient(270deg, transparent, var(--online-gold) 75%);
+}
+
+.profile-settings__form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
 }
 
-.profile-settings__avatar-actions {
+.profile-settings__section {
   display: flex;
   flex-direction: column;
-  align-items: stretch;
-  gap: 0.75rem;
+  gap: 1rem;
+  min-width: 0;
+  overflow: hidden; /* clips the tab to the rounded corner */
+  padding: 0 1rem 1rem;
+  border: 2px solid var(--profile-blue);
+  border-radius: 1.25rem;
+  background: linear-gradient(180deg, #e3efff, var(--landing-white) 4.5rem);
+  color: var(--lobby-ink);
+}
+
+/* The tab: a slanted blue shape behind the label, flush with the panel's top left corner. */
+.profile-settings__section-heading {
+  position: relative;
+  isolation: isolate;
+  align-self: flex-start;
+  margin-left: -1rem;
+  padding: 0.5rem 2.25rem 0.5rem 1.25rem;
+  color: var(--landing-white);
+  font-family: var(--online-title);
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+
+.profile-settings__section-heading::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 0 -2rem;
+  z-index: -1;
+  border-bottom-right-radius: 0.75rem;
+  background: linear-gradient(180deg, #0d5be6, #0843b4);
+  transform: skewX(-28deg);
+  transform-origin: top right;
+}
+
+.profile-settings__photo-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "photo text" "hint hint";
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+
+.profile-settings__photo {
+  --photo-size: 7rem;
+  position: relative;
+  grid-area: photo;
+  width: var(--photo-size);
+  height: var(--photo-size);
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+/* The current avatar and the new photo's preview: the same circle, with a thin navy outline only (no white ring). */
+.profile-settings__photo .profile-avatar,
+.profile-crop__frame {
+  position: relative;
+  display: block;
   width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 2px solid var(--landing-ink-soft);
+  border-radius: 9999px;
+  background: #e2e8f0;
+  box-shadow: none;
 }
 
-.profile-settings__avatar-actions .online-button--small {
-  align-self: center;
+/* The centred square that is uploaded, seen through the circle. */
+.profile-crop__image {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
 }
 
-/* Compact game buttons inside Profile Settings: smaller type and height than the Lobby's, still a 44px touch target. */
-.profile-settings .online-button:not(.online-button--small) {
-  min-height: 44px;
-  padding: 0.375rem 1rem;
-  font-size: 1.0625rem;
-  white-space: nowrap;
+.profile-settings__camera {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 31%;
+  height: 31%;
+  border: 2px solid var(--landing-white);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, #0d5be6, #0843b4);
+  color: var(--landing-white);
+  box-shadow: 0 2px 5px rgb(7 29 80 / 0.4);
+}
+
+.profile-settings__camera svg {
+  width: 58%;
+  height: 58%;
+}
+
+.profile-settings__photo:hover:not(:disabled) .profile-avatar,
+.profile-settings__photo:hover:not(:disabled) .profile-crop__frame {
+  filter: brightness(1.08);
+}
+
+.profile-settings__photo:focus-visible,
+.profile-settings__input:focus-visible,
+.profile-settings .profile-settings__action:focus-visible {
+  outline: 3px solid var(--lobby-ink);
+  outline-offset: 2px;
+}
+
+.profile-settings__photo:disabled {
+  cursor: progress;
 }
 
 .profile-settings__file {
   display: none;
 }
 
-.profile-settings__label {
-  font-size: 0.875rem;
-  font-weight: 600;
+.profile-settings__photo-text {
+  grid-area: text;
+}
+
+.profile-settings__photo-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.profile-settings__photo-guide {
+  margin-top: 0.25rem;
+  color: var(--landing-ink-main);
+  font-size: 1rem;
+  line-height: 1.35;
 }
 
 .profile-settings__hint {
+  color: #1e2f5c;
   font-size: 0.8125rem;
-  color: #334155;
+  line-height: 1.45;
+}
+
+.profile-settings__photo-hint {
+  grid-area: hint;
+}
+
+.profile-settings__name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .profile-settings__input {
   min-height: 48px;
   width: 100%;
-  padding: 0.5rem 0.75rem;
-  border: 2px solid var(--lobby-blue);
+  padding: 0.5rem 1rem;
+  border: 2px solid var(--profile-blue);
   border-radius: 0.75rem;
   background: var(--landing-white);
   color: var(--lobby-ink);
@@ -1815,9 +1941,17 @@
   border-color: #b42318;
 }
 
-.profile-settings__input:focus-visible {
-  outline: 3px solid var(--lobby-ink);
-  outline-offset: 2px;
+.profile-settings__name-hint {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  color: var(--landing-ink-main);
+}
+
+.profile-settings__count {
+  flex: none;
+  color: #475569;
+  font-weight: 600;
 }
 
 .profile-settings__field-error {
@@ -1826,97 +1960,107 @@
   font-weight: 600;
 }
 
-.profile-settings__status {
-  min-height: 1.25rem;
-  font-size: 0.875rem;
-  font-weight: 600;
+/* Divider, the outcome of the last save, BACK and SAVE. Progress and success have their own line in the space above the
+   buttons, so nothing moves while saving; an error takes the room it needs. */
+.profile-settings__footer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-top: 1.75rem;
+  border-top: 2px solid rgb(10 79 207 / 0.2);
 }
 
-.profile-settings__status--idle:empty {
-  min-height: 0;
+.profile-settings__status {
+  position: absolute;
+  inset: 0.25rem 0 auto;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25rem;
+  text-align: center;
 }
 
 .profile-settings__status--success {
   color: #166534;
 }
 
-/* A change on screen that is not saved yet: clearly not the green "saved" message. */
-.profile-settings__status--pending {
-  padding-left: 0.5rem;
-  border-left: 4px solid var(--landing-gold-dark);
-  color: var(--lobby-ink);
-}
-
-.profile-settings__status--progress,
-.profile-settings__loading {
-  color: var(--lobby-ink);
-}
-
-.profile-settings__progress {
-  width: 100%;
-  height: 0.5rem;
-  accent-color: var(--lobby-blue);
-}
-
-/* Crop preview: a circle (the shape avatars are shown in) over the centred square that is uploaded. Same size as the
-   large current avatar, so choosing a photo does not move the layout. */
-/* Preview plus its "not saved yet" caption. */
-.profile-crop {
+.profile-settings__actions {
   display: flex;
-  flex: none;
-  flex-direction: column;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.online-page .profile-settings__action {
+  display: inline-flex;
+  flex: 1 1 0;
   align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-}
-
-.profile-crop__caption {
-  padding: 0.125rem 0.625rem;
-  border: 2px solid var(--landing-gold-dark);
+  justify-content: center;
+  max-width: 22rem;
+  min-height: 50px;
+  padding: 0.375rem 1rem;
   border-radius: 9999px;
-  background: var(--landing-white);
   color: var(--lobby-ink);
-  font-size: 0.75rem;
+  font-family: var(--online-title);
+  font-size: 1.5rem;
   font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  text-decoration: none;
+  text-transform: uppercase;
+  cursor: pointer;
 }
 
-.profile-crop__frame {
-  position: relative;
-  flex: none;
-  width: 8rem;
-  height: 8rem;
-  overflow: hidden;
-  border: 3px solid var(--landing-ink-soft);
-  border-radius: 9999px;
-  background: #e2e8f0;
-  box-shadow: 0 0 0 3px var(--landing-white);
+.profile-settings__action--back {
+  background: linear-gradient(180deg, #eef4ff, #c9dafa);
+  box-shadow:
+    inset 0 2px 0 var(--landing-white),
+    0 4px 0 #86a6de,
+    0 6px 10px rgb(7 29 80 / 0.25);
 }
 
-.profile-crop__image {
-  position: absolute;
-  max-width: none;
-  user-select: none;
-  pointer-events: none;
+.profile-settings__action--save {
+  background: linear-gradient(180deg, #ffec1f, #ffd900 55%, #fbb800);
+  box-shadow:
+    inset 0 2px 0 #fff79a,
+    0 4px 0 #e58e00,
+    0 6px 10px rgb(7 29 80 / 0.25);
 }
 
-/* Wider screens: the avatar beside its actions; buttons keep a compact width instead of filling the card. */
+.profile-settings__action:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.profile-settings__action:active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.profile-settings__action:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.55);
+  opacity: 0.6;
+}
+
+.profile-settings[aria-busy="true"] .profile-settings__action:disabled {
+  cursor: progress;
+}
+
+/* From tablets up, the photo formats stand under the instructions, beside the avatar. */
 @media (min-width: 560px) {
-  .profile-settings__avatar-row {
-    flex-direction: row;
-    align-items: center;
-    gap: 1.25rem;
+  .profile-settings__photo-row {
+    grid-template-areas: "photo text" "photo hint";
+    gap: 0.5rem 1.25rem;
   }
 
-  .profile-settings__avatar-actions {
-    flex: 1 1 auto;
-    min-width: 10.5rem;
-    max-width: 14rem;
+  .profile-settings__photo {
+    --photo-size: 9rem;
   }
 
-  .profile-settings__section > .online-button {
-    align-self: flex-start;
-    width: auto;
-    min-width: 14rem;
+  .profile-settings__photo-text {
+    align-self: end;
+  }
+
+  .profile-settings__photo-hint {
+    align-self: start;
   }
 }
 
@@ -2798,7 +2942,7 @@
 }
 
 /* Mobile Compact Layout (phones, < 560px): Profile Settings fits one screen on common phones with the keyboard closed.
-   Real layout dimensions only (no scaling): the avatar (92px) sits beside its actions, card and section padding and
+   Real layout dimensions only (no scaling): the avatar (96px) sits beside its instructions, card and section padding and
    gaps are tighter, and the Online shell uses less top/bottom space while respecting safe-area insets. Supporting text
    stays at 13px+ and every control keeps a 44px+ touch target. No fixed heights: the page still scrolls naturally when
    the keyboard opens or on short screens. Tablet (560–1023px) and desktop (>= 1024px) are unchanged. */
@@ -2818,79 +2962,106 @@
     padding: 1rem 0.875rem;
   }
 
-  .profile-settings > .online-lobby__heading {
-    font-size: 1.6rem;
+  .profile-settings__title {
+    gap: 0.625rem;
+    font-size: 1.75rem;
   }
 
-  .profile-settings__section {
-    gap: 0.5rem;
-    padding: 0.75rem;
-  }
-
-  .profile-settings__section-heading {
-    font-size: 1.33rem;
-  }
-
-  .profile-settings__avatar-row {
-    flex-direction: row;
-    align-items: center;
+  .profile-settings__form {
     gap: 0.75rem;
   }
 
-  .profile-settings .profile-avatar--large,
-  .profile-settings .profile-crop__frame {
-    width: 5.75rem;
-    height: 5.75rem;
+  .profile-settings__section {
+    gap: 0.75rem;
+    padding: 0 0.875rem 0.875rem;
   }
 
-  /* The "not saved yet" caption wraps under the preview instead of widening the column beside the actions. */
-  .profile-crop {
-    gap: 0.375rem;
-    max-width: 7rem;
+  .profile-settings__section-heading {
+    margin-left: -0.875rem;
+    padding-block: 0.375rem;
+    font-size: 1.25rem;
   }
 
-  .profile-crop__caption {
-    text-align: center;
+  .profile-settings__photo {
+    --photo-size: 6rem;
   }
 
-  .profile-settings__avatar-actions {
-    flex: 1 1 0;
-    min-width: 0;
-    gap: 0.5rem;
-  }
-
-  .profile-settings__avatar-actions .online-button--small {
-    align-self: stretch;
-  }
-
-  .profile-settings .online-button {
-    padding-inline: 0.625rem;
-    letter-spacing: 0.02em;
-  }
-
-  .profile-settings .online-button:not(.online-button--small) {
-    font-size: 0.9375rem;
-  }
-
-  .profile-settings > .online-lobby__account {
-    padding-top: 0.75rem;
+  .profile-settings__photo-title {
+    font-size: clamp(1rem, 5vw, 1.25rem); /* one line, also at 320px */
   }
 }
 
-/* Desktop only: Profile Settings uses a wider page with Avatar and Display Name side by side, so it fits a 1280 x 720
-   screen without scrolling. The wider .online-page rule (56rem) is a page-level style owned by ProfileSettings
-   (ProfileWidePageStyle in profile-settings.tsx), so it is switched off while Cache Components keep the Profile route
-   hidden in the DOM; the other Online screens, tablet and mobile keep the single 34rem column. */
+/* Desktop only: Profile Settings uses a wider page with Avatar and Display Name side by side. Sizes follow the window
+   width like the approved artwork, and fit a 1280 x 720 screen without scrolling. The wider .online-page rule is a
+   page-level style owned by ProfileSettings (ProfileWidePageStyle in profile-settings.tsx), so it is switched off while
+   Cache Components keep the Profile route hidden in the DOM; the other Online screens, tablet and mobile keep the single
+   34rem column. */
 @media (min-width: 1024px) {
   .online-card.profile-settings {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    column-gap: 1.25rem;
+    gap: 1.5rem;
+    padding: 1.5rem clamp(1.5rem, 3vw, 2.75rem) 1.75rem;
+    border-radius: 2rem;
   }
 
-  .profile-settings > .online-lobby__heading,
-  .profile-settings > .online-lobby__account {
+  .profile-settings__title {
+    gap: 2.25rem;
+    font-size: clamp(2.25rem, 3.4vw, 3.125rem);
+  }
+
+  .profile-settings__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  .profile-settings__section {
+    gap: 1.125rem;
+    padding: 0 1.5rem 1.5rem;
+  }
+
+  .profile-settings__section-heading {
+    margin-left: -1.5rem;
+    padding: 0.625rem 3rem 0.625rem 2rem;
+    font-size: clamp(1.5rem, 2vw, 1.875rem);
+  }
+
+  .profile-settings__photo {
+    --photo-size: clamp(9rem, 13.5vw, 12.5rem);
+  }
+
+  .profile-settings__photo-title {
+    font-size: clamp(1.375rem, 2vw, 1.875rem);
+  }
+
+  .profile-settings__photo-guide {
+    font-size: clamp(1rem, 1.4vw, 1.25rem);
+  }
+
+  .profile-settings__hint {
+    font-size: clamp(0.8125rem, 1.15vw, 1rem);
+  }
+
+  /* The field stands in the upper part of its panel, level with the instructions beside the avatar. */
+  .profile-settings__name {
+    gap: 0.875rem;
+    padding-top: clamp(1rem, 2.2vw, 2rem);
+  }
+
+  .profile-settings__input {
+    min-height: 56px;
+    font-size: 1.375rem;
+  }
+
+  .profile-settings__footer {
     grid-column: 1 / -1;
+    gap: 1rem;
+  }
+
+  .profile-settings__actions {
+    gap: 2.25rem;
+  }
+
+  .online-page .profile-settings__action {
+    min-height: 62px;
+    font-size: 1.875rem;
   }
 }
