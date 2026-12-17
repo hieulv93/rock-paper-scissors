@@ -274,43 +274,43 @@ describe("WS-02 Online Lobby", () => {
     stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
-    await userEvent.click(screen.getByTestId("open-create-room"));
-    expect(fetchMock).not.toHaveBeenCalled(); // the format comes first
     await userEvent.click(screen.getByTestId("create-room"));
 
     expect(fetchMock).toHaveBeenCalledWith("/api/online/rooms", expect.objectContaining({ method: "POST" }));
     expect(fake.push).toHaveBeenCalledWith("/online/room/room-1");
   });
 
-  it("WS-04: the creator chooses the match format; Single Round is the default", async () => {
+  it.each([
+    ["Single Round", "single"],
+    ["Best of 3", "best_of_3"],
+    ["Best of 5", "best_of_5"],
+  ])("WS-04: the format is always shown, Single Round first; CREATE ROOM creates a %s room at once", async (label, value) => {
     const fetchMock = vi.fn().mockImplementation(async () => new Response(JSON.stringify({ room: { roomId: "room-3" } }), { status: 201 }));
     stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
-    await userEvent.click(screen.getByTestId("open-create-room"));
     const group = screen.getByRole("group", { name: "Match format" });
     expect(within(group).getByRole("radio", { name: "Single Round" })).toBeChecked();
     expect(within(group).getAllByRole("radio").map((radio) => radio.getAttribute("value"))).toEqual(["single", "best_of_3", "best_of_5"]);
 
-    await userEvent.click(within(group).getByRole("radio", { name: "Best of 3" }));
+    await userEvent.click(within(group).getByRole("radio", { name: label }));
     await userEvent.click(screen.getByRole("button", { name: "Create room" }));
 
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("/api/online/rooms");
-    expect(JSON.parse(init.body)).toEqual({ matchFormat: "best_of_3" });
+    expect(JSON.parse(init.body)).toEqual({ matchFormat: value });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fake.push).toHaveBeenCalledWith("/online/room/room-3");
   });
 
-  it("JOIN ROOM reveals the code field and sends the code in the POST body, never the URL", async () => {
+  it("the code field is always shown; JOIN ROOM sends the code in the POST body, never the URL", async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify({ room: { roomId: "room-2" } }), { status: 200 }),
     );
     stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
 
-    expect(screen.queryByLabelText(/room code/i)).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "Join room" }));
-    expect(screen.getByLabelText(/room code/i)).toHaveFocus();
+    expect(screen.getByLabelText(/room code/i)).not.toHaveFocus(); // no phone keyboard on arrival
 
     await userEvent.type(screen.getByLabelText(/room code/i), "a01-23 456");
     await userEvent.click(screen.getByRole("button", { name: "Join room" }));
@@ -328,7 +328,9 @@ describe("WS-02 Online Lobby", () => {
     );
     stubLobbyFetch(fetchMock);
     render(<RoomLobby />);
-    await userEvent.click(screen.getByRole("button", { name: "Join room" }));
+    await userEvent.click(screen.getByRole("button", { name: "Join room" })); // empty
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter the 5-digit room code.");
+    expect(screen.getByLabelText(/room code/i)).toHaveFocus();
 
     await userEvent.type(screen.getByLabelText(/room code/i), "ABC");
     await userEvent.click(screen.getByRole("button", { name: "Join room" }));

@@ -7,7 +7,7 @@ import { MATCH_FORMAT_LABEL } from "../match-result";
 import { MATCH_FORMATS, ROOM_CODE_LENGTH, roomCodeDigits, type MatchFormat } from "../room-code";
 import type { OnlineActivityView, QuickMatchView, RoomStateView } from "../server-api";
 import { LeaveRoom } from "./leave-room";
-import { BackIcon, BoltIcon, FriendsArt, GearIcon, MysteryCardsArt, PeopleIcon, PlusIcon } from "./lobby-icons";
+import { BackIcon, BoltIcon, FriendsArt, GearIcon, MysteryCardsArt, PlusIcon } from "./lobby-icons";
 import { quickMatchErrorMessage, roomErrorMessage } from "./messages";
 import { QuickMatchPanel, startSearch, type SearchEnd } from "./quick-match";
 
@@ -77,14 +77,13 @@ function useOnlineActivity() {
  * Online Lobby (approved Quick Match design): the first screen after login, with two separate ways to play. QUICK MATCH
  * searches for a random opponent; while a search is live the Lobby shows QuickMatchPanel instead. PLAY WITH FRIEND
  * creates a Private Room (the creator chooses the match format) or joins one with its code, which is sent in a POST body,
- * never in a URL. All rules stay server-side. On phones PLAY WITH FRIEND is a button that opens its two actions.
+ * never in a URL. All rules stay server-side. The match format and the code field are always shown, so that using them never
+ * changes the size of the card.
  *
  * `header` is the player (ProfileSummary), `nav` the links to the other Online screens (LobbyNav).
  */
 export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode } = {}) {
   const router = useRouter();
-  const [friendOpen, setFriendOpen] = useState(false);
-  const [step, setStep] = useState<"menu" | "create" | "join">("menu");
   const [code, setCode] = useState("");
   const [pending, setPending] = useState<"create" | "join" | "search" | null>(null);
   // WS-04: the format of the room's match, chosen by the creator (Single Round keeps the previous behaviour).
@@ -107,10 +106,6 @@ export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode
   // code filled in, or on the search that led to the match.
   const resetOnHide = useRef(false);
 
-  useEffect(() => {
-    if (step === "join") codeRef.current?.focus();
-  }, [step]);
-
   // Clear the transient Lobby state when Activity hides this route after a room was opened, so returning shows a
   // fresh Lobby. Only this client-side UI state is reset: no room is left, rejoined, created or changed.
   useLayoutEffect(() => {
@@ -118,8 +113,6 @@ export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode
       if (!resetOnHide.current) return;
       resetOnHide.current = false;
       setPending(null);
-      setFriendOpen(false);
-      setStep("menu");
       setCode("");
       setError(null);
       setSearch(null);
@@ -183,14 +176,10 @@ export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode
     event.preventDefault();
     if (code.length !== ROOM_CODE_LENGTH) {
       setError(roomErrorMessage("INVALID_CODE"));
+      codeRef.current?.focus();
       return;
     }
     void submit("join", "/api/online/rooms/join", { code });
-  }
-
-  function open(next: "menu" | "create" | "join") {
-    setStep(next);
-    setError(null);
   }
 
   if (search) {
@@ -279,118 +268,79 @@ export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode
                 </button>
               </div>
             </section>
-            <section
-              aria-labelledby="friend-mode"
-              className="play-mode play-mode--friend"
-              data-open={friendOpen || step !== "menu" ? "true" : undefined}
-            >
-              {/* Phones only (online.css): the two actions open below this button. */}
-              <button
-                type="button"
-                className="online-button online-button--utility play-mode__toggle"
-                aria-expanded={friendOpen || step !== "menu"}
-                aria-controls="friend-actions"
-                onClick={() => {
-                  setFriendOpen(!(friendOpen || step !== "menu"));
-                  open("menu");
-                }}
-                data-testid="friend-toggle"
-              >
-                <PeopleIcon /> Play with Friend
-              </button>
+            <section aria-labelledby="friend-mode" className="play-mode play-mode--friend">
               <div className="play-mode__art">
                 <FriendsArt />
               </div>
               <h3 id="friend-mode" className="play-mode__title">
                 Play with Friend
               </h3>
-              <div id="friend-actions" className="play-mode__body">
-                {step === "menu" ? (
-                  <>
-                    <p className="play-mode__text">Create a room and invite a friend with a Room Code.</p>
-                    <div className="play-mode__actions">
-                      <button
-                        type="button"
-                        className="online-button online-button--utility"
-                        disabled={blocked}
-                        onClick={() => open("create")}
-                        data-testid="open-create-room"
-                      >
-                        <PlusIcon /> Create room
-                      </button>
-                      <button
-                        type="button"
-                        className="online-button online-button--utility"
-                        disabled={blocked}
-                        onClick={() => open("join")}
-                        data-testid="join-private-room"
-                      >
-                        <PeopleIcon /> Join room
-                      </button>
-                    </div>
-                  </>
-                ) : step === "create" ? (
-                  <>
-                    <fieldset className="online-format" disabled={blocked} data-testid="match-format">
-                      <legend className="online-format__legend">Match format</legend>
-                      <div className="online-format__options">
-                        {MATCH_FORMATS.map((option) => (
-                          <label key={option} className="online-format__option">
-                            <input
-                              type="radio"
-                              name="match-format"
-                              value={option}
-                              checked={format === option}
-                              onChange={() => setFormat(option)}
-                              data-testid={`match-format-${option}`}
-                            />
-                            <span>{MATCH_FORMAT_LABEL[option]}</span>
-                          </label>
-                        ))}
-                      </div>
-                    </fieldset>
-                    <div className="play-mode__actions">
-                      <button
-                        type="button"
-                        className="online-button"
-                        disabled={blocked}
-                        onClick={() => void submit("create", "/api/online/rooms", { matchFormat: format })}
-                        data-testid="create-room"
-                      >
-                        {pending === "create" ? "Creating…" : "Create room"}
-                      </button>
-                      <FriendBack disabled={pending !== null} onClick={() => open("menu")} />
-                    </div>
-                  </>
-                ) : (
-                  <form onSubmit={join} className="play-mode__join">
-                    <label className="online-lobby__field">
-                      <span>Room code from your friend</span>
-                      <input
-                        ref={codeRef}
-                        value={code}
-                        onChange={(event) => setCode(roomCodeDigits(event.target.value))}
-                        inputMode="numeric"
-                        pattern="[0-9]*"
-                        autoComplete="off"
-                        spellCheck={false}
-                        className="online-input"
-                        data-testid="join-code"
-                      />
-                    </label>
-                    <div className="play-mode__actions">
-                      <button type="submit" className="online-button" disabled={blocked} data-testid="join-room">
-                        {pending === "join" ? "Joining…" : "Join room"}
-                      </button>
-                      <FriendBack disabled={pending !== null} onClick={() => open("menu")} />
-                    </div>
-                  </form>
-                )}
-                {error ? (
-                  <p role="alert" className="online-error">
-                    {error}
-                  </p>
-                ) : null}
+              {/* Everything is always here and keeps its place; a message uses the line reserved for it (online.css). */}
+              <div className="play-mode__body">
+                <fieldset className="online-format" disabled={blocked} data-testid="match-format">
+                  <legend className="online-format__legend">Match format</legend>
+                  <div className="online-format__options">
+                    {MATCH_FORMATS.map((option) => (
+                      <label key={option} className="online-format__option">
+                        <input
+                          type="radio"
+                          name="match-format"
+                          value={option}
+                          checked={format === option}
+                          onChange={() => setFormat(option)}
+                          data-testid={`match-format-${option}`}
+                        />
+                        <span>{MATCH_FORMAT_LABEL[option]}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <button
+                  type="button"
+                  className="online-button"
+                  disabled={blocked}
+                  onClick={() => void submit("create", "/api/online/rooms", { matchFormat: format })}
+                  data-testid="create-room"
+                >
+                  <PlusIcon /> {pending === "create" ? "Creating…" : "Create room"}
+                </button>
+                <form onSubmit={join} className="play-mode__join" noValidate>
+                  <input
+                    ref={codeRef}
+                    value={code}
+                    onChange={(event) => {
+                      setCode(roomCodeDigits(event.target.value));
+                      setError(null);
+                    }}
+                    readOnly={pending !== null}
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    autoComplete="off"
+                    spellCheck={false}
+                    placeholder="Enter room code..."
+                    aria-label="Room code"
+                    aria-describedby="friend-message"
+                    className="online-input"
+                    data-testid="join-code"
+                  />
+                  <button
+                    type="submit"
+                    className="online-button online-button--utility"
+                    disabled={blocked}
+                    data-testid="join-room"
+                  >
+                    {pending === "join" ? "Joining…" : "Join room"}
+                  </button>
+                </form>
+                <div id="friend-message" className="play-mode__message">
+                  {error ? (
+                    <p role="alert" className="play-mode__error" data-testid="friend-error">
+                      {error}
+                    </p>
+                  ) : (
+                    <p>Ask your friend for the {ROOM_CODE_LENGTH}-digit room code.</p>
+                  )}
+                </div>
               </div>
             </section>
           </div>
@@ -400,10 +350,3 @@ export function RoomLobby({ header, nav }: { header?: ReactNode; nav?: ReactNode
   );
 }
 
-function FriendBack({ disabled, onClick }: { disabled: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className="online-button online-button--utility" disabled={disabled} onClick={onClick} data-testid="friend-back">
-      Back
-    </button>
-  );
-}

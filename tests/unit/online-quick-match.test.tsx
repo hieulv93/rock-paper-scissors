@@ -189,7 +189,7 @@ describe("Quick Match", () => {
     routes[`POST ${START}`] = () => json({ error: { code: "FEATURE_OFF" } }, 409);
     await openSearch();
     expect(screen.getByRole("alert")).toHaveTextContent("Quick Match is not available right now");
-    expect(screen.getByTestId("open-create-room")).toBeEnabled();
+    expect(screen.getByTestId("create-room")).toBeEnabled();
   });
 
   it("a running Quick Match is returned to and left without a room", async () => {
