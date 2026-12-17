@@ -42,7 +42,7 @@ type SyncResponse = Partial<RoomSyncView> & { error?: { code?: string } };
  * Online MVP Phase 2: a room with a lifecycle (`syncRequired`) is asked through the sync route instead of the two reads
  * and the start above. That request is the player's proof of being connected, and the server starts the match with it. The
  * page shows when the room closes and whether the opponent is reconnecting. A player who was away too long has lost the
- * seat: the page says so, and only the Rejoin button (a normal join) brings them back, never a repeated sync.
+ * seat: the page says so, and only the Rejoin button brings them back, never a repeated sync.
  */
 export function RoomView({
   initialRoom,
@@ -152,7 +152,7 @@ export function RoomView({
     };
   }, [timed, lost, match, closed, removed, leaving, full, sync]);
 
-  /** Phase 2: back into the room after losing the seat: a normal join with the code this page already knows. */
+  /** Phase 2: back into this room after losing the seat. The code alone could belong to another room by now (PR-07). */
   async function rejoin() {
     if (rejoining) return;
     setRejoining(true);
@@ -161,10 +161,10 @@ export function RoomView({
       const response = await fetch("/api/online/rooms/join", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: room.joinCode }),
+        body: JSON.stringify({ code: room.joinCode, roomId }),
       });
       const payload = (await response.json().catch(() => ({}))) as RoomResponse;
-      if (response.ok && payload.room) {
+      if (response.ok && payload.room?.roomId === roomId) {
         setRoom(payload.room);
         setRemoved(false);
       } else setRejoinError(roomErrorMessage(payload.error?.code));

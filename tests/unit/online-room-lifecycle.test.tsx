@@ -138,7 +138,7 @@ describe("Phase 2 room page", () => {
 
     fireEvent.click(screen.getByTestId("room-rejoin"));
     await tick(0);
-    expect(calls.at(-1)).toEqual({ url: "/api/online/rooms/join", method: "POST", body: { code: "ABCD2345" } });
+    expect(calls.at(-1)).toEqual({ url: "/api/online/rooms/join", method: "POST", body: { code: "ABCD2345", roomId: ROOM_ID } });
     expect(screen.getByTestId("room-rejoin-error")).toHaveTextContent("already has two players");
 
     routes["/api/online/rooms/join"] = () => json({ room: full({ stateVersion: 5, viewerSeat: 2 }) });
@@ -146,6 +146,22 @@ describe("Phase 2 room page", () => {
     fireEvent.click(screen.getByTestId("room-rejoin"));
     await tick(0);
     expect(screen.getByTestId("room-seat")).toHaveTextContent("Player 2");
+  });
+
+  it("PR-07: Rejoin never opens another room, whether the server refuses or answers with one", async () => {
+    routes[`${ROOM}/sync`] = () => answer(null, { removed: true });
+    routes["/api/online/rooms/join"] = () => json({ error: { code: "ROOM_CLOSED" } }, 409);
+    render(<RoomView initialRoom={full()} />);
+    await tick(0);
+    fireEvent.click(screen.getByTestId("room-rejoin"));
+    await tick(0);
+    expect(screen.getByTestId("room-rejoin-error")).toHaveTextContent("This room is closed.");
+
+    routes["/api/online/rooms/join"] = () => json({ room: full({ roomId: "99999999-2222-4333-8444-555555555555" }) });
+    fireEvent.click(screen.getByTestId("room-rejoin"));
+    await tick(0);
+    expect(screen.getByTestId("room-removed")).toBeVisible();
+    expect(screen.getByTestId("room-rejoin-error")).toBeVisible();
   });
 
   it("treats a sync answered with 404 as a lost seat, and an expired waiting room opens the Lobby at once", async () => {

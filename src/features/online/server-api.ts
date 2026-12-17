@@ -308,6 +308,21 @@ export function createPrivateRoom(supabase: ServerSupabase, matchFormat: MatchFo
  */
 export async function joinPrivateRoom(supabase: ServerSupabase, code: string): Promise<OnlineResult<RoomStateView>> {
   const result = await callRpc<RoomStateView | { error: string }>(supabase, "rps_join_private_room", { p_code: code });
+  return joinedRoom(result);
+}
+
+/**
+ * PR-07: back into the room in which the caller lost the seat. Room codes are reused, so the database checks that the
+ * caller had a seat in exactly this room and that it is open with this code. Without that function the request fails:
+ * it must never become a join by the code alone.
+ */
+export async function rejoinPrivateRoom(supabase: ServerSupabase, roomId: string, code: string): Promise<OnlineResult<RoomStateView>> {
+  return joinedRoom(
+    await callRpc<RoomStateView | { error: string }>(supabase, "rps_rejoin_private_room", { p_room_id: roomId, p_code: code }),
+  );
+}
+
+function joinedRoom(result: OnlineResult<RoomStateView | { error: string }>): OnlineResult<RoomStateView> {
   if (!result.ok) return result;
   if (result.data && "error" in result.data) return { ok: false, code: toOnlineErrorCode(result.data.error) };
   return { ok: true, data: result.data };

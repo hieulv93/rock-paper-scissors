@@ -242,6 +242,33 @@ describe("WS-02 room API", () => {
     expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_join_private_room", { p_code: "ABCD2345" });
   });
 
+  it("PR-07: a request with a room ID goes only to the checked Rejoin, never to a join by the code", async () => {
+    const rejoin = (roomId: unknown) => joinRoom(post("/api/online/rooms/join", { code: "54321", roomId, rpsUserId: "spoofed" }));
+    fake.rpc.mockResolvedValue({ data: { ...room, status: "full" }, error: null });
+    expect((await rejoin(ROOM_ID)).status).toBe(200);
+    expect(fake.rpc).toHaveBeenCalledExactlyOnceWith("rps_rejoin_private_room", { p_room_id: ROOM_ID, p_code: "54321" });
+
+    // Refused: the room is over or its code belongs to another room; not this player's room; no such function yet.
+    for (const [answer, status, code] of [
+      [{ data: null, error: { code: "P0001", message: "ROOM_CLOSED" } }, 409, "ROOM_CLOSED"],
+      [{ data: { error: "ROOM_CLOSED" }, error: null }, 409, "ROOM_CLOSED"],
+      [{ data: null, error: { code: "P0001", message: "ROOM_NOT_FOUND" } }, 404, "ROOM_NOT_FOUND"],
+      [{ data: null, error: { code: "PGRST202", message: "x" } }, 500, "SERVER_ERROR"],
+    ] as const) {
+      fake.rpc.mockResolvedValue(answer);
+      const response = await rejoin(ROOM_ID);
+      expect([response.status, await response.json()]).toEqual([status, { error: { code } }]);
+    }
+    expect(fake.rpc.mock.calls.every(([fn]) => fn === "rps_rejoin_private_room")).toBe(true);
+
+    fake.rpc.mockClear();
+    for (const roomId of [null, "", "not-a-uuid", 5]) {
+      const response = await rejoin(roomId);
+      expect([response.status, await response.json()]).toEqual([400, { error: { code: "INVALID_ROOM_ID" } }]);
+    }
+    expect(fake.rpc).not.toHaveBeenCalled();
+  });
+
   it("rejects malformed join codes before reaching the database", async () => {
     for (const body of [{ code: "ABC" }, { code: "ABCD234O" }, { code: 12345678 }, {}, "not json"]) {
       const response = await joinRoom(post("/api/online/rooms/join", body));
