@@ -32,7 +32,7 @@
 - **Local repository:** the user was given `git switch main` and `git pull origin main`; completion of the local pull has not been confirmed.
 - **Production deployment:** the web security baseline, commit `f77a225`, is deployed to Vercel Production (2026-12-17). A push to `main` deploys automatically, also when only documents change.
 - **Facebook Login:** not implemented. Google is the current Online sign-in provider.
-- **Global Leaderboard:** implemented (WS-08); the ranking page loads on Production. Whether the ranking changes correctly after a real Production match is not tested yet (RK-01).
+- **Global Leaderboard:** implemented (WS-08); the ranking page loads on Production. Since F-01 (PO 2026-12-21, migration `20261227000000`) it is Ranked Mode: only completed Quick Matches count; Private Room is Casual and Direct Challenge is excluded. Whether the ranking changes correctly after a real Production match is not tested yet (RK-01).
 - **Facebook Sharing:** not implemented.
 - **Quick Match:** implemented and in use on Production. Its rate limit passed on Production; cancel, timeout, leaving and reconnect are not tested there yet (QM-04 to QM-07).
 - **Rate limits for room codes, new rooms and avatar uploads:** the PO approved the migration and ran it by hand on the shared Supabase project; its verification passed. It is not in `supabase/migrations/`, so a new database built from there lacks these limits. Room codes and new rooms also passed on Production (SEC-01, SEC-02). Avatar uploads are the next test (SEC-03).
@@ -73,7 +73,7 @@ The original broader Online product direction remains valid, but the implemented
 - Account linking must be explicit; no automatic account merge.
 - Online MVP supports both Private Room and Quick Match (PO 2026-12-16; supersedes the earlier private-room-first deferral of Quick Match).
 - Global Leaderboard display metric: Win Rate = Wins / (Wins + Losses) × 100%; Draws are excluded from the denominator and Win Rate is display-only.
-- WS-08 PO-approved ranking: Wins DESC → Draws DESC → Losses ASC; at least 10 eligible completed Online matches for an official rank; qualified all-Draw players are ranked. Competition ranking; all-time period.
+- WS-08 PO-approved ranking: Wins DESC → Draws DESC → Losses ASC (equal to Wins → Draws → Wins − Losses); at least 10 eligible completed Quick Matches for an official rank (F-01, 2026-12-21: Private Room and Direct Challenge never count); qualified all-Draw players are ranked. Competition ranking; all-time period.
 - Facebook sharing is user-initiated and separate from Facebook Login. Planned share types: Match Result and public Gamer Profile; public fields/privacy boundary must be defined before implementation.
 - Monetization is a later-stage concern; no monetization feature or revenue model is part of the current MVP.
 
@@ -201,9 +201,9 @@ Sources: Supabase documentation on [backups](https://supabase.com/docs/guides/pl
 
 - **Status:** implemented and in Production; the test after a real Production match is open (RK-01). The items below are the approved rules.
 - **Design baseline:** WS-08 Leaderboard Technical Design V1.0 — PO APPROVED 2026-12-14.
-- Implement persistent player statistics from eligible completed Online matches only after separate implementation authorization.
+- Implement persistent player statistics from eligible completed Online matches only after separate implementation authorization. Since F-01 (2026-12-21) only completed Quick Matches are eligible.
 - Apply ranking order Wins DESC → Draws DESC → Losses ASC; Win Rate is display-only.
-- Require 10 eligible completed Online matches for an official rank; count Draws toward eligibility and rank qualified all-Draw players.
+- Require 10 eligible completed Quick Matches for an official rank (F-01, 2026-12-21; Private Room and Direct Challenge never count); count Draws toward eligibility and rank qualified all-Draw players.
 - Preserve the approved server-side aggregation, privacy, avatar-access and verification gates in the WS-08 design.
 
 ### Phase 5 — Facebook Sharing
@@ -233,7 +233,7 @@ Open, Production acceptance:
 - [ ] Two accounts on the current version, and concurrency (GP-02).
 - [ ] Quick Match: cancel, 3-minute timeout, leave, reconnect (QM-04 to QM-07).
 - [ ] Private Room: Host transfer, rejoin, expiry, leave, invalid codes, rematch (PR-01 to PR-06).
-- [ ] Ranking after a real match (RK-01).
+- [ ] Ranking after a real Quick Match; a Private Room match must change nothing (RK-01).
 - [ ] Real mobile devices (OPS-01).
 
 Open, infrastructure and security:

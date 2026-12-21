@@ -1,8 +1,9 @@
 -- =====================================================================================================================
 -- RPS ARENA - WS-08 Online Leaderboard database verification (WP-02: public.rps_get_online_leaderboard)
 --
--- Run AFTER all migrations up to and including 20261216010000_ws08_online_leaderboard.sql, in the Supabase SQL Editor,
--- as ONE complete script (BEGIN ... DO ... ROLLBACK), only once that migration is approved (Gate B) and applied. It
+-- Run AFTER all migrations up to and including 20261227000000_ranked_quick_match_leaderboard.sql (F-01: the Leaderboard
+-- counts completed Quick Matches only; WS-09: entries carry avatarKey), in the Supabase SQL Editor,
+-- as ONE complete script (BEGIN ... DO ... ROLLBACK), only once that migration is approved and applied. It
 -- creates SYNTHETIC auth users/identities, players and completed matches, impersonates players with `role` +
 -- `request.jwt.claims` (what PostgREST does per request) and calls the RPC exactly as a browser could. Nothing is
 -- committed: no player, match or avatar row persists.
@@ -16,15 +17,18 @@
 -- checks therefore (a) compare the complete RPC listing with an independent reference computation over all data, and
 -- (b) check the synthetic players' exact statistics through currentPlayer, which does not depend on other data.
 --
--- Synthetic matches are inserted directly (as postgres) with source_type 'direct_challenge', which needs no room; the
--- Leaderboard counts every Online match type alike (V1.0 5.1). One forfeit goes through ready -> completed exactly as
--- rps_leave_room records it.
+-- Counted synthetic matches are inserted directly (as postgres) with source_type 'quick_match', which needs no room:
+-- since F-01 (PO 2026-12-21) the Leaderboard is Ranked Mode and counts completed Quick Matches only. Completed Private
+-- Room matches (Casual) and Direct Challenge matches are added as well and must not change any statistic. One forfeit
+-- goes through ready -> completed exactly as rps_leave_room records it.
 --
 -- Synthetic actors (fake subjects; no real accounts or emails); Z is the common opponent of every match:
 --   A  20 W ( 2 opponent forfeits, 1 Tie-break win)  5 D (2 legacy Best of 3 Match Draws)  3 L (1 own forfeit from ready)
---      plus one ready, one in_progress and one one-participant completed match that must NOT count
+--      plus one ready, one in_progress, one cancelled and one one-participant Quick Match, one completed Private Room
+--      win and one completed Direct Challenge win that must NOT count
 --   B  20 W  4 D  2 L      C  20 W  4 D  2 L (ties B)      D  18 W  8 D  1 L
---   E   9 W (below the threshold)   F  10 D (all Draws: ranked, Win Rate null)   G  7 W 3 L
+--   E   9 W (below the threshold; 5 Private Room and 2 Direct Challenge wins would rank E if they counted)
+--   F  10 D (all Draws: ranked, Win Rate null)   G  7 W 3 L (3 Private Room wins must not raise G)
 --   H   no matches (the viewer)     U  signed in, never resolved (unmapped)
 -- =====================================================================================================================
 begin;
@@ -35,7 +39,7 @@ set transaction isolation level repeatable read;
 do $verify$
 declare
   v_letters constant text[] := array['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'Z', 'U'];
-  v_entry_keys constant text[] := array['avatarObjectName', 'displayName', 'draws', 'eligibleMatches', 'losses', 'rank', 'winRate', 'wins'];
+  v_entry_keys constant text[] := array['avatarKey', 'displayName', 'draws', 'eligibleMatches', 'losses', 'rank', 'winRate', 'wins'];
   v_player_keys constant text[] := array['draws', 'eligibleMatches', 'losses', 'rank', 'winRate', 'wins'];
   v_top_keys constant text[] := array['currentPlayer', 'entries', 'page', 'pageSize', 'totalPages', 'totalRankedPlayers'];
   v_uuid_re constant text := '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
@@ -49,6 +53,8 @@ declare
   v_res jsonb; v_res2 jsonb; v_all jsonb; v_ref jsonb; v_part jsonb; v_player jsonb;
   v_text text; v_count integer; v_page integer; v_total bigint;
   v_avatar text;
+  v_room uuid;
+  v_public_entries text[] := array['displayName', 'draws', 'eligibleMatches', 'losses', 'rank', 'winRate', 'wins'];
   v_users_before text; v_users_after text; v_ids_before text; v_ids_after text;
   v_matches_before text; v_matches_after text;
 begin
@@ -111,7 +117,7 @@ begin
       v_winner := case v_rec.outcome when 'W' then v_seat when 'L' then 3 - v_seat else null end;
       if v_rec.kind = 'own_forfeit_from_ready' then
         -- WS-06: a ready match ends by the player's forfeit; rps_leave_room fills started_at.
-        insert into public.rps_matches (id, source_type, status) values (v_mid, 'direct_challenge', 'ready');
+        insert into public.rps_matches (id, source_type, status) values (v_mid, 'quick_match', 'ready');
         insert into public.rps_match_players (match_id, rps_user_id, seat)
         values (v_mid, (v_rps->>v_rec.player)::uuid, v_seat), (v_mid, (v_rps->>'Z')::uuid, 3 - v_seat);
         update public.rps_matches
@@ -121,7 +127,7 @@ begin
       else
         insert into public.rps_matches (id, source_type, status, started_at, completed_at, winner_seat, match_format, phase,
                                         end_reason, forfeited_seat)
-        values (v_mid, 'direct_challenge', 'completed', now(), now(), v_winner,
+        values (v_mid, 'quick_match', 'completed', now(), now(), v_winner,
                 case when v_rec.kind in ('tiebreak', 'legacy_match_draw') then 'best_of_3' else 'single' end,
                 case when v_rec.kind = 'tiebreak' then 'tiebreak' else 'main' end,
                 case when v_rec.kind = 'opponent_forfeit' then 'forfeit' else 'normal' end,
@@ -131,18 +137,40 @@ begin
       end if;
     end loop;
   end loop;
-  -- Matches that must NOT count for A (or Z): ready, in_progress, and a completed match with one participant row.
+  -- Quick Matches that must NOT count for A (or Z): ready, in_progress, cancelled, and a completed match with one
+  -- participant row.
   v_mid := gen_random_uuid();
-  insert into public.rps_matches (id, source_type, status) values (v_mid, 'direct_challenge', 'ready');
+  insert into public.rps_matches (id, source_type, status) values (v_mid, 'quick_match', 'ready');
   insert into public.rps_match_players (match_id, rps_user_id, seat) values (v_mid, (v_rps->>'A')::uuid, 1), (v_mid, (v_rps->>'Z')::uuid, 2);
   v_mid := gen_random_uuid();
-  insert into public.rps_matches (id, source_type, status, started_at) values (v_mid, 'direct_challenge', 'in_progress', now());
+  insert into public.rps_matches (id, source_type, status, started_at) values (v_mid, 'quick_match', 'in_progress', now());
+  insert into public.rps_match_players (match_id, rps_user_id, seat) values (v_mid, (v_rps->>'A')::uuid, 1), (v_mid, (v_rps->>'Z')::uuid, 2);
+  v_mid := gen_random_uuid();
+  insert into public.rps_matches (id, source_type, status, started_at, cancelled_at, cancel_reason)
+  values (v_mid, 'quick_match', 'cancelled', now(), now(), 'mutual_timeout');
   insert into public.rps_match_players (match_id, rps_user_id, seat) values (v_mid, (v_rps->>'A')::uuid, 1), (v_mid, (v_rps->>'Z')::uuid, 2);
   v_mid := gen_random_uuid();
   insert into public.rps_matches (id, source_type, status, started_at, completed_at, winner_seat)
-  values (v_mid, 'direct_challenge', 'completed', now(), now(), 1);
+  values (v_mid, 'quick_match', 'completed', now(), now(), 1);
   insert into public.rps_match_players (match_id, rps_user_id, seat) values (v_mid, (v_rps->>'A')::uuid, 1);
-  -- A has a current avatar (WS-07A.2 flow) so avatarObjectName can be checked.
+  -- Completed matches of the other sources (F-01): Private Room is Casual and Direct Challenge is not ranked. None may
+  -- change W/D/L or eligibility. One synthetic room (created by Z, never lifecycle-managed) holds the Private Room ones.
+  insert into public.rps_rooms (join_code, created_by)
+  values (translate(upper(substr(md5(random()::text), 1, 8)), '01', 'XY'), (v_rps->>'Z')::uuid)
+  returning id into v_room;
+  for v_rec in
+    select * from (values ('A', 'private_room', 1), ('A', 'direct_challenge', 1), ('E', 'private_room', 5),
+                          ('E', 'direct_challenge', 2), ('G', 'private_room', 3)) t(player, source, cnt)
+  loop
+    for i in 1 .. v_rec.cnt loop
+      v_mid := gen_random_uuid();
+      insert into public.rps_matches (id, source_type, source_room_id, status, started_at, completed_at, winner_seat)
+      values (v_mid, v_rec.source, case when v_rec.source = 'private_room' then v_room end, 'completed', now(), now(), 1);
+      insert into public.rps_match_players (match_id, rps_user_id, seat)
+      values (v_mid, (v_rps->>v_rec.player)::uuid, 1), (v_mid, (v_rps->>'Z')::uuid, 2);
+    end loop;
+  end loop;
+  -- A has a current avatar (WS-07A.2 flow) so avatarKey can be checked.
   perform set_config('request.jwt.claims', json_build_object('sub', v_auth->>'A', 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   v_avatar := public.rps_begin_avatar_upload()->>'objectName';
@@ -224,11 +252,11 @@ begin
   end if;
   if exists (select 1 from jsonb_array_elements(v_part->'entries') e
              where (select array_agg(k order by k collate "C") from jsonb_object_keys(e) k) <> v_entry_keys
-                or (e->>'avatarObjectName' is not null and e->>'avatarObjectName' !~ ('^v1/' || v_uuid_re || '$'))) then
-    raise exception 'FAIL WS08-3: an entry has unexpected fields or a non-opaque avatarObjectName';
+                or (e->>'avatarKey' is not null and e->>'avatarKey' !~ ('^' || v_uuid_re || '$'))) then
+    raise exception 'FAIL WS08-3: an entry has unexpected fields or a malformed avatarKey';
   end if;
-  -- Apart from avatarObjectName values, no UUID (RPS User ID, auth id, match id, pagination key) may appear anywhere.
-  select string_agg((x.value - 'avatarObjectName')::text, '') into v_text
+  -- Apart from avatarKey values, no UUID (RPS User ID, auth id, match id, pagination key) may appear anywhere.
+  select string_agg((x.value - 'avatarKey')::text, '') into v_text
   from jsonb_array_elements(v_part->'entries') x;
   if coalesce(v_text, '') ~ v_uuid_re or (v_part - 'entries')::text ~ v_uuid_re then
     raise exception 'FAIL WS08-3: the response contains an identifier';
@@ -236,6 +264,7 @@ begin
   n := n + 1;
 
   -- ----- WS08-4: each synthetic player's own statistics (eligibility, W/D/L, forfeits, draws, threshold, Win Rate) -----
+  -- The expected values count Quick Matches only: A's, E's and G's Private Room / Direct Challenge wins are not here.
   for v_rec in
     select * from (values
       ('A', 20, 5, 3, true,  87.0::numeric), ('B', 20, 4, 2, true, 90.9), ('C', 20, 4, 2, true, 90.9),
@@ -258,16 +287,17 @@ begin
 
   -- ----- WS08-5: the complete listing equals an independent reference computation over all data -----
   -- Reference: per player correlated counts (no shared CTE with the RPC) and rank = 1 + players strictly better.
+  -- Ranked Mode (F-01): completed Quick Matches only.
   with ref as (
-    select u.id, u.display_name, u.avatar_path,
+    select u.id, u.display_name, case when u.avatar_path is not null then public.rps_avatar_key(u.id) end as avatar_key,
            (select count(*) from public.rps_match_players mp join public.rps_matches m on m.id = mp.match_id
-            where mp.rps_user_id = u.id and m.status = 'completed' and m.winner_seat = mp.seat
+            where mp.rps_user_id = u.id and m.status = 'completed' and m.source_type = 'quick_match' and m.winner_seat = mp.seat
               and (select count(*) from public.rps_match_players x where x.match_id = m.id) = 2) as w,
            (select count(*) from public.rps_match_players mp join public.rps_matches m on m.id = mp.match_id
-            where mp.rps_user_id = u.id and m.status = 'completed' and m.winner_seat is null
+            where mp.rps_user_id = u.id and m.status = 'completed' and m.source_type = 'quick_match' and m.winner_seat is null
               and (select count(*) from public.rps_match_players x where x.match_id = m.id) = 2) as d,
            (select count(*) from public.rps_match_players mp join public.rps_matches m on m.id = mp.match_id
-            where mp.rps_user_id = u.id and m.status = 'completed' and m.winner_seat = 3 - mp.seat
+            where mp.rps_user_id = u.id and m.status = 'completed' and m.source_type = 'quick_match' and m.winner_seat = 3 - mp.seat
               and (select count(*) from public.rps_match_players x where x.match_id = m.id) = 2) as l
     from public.rps_users u
   ), q as (
@@ -276,7 +306,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_array(
            1 + (select count(*) from q q2 where q2.w > q.w or (q2.w = q.w and q2.d > q.d)
                                               or (q2.w = q.w and q2.d = q.d and q2.l < q.l)),
-           q.display_name, q.avatar_path, q.w, q.d, q.l)
+           q.display_name, q.avatar_key, q.w, q.d, q.l)
          order by q.w desc, q.d desc, q.l asc, q.id), '[]'::jsonb)
   into v_ref
   from q;
@@ -291,7 +321,7 @@ begin
   end loop;
   execute 'reset role';
   v_total := (v_res->>'totalRankedPlayers')::bigint;
-  select coalesce(jsonb_agg(jsonb_build_array(e->'rank', e->'displayName', e->'avatarObjectName', e->'wins', e->'draws', e->'losses')
+  select coalesce(jsonb_agg(jsonb_build_array(e->'rank', e->'displayName', e->'avatarKey', e->'wins', e->'draws', e->'losses')
                             order by o), '[]'::jsonb)
   into v_part from jsonb_array_elements(v_all) with ordinality as x(e, o);
   if v_part <> v_ref then
@@ -357,10 +387,12 @@ begin
   end if;
   n := n + 1;
 
-  -- ----- WS08-9: avatarObjectName is the player's current avatar, or null -----
-  if (select e->>'avatarObjectName' from jsonb_array_elements(v_all) e where e->>'displayName' = 'LBV A ws08') is distinct from v_avatar
-     or (select e->>'avatarObjectName' from jsonb_array_elements(v_all) e where e->>'displayName' = 'LBV B ws08') is not null then
-    raise exception 'FAIL WS08-9: avatarObjectName must be A''s current avatar and null for players without one';
+  -- ----- WS08-9: avatarKey is the opaque key of a player with an avatar (WS-09), or null; never the object name -----
+  if (select e->>'avatarKey' from jsonb_array_elements(v_all) e where e->>'displayName' = 'LBV A ws08')
+       is distinct from public.rps_avatar_key((v_rps->>'A')::uuid)::text
+     or (select e->>'avatarKey' from jsonb_array_elements(v_all) e where e->>'displayName' = 'LBV B ws08') is not null
+     or position(v_avatar in v_all::text) > 0 then
+    raise exception 'FAIL WS08-9: avatarKey must be A''s opaque key and null for players without an avatar';
   end if;
   n := n + 1;
 
@@ -384,6 +416,28 @@ begin
   from public.rps_matches m where m.created_at < now();
   if v_users_after <> v_users_before or v_ids_after <> v_ids_before or v_matches_after <> v_matches_before then
     raise exception 'FAIL WS08-11: pre-existing players, identity mappings or matches changed';
+  end if;
+  n := n + 1;
+
+  -- ----- WS08-12: the public (anon) Leaderboard applies the same Ranked filter: same players, ranks and W/D/L -----
+  v_part := '[]'; v_page := 1;
+  perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true); perform set_config('role', 'anon', true);
+  loop
+    v_res := public.rps_get_public_leaderboard(v_page, 50);
+    exit when jsonb_array_length(v_res->'entries') = 0 or v_page > 100000;
+    v_part := v_part || (v_res->'entries');
+    v_page := v_page + 1;
+  end loop;
+  execute 'reset role';
+  if exists (select 1 from jsonb_array_elements(v_part) e
+             where (select array_agg(k order by k collate "C") from jsonb_object_keys(e) k) <> v_public_entries) then
+    raise exception 'FAIL WS08-12: a public entry has unexpected fields';
+  end if;
+  if v_part <> (select coalesce(jsonb_agg(e - 'avatarKey' order by o), '[]'::jsonb)
+                from jsonb_array_elements(v_all) with ordinality x(e, o))
+     or (v_res->>'totalRankedPlayers')::bigint <> v_total then
+    raise exception 'FAIL WS08-12: the public Leaderboard differs from the signed-in one (% vs % entries)',
+      jsonb_array_length(v_part), jsonb_array_length(v_all);
   end if;
   n := n + 1;
 

@@ -182,7 +182,9 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(within(rows()[0]).getByRole("rowheader")).toHaveTextContent("Ann");
     // Rank 1 is above rank 2 although its Win Rate is lower: Win Rate never orders the list.
     expect(within(rows()[1]).getByText("90.9%")).toBeInTheDocument();
-    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent("Page 1 of 1 · 3 ranked players");
+    expect(screen.getByTestId("leaderboard-status")).toHaveTextContent(
+      "Page 1 of 1 · 3 ranked players · Quick Match results only",
+    );
   });
 
   it("shows `—` for a qualified all-Draw player and marks the top three", async () => {
@@ -328,7 +330,7 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
 
     await waitFor(() => expect(within(me).getByTestId("leaderboard-me-unranked")).toBeInTheDocument());
     expect(within(me).getByTestId("leaderboard-me-unranked")).toHaveTextContent(
-      "Not ranked yet · 1 more completed Online match to rank.",
+      "Not ranked yet · 1 more completed Quick Match to rank.",
     );
     expect(within(me).queryByTestId("leaderboard-me-rank")).toBeNull();
     expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("9");
@@ -452,9 +454,15 @@ describe("WS-08 WP-05 Leaderboard – pagination and states", () => {
     leaderboardRoute = () => jsonResponse({ leaderboard: board({ totalRankedPlayers: 0, totalPages: 0, entries: [] }) });
     render(<Leaderboard fetchImpl={fetchImpl} />);
 
-    expect(await screen.findByTestId("leaderboard-empty")).toHaveTextContent(
-      "No one is ranked yet. Players appear here after 10 completed Online matches.",
-    );
+    const empty = await screen.findByTestId("leaderboard-empty");
+    expect([...empty.querySelectorAll("p")].map((p) => p.textContent)).toEqual([
+      "No one is ranked yet. Players appear here after 10 completed Ranked Quick Matches.",
+      "Private Room games are casual and do not count toward the ranking.",
+    ]);
+    // A clear final state: no loading text, no error, no table and no pager.
+    expect(screen.getByTestId("leaderboard-status")).toBeEmptyDOMElement();
+    expect(screen.queryByTestId("leaderboard-error")).toBeNull();
+    expect(screen.queryByTestId("leaderboard-list")).toBeNull();
     expect(screen.queryByRole("navigation", { name: "RPS RANKING pages" })).toBeNull();
   });
 

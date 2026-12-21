@@ -1,7 +1,7 @@
 -- =====================================================================================================================
 -- RPS ARENA - WS-09 Online Player Presence database verification
 --
--- Run AFTER 20261219000000_ws09_online_presence.sql, in the Supabase SQL Editor, as ONE complete script
+-- Run AFTER 20261219000000_ws09_online_presence.sql (and, since F-01, 20261227000000 - the ranked matches are Quick Matches), in the Supabase SQL Editor, as ONE complete script
 -- (BEGIN ... DO ... ROLLBACK), only once that migration is approved and applied. It creates SYNTHETIC players, rooms and
 -- matches, impersonates them with `role` + `request.jwt.claims` and calls the functions as a browser could. Nothing is
 -- committed.
@@ -231,7 +231,7 @@ begin
   for i in 1 .. 10 loop
     v_mid := gen_random_uuid();
     insert into public.rps_matches (id, source_type, status, started_at, completed_at, winner_seat)
-    values (v_mid, 'direct_challenge', 'completed', now(), now(), 1);
+    values (v_mid, 'quick_match', 'completed', now(), now(), 1);
     insert into public.rps_match_players (match_id, rps_user_id, seat)
     values (v_mid, (v_rps->>'A')::uuid, 1), (v_mid, (v_rps->>'B')::uuid, 2);
   end loop;

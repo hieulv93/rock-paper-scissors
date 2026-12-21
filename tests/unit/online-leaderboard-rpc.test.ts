@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -150,5 +150,107 @@ describe("public (guest) leaderboard migration", () => {
   it("is granted to anon only and leaves the signed-in function's grants alone", () => {
     const grants = [...PUBLIC.matchAll(/^grant [^;]+;/gm)].map((m) => m[0]);
     expect(grants).toEqual(["grant execute on function public.rps_get_public_leaderboard(integer, integer) to anon;"]);
+  });
+});
+
+/**
+ * F-01, PO Ranking policy 2026-12-21: Quick Match is the Ranked Mode, Private Room the Casual Mode. These checks read the
+ * definitions in effect after every migration (the last CREATE of each function). They pin the SQL text only; the
+ * behaviour against a database is verified by supabase/tests/ranking_result_verification.sql and ws08_verification.sql.
+ */
+describe("F-01 Ranked Mode: the leaderboard counts completed Quick Matches only", () => {
+  const DIR = resolve(process.cwd(), "supabase/migrations");
+  const FILES = readdirSync(DIR).filter((file) => /^\d{14}_.*\.sql$/.test(file)).sort();
+  const sqlOf = (file: string) => readFileSync(join(DIR, file), "utf8").replace(/\r/g, "");
+  /** The function's full definition (from CREATE to the closing $$;) as written in one migration, or null. */
+  const definitionIn = (sql: string, fn: string) => {
+    const start = sql.search(new RegExp(`^create (?:or replace )?function public\\.${fn}\\(`, "m"));
+    return start < 0 ? null : sql.slice(start, sql.indexOf("$$;", start) + 3);
+  };
+  /** Every migration that defines the function, oldest first. */
+  const history = (fn: string) =>
+    FILES.flatMap((file) => {
+      const definition = definitionIn(sqlOf(file), fn);
+      return definition ? [{ file, definition }] : [];
+    });
+  const current = (fn: string) => history(fn).at(-1)!;
+  const previous = (fn: string) => history(fn).at(-2)!;
+  const FILTER = "      and m.source_type = 'quick_match'                -- Ranked Mode only: Quick Match (PO 2026-12-21)\n";
+  const ANCHOR = "    where m.status = 'completed'\n";
+  const cte = (definition: string) =>
+    definition.slice(definition.indexOf("with valid_matches as ("), definition.indexOf("page_rows as ("));
+
+  const online = current("rps_get_online_leaderboard");
+  const guest = current("rps_get_public_leaderboard");
+
+  it("both functions are last defined by the F-01 migration", () => {
+    expect(online.file).toBe("20261227000000_ranked_quick_match_leaderboard.sql");
+    expect(guest.file).toBe("20261227000000_ranked_quick_match_leaderboard.sql");
+  });
+
+  it("counts only completed Quick Matches with exactly two distinct players in seats 1 and 2 (AC-01 to AC-05, AC-09)", () => {
+    for (const { definition } of [online, guest]) {
+      const valid = definition.slice(definition.indexOf("with valid_matches as ("), definition.indexOf("stats as ("));
+      expect(valid).toContain(ANCHOR + FILTER + "      and m.completed_at is not null\n");
+      expect(valid).toContain("and (m.winner_seat is null or m.winner_seat in (1, 2))");
+      expect(valid).toMatch(
+        /having count\(\*\) = 2\s+and count\(distinct mp\.rps_user_id\) = 2\s+and count\(distinct mp\.seat\) = 2\s+and bool_and\(mp\.seat in \(1, 2\)\)/,
+      );
+      // No other source is ever let in: Private Room, Direct Challenge and anything later stay outside the ranking.
+      expect(definition.match(/source_type/g)).toHaveLength(1);
+      expect(definition).not.toMatch(/'private_room'|'direct_challenge'/);
+    }
+  });
+
+  it("keeps W/D/L, the threshold of 10 and the ranking order Wins, Draws, then Losses (AC-06 to AC-08)", () => {
+    for (const { definition } of [online, guest]) {
+      expect(definition).toContain("count(*) filter (where v.winner_seat = mp.seat)                                as wins");
+      expect(definition).toContain("count(*) filter (where v.winner_seat is null)                                  as draws");
+      expect(definition).toContain(
+        "count(*) filter (where v.winner_seat is not null and v.winner_seat <> mp.seat) as losses",
+      );
+      expect(definition).toContain("where s.wins + s.draws + s.losses >= 10");
+      // Losses ASC once Wins and Draws are equal is the approved W-L DESC; rank() gives competition ranking.
+      expect(definition).toContain("rank() over (order by s.wins desc, s.draws desc, s.losses asc) as player_rank");
+      expect(definition).toContain("order by r.wins desc, r.draws desc, r.losses asc, r.rps_user_id");
+      expect(definition).toContain("order by p.wins desc, p.draws desc, p.losses asc, p.rps_user_id)");
+      expect(definition).not.toMatch(/order by[^\n]*win_?rate/i);
+    }
+  });
+
+  it("applies the same Ranked filtering and ranking in the guest and signed-in functions (AC-10)", () => {
+    expect(cte(guest.definition).length).toBeGreaterThan(500);
+    expect(cte(guest.definition)).toBe(cte(online.definition));
+  });
+
+  it("changes nothing but that one condition, so WS-09's avatarKey and the guest output stay (AC-11)", () => {
+    const before = previous("rps_get_online_leaderboard");
+    expect(before.file).toBe("20261219000000_ws09_online_presence.sql");
+    expect(online.definition).toBe(before.definition.replace(ANCHOR, ANCHOR + FILTER));
+    expect(online.definition).toContain(
+      "'avatarKey', case when u.avatar_path is not null then public.rps_avatar_key(u.id) end,",
+    );
+    expect(online.definition).not.toContain("avatarObjectName");
+
+    const guestBefore = previous("rps_get_public_leaderboard");
+    expect(guestBefore.file).toBe("20261218000000_public_leaderboard.sql");
+    expect(guest.definition).toBe(
+      guestBefore.definition
+        .replace("create function public.rps_get_public_leaderboard(", "create or replace function public.rps_get_public_leaderboard(")
+        .replace(ANCHOR, ANCHOR + FILTER),
+    );
+  });
+
+  it("is forward-only and leaves grants, tables and data alone", () => {
+    const sql = sqlOf("20261227000000_ranked_quick_match_leaderboard.sql");
+    const code = sql.replace(/--.*$/gm, "");
+    expect(code).not.toMatch(/^\s*(grant|revoke|alter|drop|insert|update|delete|truncate)\b/im);
+    expect(code).not.toMatch(/create (table|index|policy|trigger)/i);
+    expect([...code.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1])).toEqual([
+      "rps_get_online_leaderboard",
+      "rps_get_public_leaderboard",
+    ]);
+    expect(code.match(/^begin;$/gm)).toHaveLength(1);
+    expect(code.match(/^commit;$/gm)).toHaveLength(1);
   });
 });

@@ -203,7 +203,7 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
           <>
             {/* Hidden on phones, where the pager below already shows the page. */}
             <span className="leaderboard__status-page">{`Page ${data.page} of ${totalPages} · `}</span>
-            {`${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"}`}
+            {`${data.totalRankedPlayers} ranked ${data.totalRankedPlayers === 1 ? "player" : "players"} · Quick Match results only`}
             {outdated ? " · Could not refresh. This may be out of date." : null}
           </>
         ) : null}
@@ -223,9 +223,13 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
           )}
         </div>
       ) : data && data.totalRankedPlayers === 0 ? (
-        <p className="leaderboard__empty" data-testid="leaderboard-empty">
-          No one is ranked yet. Players appear here after {LEADERBOARD_QUALIFYING_MATCHES} completed Online matches.
-        </p>
+        <div className="leaderboard__empty" data-testid="leaderboard-empty">
+          <p>
+            No one is ranked yet. Players appear here after {LEADERBOARD_QUALIFYING_MATCHES} completed Ranked Quick
+            Matches.
+          </p>
+          <p>Private Room games are casual and do not count toward the ranking.</p>
+        </div>
       ) : data && data.entries.length === 0 ? (
         <div className="leaderboard__empty" data-testid="leaderboard-past-end">
           <p>There are no players on this page.</p>
@@ -457,7 +461,7 @@ function PersonalStats({
             <p className="leaderboard__me-note" data-testid="leaderboard-me-unranked">
               Not ranked yet
               {remaining > 0
-                ? ` · ${remaining} more completed Online ${remaining === 1 ? "match" : "matches"} to rank.`
+                ? ` · ${remaining} more completed Quick ${remaining === 1 ? "Match" : "Matches"} to rank.`
                 : "."}
             </p>
           ) : placement === "outside" ? (

@@ -12,7 +12,7 @@
 - **Current authentication:** Google sign-in. Facebook Login is part of the intended future provider set, not yet implemented.
 - **Identity:** Online accounts required; explicit account linking only; no automatic account merge.
 - **Online MVP entry modes (PO approved 2026-12-16):** Play with Friend and Quick Match; see below. Both are implemented.
-- **Global Leaderboard:** implemented; ranking rules are PD-05 to PD-08 and the WS-08 decisions.
+- **Global Leaderboard:** implemented; ranking rules are PD-05 to PD-08 and the WS-08 decisions. Ranked Mode (PO 2026-12-21): only Quick Match results count; Private Room is Casual and never counts.
 - **Future product features:** user-initiated Facebook sharing (Match Result / public Gamer Profile).
 - **Monetization:** Deferred; no monetization feature or revenue model is currently approved.
 
@@ -31,7 +31,7 @@ PO approved 2026-12-16; full rules in the [Product Decision Register](PRODUCT_DE
 | After a match | Result and rematch available for 30 seconds, then the room closes | No rematch; start a new search |
 | Status | Create/join by Room Code and rematch, and the time limits above, implemented; invitation link not implemented | Implemented |
 
-Both modes use one shared Online Match system: the same game rules, 10-second Move Timeout per round, server-side results, W/D/L and leaderboard rules. Disconnecting during a match adds no time. If both players time out twice in the same round, the match is cancelled and counts for nobody. Computer Mode is not affected.
+Both modes use one shared Online Match system: the same game rules, 10-second Move Timeout per round, server-side results and W/D/L. Only Quick Match counts toward the Leaderboard (Ranked Mode, 2026-12-21); Private Room is Casual. Disconnecting during a match adds no time. If both players time out twice in the same round, the match is cancelled and counts for nobody. Computer Mode is not affected.
 
 ## Current delivery status
 
