@@ -8,7 +8,6 @@ import {
   LEADERBOARD_PATH,
   LEADERBOARD_QUALIFYING_MATCHES,
   fetchLeaderboard,
-  formatWinRate,
   isAvatarUrlUsable,
   leaderboardRefreshDelay,
   personalRankPlacement,
@@ -46,7 +45,8 @@ function keepShownAvatars(previous: LeaderboardPage, next: LeaderboardPage, brok
  * WS-08 WP-05 Online Leaderboard (Technical Design V1.1 §11; the server page has already checked the session).
  * `guest`: the ranking only. No personal statistics are rendered and no Profile is requested.
  *
- * - Reads `GET /api/online/leaderboard`; ranking, qualification and Win Rate come from the server unchanged.
+ * - Reads `GET /api/online/leaderboard`; ranking and qualification come from the server unchanged. Win Rate is not shown
+ *   (PO 2026-12-21): Wins, Draws, Losses and Played only.
  * - The caller's own statistics come from `currentPlayer`; their Display Name and avatar from the existing Profile
  *   (PO-WS08-12). No list row is marked as the caller's: the response has no identifier (PO-WS08-18).
  * - Signed avatar URLs (§11.4): a scheduled refresh about one minute before the earliest expiry starts a new cycle;
@@ -278,7 +278,6 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
                   <NumberHeader short="D" label="Draws" outcome="draw" />
                   <NumberHeader short="L" label="Losses" outcome="lose" />
                   <NumberHeader short="Played" phoneShort="MP" label="Matches played" />
-                  <NumberHeader short="Win %" label="Win rate" secondary />
                 </tr>
               </thead>
               <tbody>
@@ -310,7 +309,6 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
                       <td className="leaderboard__num">{entry.draws}</td>
                       <td className="leaderboard__num">{entry.losses}</td>
                       <td className="leaderboard__num">{entry.eligibleMatches}</td>
-                      <td className="leaderboard__num leaderboard__num--secondary">{formatWinRate(entry.winRate)}</td>
                     </tr>
                   );
                 })}
@@ -355,11 +353,11 @@ export function Leaderboard({ fetchImpl, guest = false }: { fetchImpl?: typeof f
   );
 }
 
-/** Wins, Draws, Losses, eligible matches and the display-only Win Rate, labelled for screen readers. */
+/** Wins, Draws, Losses and eligible matches (Played), labelled for screen readers. */
 function Stats({
   player,
 }: {
-  player: Pick<LeaderboardPlayerRecord, "wins" | "draws" | "losses" | "eligibleMatches" | "winRate">;
+  player: Pick<LeaderboardPlayerRecord, "wins" | "draws" | "losses" | "eligibleMatches">;
 }) {
   return (
     <dl className="leaderboard__stats">
@@ -367,7 +365,6 @@ function Stats({
       <Stat short="D" label="Draws" value={String(player.draws)} outcome="draw" />
       <Stat short="L" label="Losses" value={String(player.losses)} outcome="lose" />
       <Stat short="Played" phoneShort="MP" label="Matches played" value={String(player.eligibleMatches)} />
-      <Stat short="Win rate" phoneShort="Win %" label="Win rate" value={formatWinRate(player.winRate)} secondary />
     </dl>
   );
 }
@@ -377,7 +374,6 @@ function Stat({
   phoneShort,
   label,
   value,
-  secondary,
   outcome,
 }: {
   short: string;
@@ -385,12 +381,11 @@ function Stat({
   phoneShort?: string;
   label: string;
   value: string;
-  secondary?: boolean;
   /** Wins / Draws / Losses: shown as the result badge (all screen sizes) instead of the short label. */
   outcome?: Outcome;
 }) {
   return (
-    <div className={`leaderboard__stat${secondary ? " leaderboard__stat--secondary" : ""}`}>
+    <div className="leaderboard__stat">
       <dt>
         {outcome ? <ResultBadge outcome={outcome} className="leaderboard__stat-badge" /> : <span aria-hidden="true" data-phone-short={phoneShort}>{short}</span>}
         <span className="leaderboard__sr-only">{label}</span>
@@ -485,19 +480,17 @@ function NumberHeader({
   short,
   phoneShort,
   label,
-  secondary,
   outcome,
 }: {
   short: string;
   phoneShort?: string;
   label: string;
-  secondary?: boolean;
   outcome?: Outcome;
 }) {
   return (
     <th
       scope="col"
-      className={`leaderboard__col-num${secondary ? " leaderboard__col-num--secondary" : ""}${phoneShort ? " leaderboard__col-num--played" : ""}`}
+      className={`leaderboard__col-num${phoneShort ? " leaderboard__col-num--played" : ""}`}
       title={label}
     >
       <span aria-hidden="true" className={outcome ? "leaderboard__col-short" : undefined} data-phone-short={phoneShort}>
