@@ -399,6 +399,26 @@
   line-height: 1.2;
 }
 
+/* Privacy Policy and Data Deletion links under Back to Computer Mode. */
+.online-footer__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.75rem;
+  font-size: 0.875rem;
+}
+
+.online-page .online-footer__legal a {
+  color: var(--landing-white);
+  text-underline-offset: 2px;
+}
+
+.online-page .online-footer__legal a:focus-visible {
+  outline: 3px solid var(--landing-white);
+  outline-offset: 3px;
+}
+
 /* Login card: clean, standard sign-in style. Modern sans-serif type (no Bangers or italic inside the card), a bold
    plain heading and minimal outlined provider buttons with normal-weight labels. Scoped to the Login card only. */
 .online-card--light {

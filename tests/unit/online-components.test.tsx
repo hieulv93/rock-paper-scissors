@@ -229,6 +229,13 @@ describe("Back to Computer Mode", () => {
     expect(link()).toHaveAttribute("href", "/");
   });
 
+  it("is followed on the Login screen by the Privacy Policy and Data Deletion links", async () => {
+    await renderOnlineHome();
+    const legal = screen.getByRole("navigation", { name: "Legal" });
+    expect(within(legal).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    expect(within(legal).getByRole("link", { name: "Data Deletion" })).toHaveAttribute("href", "/data-deletion");
+  });
+
   it("is not in the layout shared by every Online screen", () => {
     render(<OnlineLayout params={Promise.resolve({})}>{"page"}</OnlineLayout>);
     expect(screen.getByText("page")).toBeVisible();
