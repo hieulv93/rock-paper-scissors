@@ -49,3 +49,11 @@ tests/
 
 ## Not found in inspected source
 Online authentication, Supabase integration, private rooms, Online APIs, Realtime subscriptions, leaderboard persistence and Facebook sharing were not found. These remain product requirements/planned work, not current capabilities.
+
+*Note 2026-12-21:* the statement above describes the 2026-12-07 inspection only; Online code has since been added under `src/features/online/`, `src/app/online/` and `src/app/api/online/`.
+
+## Leaderboard (checked 2026-12-21)
+- Ranking is computed in the database only, by `rps_get_online_leaderboard` (signed-in players, `currentPlayer`, `avatarKey`) and `rps_get_public_leaderboard` (guests). Their latest definitions are in `supabase/migrations/20261227000000_ranked_quick_match_leaderboard.sql`.
+- Ranked Mode (F-01, PO 2026-12-21): only completed Quick Matches (`source_type = 'quick_match'`) with two distinct players count. Private Room (Casual) and Direct Challenge matches never count. Threshold 10 matches; order Wins DESC → Draws DESC → Losses ASC; competition ranking.
+- `src/features/online/server-api.ts` calls the RPCs; `src/features/online/components/leaderboard.tsx` renders the page (`/online/leaderboard`, API `src/app/api/online/leaderboard/route.ts`).
+- Tests: `tests/unit/online-leaderboard-*.test.ts(x)`; database checks: `supabase/tests/ws08_verification.sql`, `supabase/tests/ranking_result_verification.sql`.

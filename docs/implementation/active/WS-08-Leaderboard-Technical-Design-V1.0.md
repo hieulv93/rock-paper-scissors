@@ -7,7 +7,17 @@
 **Status:** PO APPROVED — Official Technical Design Baseline  
 **Date:** 2026-12-14  
 **Target:** Online players only  
-**Amended:** 2026-12-15 — avatar object names (Sections 8.3–8.5, 9.1, 9.4, 9.5, 12, 13, 16 and 17)
+**Amended:** 2026-12-15 — avatar object names (Sections 8.3–8.5, 9.1, 9.4, 9.5, 12, 13, 16 and 17); 2026-12-21 — Ranked Mode, Quick Match only (Sections 2.2, 3, 5.1–5.3 and 17)
+
+> **Amendment 2026-12-21 (PO decision, Ranked Mode / F-01). This changes the eligibility rule approved on 2026-12-14.**
+>
+> | | Approved 2026-12-14 | Now |
+> |---|---|---|
+> | Matches counted by both Leaderboard RPCs | Every completed Online match (any `source_type`) | Completed Quick Matches only (`source_type = 'quick_match'`) |
+> | Private Room | Counted | Casual: never counted (W/D/L, eligibility, rank), rematches included |
+> | Direct Challenge | Counted | Not counted |
+>
+> Unchanged: the 10-match threshold, Draws as valid results, competition ranking, the order Wins DESC → Draws DESC → Losses ASC (equivalent to Wins → Draws → Wins − Losses), all-time period, response contracts, avatar keys, pagination and access. Implemented by `20261227000000_ranked_quick_match_leaderboard.sql`; the database follows it once the PO applies that migration.
 
 > **Amendment 2026-12-15 (PO decision, WS-09 security fix). This changes the design approved on 2026-12-14.**
 >
@@ -24,7 +34,7 @@
 
 ## 1. Purpose
 
-WS-08 introduces an all-time Leaderboard for RPS ARENA Online players. It ranks players using their completed Online match outcomes and exposes personal statistics to authenticated Online players.
+WS-08 introduces an all-time Leaderboard for RPS ARENA Online players. It ranks players using their completed Online match outcomes (since the 2026-12-21 amendment: completed Quick Matches only) and exposes personal statistics to authenticated Online players.
 
 The implementation must reuse the existing Online identity, match, profile, and Supabase architecture. Computer Mode remains independent of authentication, network services, and the database.
 
@@ -36,7 +46,7 @@ This document defines the product rules already confirmed by the PO and the tech
 
 - All-time Online Leaderboard.
 - Ranking by Wins, Draws, and Losses, in that priority order.
-- Minimum of 10 eligible completed Online matches for an official rank.
+- Minimum of 10 eligible completed Online matches for an official rank (since 2026-12-21: Quick Matches only).
 - Personal statistics for players below the threshold.
 - Personal rank displayed even when outside the current page.
 - Competition ranking.
@@ -49,7 +59,8 @@ This document defines the product rules already confirmed by the PO and the tech
 ### 2.2 Out of scope
 
 - Computer Mode statistics.
-- Quick Match or public matchmaking.
+- Quick Match or public matchmaking. *(Superseded 2026-12-21: Quick Match now exists and is the only Ranked mode; matchmaking itself remains outside WS-08.)*
+- Private Room and Direct Challenge statistics on the Leaderboard (Casual / not ranked, amendment 2026-12-21).
 - Weekly, monthly, seasonal, regional, or friends-only Leaderboards.
 - Spectators, chat, and social features.
 - One-person-one-account verification.
@@ -67,7 +78,7 @@ Computer Mode does not write Online match records and must not be coupled to thi
 | PO-WS08-03 | Personal statistics below 10 matches | Visible, but no official rank |
 | PO-WS08-04 | Show personal position outside current page | Yes |
 | PO-WS08-05 | Tie handling | Competition ranking |
-| PO-WS08-06 | Legacy Match Draw records | Count as Draw |
+| PO-WS08-06 | Legacy Match Draw records | Count as Draw. Since 2026-12-21 they are not on the Leaderboard: they are Private Room matches (Section 5.3) |
 | PO-WS08-07 | Ranking farming risk | Accept the V1 risk; monitor after launch |
 | PO-WS08-08 | Ranking criteria | Wins DESC, Draws DESC, Losses ASC |
 
@@ -152,7 +163,7 @@ Do not introduce timeout or inactivity forfeits as part of WS-08.
 
 A match contributes to the Leaderboard only if all of the following are true:
 
-1. `rps_matches.status = 'completed'`.
+1. `rps_matches.status = 'completed'` and `rps_matches.source_type = 'quick_match'` (Ranked Mode, amendment 2026-12-21).
 2. Exactly two rows exist in `rps_match_players` for the match.
 3. The two participant rows represent distinct RPS users.
 4. `winner_seat` is either `1`, `2`, or `NULL`.
@@ -166,6 +177,9 @@ Exclude:
 
 - Matches in `ready` state.
 - Matches in `in_progress` state.
+- Cancelled matches (PO-ON-04).
+- Private Room matches (`source_type = 'private_room'`), including rematches: Casual (amendment 2026-12-21).
+- Direct Challenge matches (`source_type = 'direct_challenge'`): not ranked (amendment 2026-12-21).
 - Matches with fewer or more than two participant rows.
 - Invalid or incomplete match results.
 - Computer Mode games, which do not write Online match records.
@@ -175,6 +189,8 @@ Exclude:
 Previously completed Best of 3 or Best of 5 matches that ended in Match Draw before the Tie-break rule was introduced remain valid historical records.
 
 Count those records as Draws. Do not rewrite or delete historical results.
+
+*Amendment 2026-12-21:* every legacy Match Draw is a Private Room match (Quick Match did not exist before the Tie-break rule), so none of them reaches the Ranked Leaderboard any more. The records stay unchanged, and Draws remain valid results for Quick Matches.
 
 New Best of 3 and Best of 5 matches use the Tie-break rule and do not end in Match Draw after Tie-break resolution.
 
@@ -202,7 +218,7 @@ Display Win Rate to one decimal place. When `wins + losses = 0` (for example, a 
 
 ### 6.2 Qualification threshold
 
-A player must have at least 10 eligible completed Online matches to receive an official rank.
+A player must have at least 10 eligible completed Online matches to receive an official rank. Since the 2026-12-21 amendment these are completed Quick Matches only (Section 5.1).
 
 | Eligible matches | Personal statistics | Official rank |
 |---:|---|---|
@@ -615,7 +631,7 @@ Do not duplicate the shared avatar policy for WS-08 if WS-07A.4 is implementing 
 WS-08 is ready for release validation when:
 
 1. Only authenticated Online players with valid RPS identity mappings can access the Leaderboard.
-2. Only completed Online matches with exactly two valid participants are counted.
+2. Only completed Online matches with exactly two valid participants are counted; since 2026-12-21, only completed Quick Matches (Private Room and Direct Challenge never count).
 3. Wins, Draws, and Losses are derived from the existing match winner seat.
 4. Forfeit results are counted correctly.
 5. Legacy Match Draws count as Draws.

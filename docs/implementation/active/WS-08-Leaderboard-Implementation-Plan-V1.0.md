@@ -25,7 +25,7 @@ PO approval of this plan authorizes only the work package explicitly listed in S
 
 Implement the all-time Online Leaderboard for authenticated Online players, including:
 - Server-side aggregation and competition ranking.
-- Qualification after at least 10 eligible completed Online matches.
+- Qualification after at least 10 eligible completed Online matches. *Amended 2026-12-21 (F-01):* only completed Quick Matches are eligible; Private Room and Direct Challenge never count (Technical Design V1.0, Amendment 2026-12-21).
 - Personal statistics and personal rank independent of the selected page.
 - Pagination (25 default, 50 maximum).
 - Display Name and current avatar presentation.

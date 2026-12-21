@@ -1,7 +1,7 @@
 # RPS ARENA — Product Decision Register
 
 **Product baseline:** Product Scope Revision v1.3 — PO-approved; PD-11 and PD-12 synchronized.  
-**Decision sync:** 2026-12-16 (Online MVP scope, Move Timeout and room lifecycle); 30-second room expiry, Quick Match status and PO-ON-25 to PO-ON-28 added 2026-12-17.  
+**Decision sync:** 2026-12-16 (Online MVP scope, Move Timeout and room lifecycle); 30-second room expiry, Quick Match status and PO-ON-25 to PO-ON-28 added 2026-12-17; Ranked Mode Leaderboard (Quick Match only) amended 2026-12-21.  
 **Detailed P2 version register:** [P2 Controlled Baseline](P2_CONTROLLED_BASELINE.md).
 
 ## Approved product decisions
@@ -10,7 +10,7 @@
 | PD-01 | Initial Online mode | Online Private Room Best of 3; max 3 Main Rounds; first to 2 round wins wins; a Draw consumes a Main Round without a win; if neither reaches 2 after 3 Main Rounds, Tie-break: no round limit, a Tie-break Draw is followed by another Tie-break round, the first Tie-break round win wins the match. No Match Draw for Best of 3 / Best of 5 (Best of 5: max 5 Main Rounds, first to 3). Tie-break approved by the PO on 2026-12-11, replacing the earlier Match Draw rule. |
 | PD-02 | Private Room capacity | Exactly 2 authenticated human players. |
 | PD-05 | Win Rate | Wins / (Wins + Losses) × 100%; Draws excluded from denominator. |
-| PD-06 | Eligibility | At least 10 eligible completed Online matches for an official rank; completed Draws count toward threshold. A qualified all-Draw player is ranked; Win Rate is undefined and displayed as `—`. |
+| PD-06 | Eligibility | At least 10 eligible completed **Ranked Quick Matches** for an official rank; completed Draws count toward threshold. Amended 2026-12-21 (Ranked Mode, PO approved): only Quick Match is Ranked; Private Room matches (Casual) and Direct Challenge matches never count, including their W/D/L and eligibility. A qualified all-Draw player is ranked; Win Rate is undefined and displayed as `—`. |
 | PD-07 | Ranking order | Wins DESC → Draws DESC → Losses ASC. Win Rate is display-only and is not a ranking or tie-break criterion (PO-WS08-08, approved 2026-12-14). |
 | PD-08 | Leaderboard period | All-time initially. |
 | PD-09 | Rematch | Both players consent; rematch creates a new match record. Applies to Private Room, within the 30-second retention after a match (PO-ON-13, PO-ON-25). Quick Match has no rematch in the MVP (PO-ON-12). |
@@ -28,7 +28,7 @@ These are product decisions. On their own they do not authorize implementation, 
 | ID | Decision | Approved rule |
 |---|---|---|
 | PO-ON-01 | Two ways to play Online | The Online MVP supports both **Play with Friend (Private Room)** and **Quick Match**. Private Room: a player creates a room, the system generates a Room Code, and a specific friend joins with the Room Code or an invitation link; Best of 3 and Best of 5 are supported. The existing Single Round option is not changed by this decision. Quick Match: the server automatically pairs two available players from a separate matchmaking queue; Best of 3 only in the MVP; no Room Code, manual room creation or code exchange. A player must never be matched into more than one match at a time. |
-| PO-ON-02 | Shared Online Match system | After pairing, both modes use the same game rules and Online rules engine, server-authoritative round and match resolution, Move Timeout, match lifecycle, result calculation, W/D/L statistics, and leaderboard eligibility and ranking rules. No second game engine or duplicated rules. Entry and opponent matching stay separate. Computer Mode and its frozen engine are not affected. |
+| PO-ON-02 | Shared Online Match system | After pairing, both modes use the same game rules and Online rules engine, server-authoritative round and match resolution, Move Timeout, match lifecycle, result calculation and W/D/L recording. No second game engine or duplicated rules. **Amended 2026-12-21 (Ranked Mode, PO approved):** only Quick Match is Ranked and counts toward the Leaderboard (statistics, eligibility, ranking); Private Room is Casual and never counts, rematches included. Entry and opponent matching stay separate. Computer Mode and its frozen engine are not affected. |
 | PO-ON-03 | Move Timeout | **10 seconds** per round, for Single Round, Best of 3 and Best of 5. Replaces the 15 seconds discussed earlier.<br>**Start:** when the server opens the round and both players are able to submit; never while the previous result is still shown or a player still has to press Next Round. The server sets one authoritative deadline for both players; client clocks are display-only.<br>**One player has no valid move in time:** that player loses the round. The same player times out in two consecutive resolved rounds: that player loses the match.<br>**Both players time out:** the same round is retried once. Both time out again in that retry: the match is cancelled (PO-ON-04). A mutual timeout is not an individual timeout for either player; it neither increases nor resets an individual streak. The streak counts consecutive resolved rounds, not attempts within one round.<br>**Example:** A times out alone in round 1; both time out in round 2; A times out alone in the retry of round 2. A has timed out in two consecutive resolved rounds and loses the match.<br>**Disconnect during a match:** the player has only the time left in the current round. No grace period is added, and the deadline is neither paused nor extended. Without a valid move before the deadline, the rules above apply. |
 | PO-ON-04 | Cancelled match | Happens only when both players time out again in the retry of the same round. No winner or loser; no effect on W/D/L, Win Rate or leaderboard eligibility; no rematch. A Private Room is closed immediately. |
 | PO-ON-05 | Pre-match disconnect (Private Room) | If a player disconnects before the match starts, wait up to **15 seconds**. Reconnected in time: revalidate both players and start automatically when both are active. Not reconnected: create no match, remove the disconnected player and release that slot, keep the connected player in the waiting room, and let another player join with the Room Code. There is no Ready step. Presence alone is not authoritative proof of connection. If the Host is removed, see PO-ON-09. |
@@ -156,12 +156,14 @@ Two limits remain. Entering an old code by hand in the Lobby is a normal join of
 |---|---|---|
 | PO-WS08-01 | Leaderboard access | Changed by PO 2026-12-15: guests may view the ranked list; personal statistics remain signed-in only. Guests see the default avatar, because no anonymous Storage access or service-role key is approved. Originally: signed-in Online players only. |
 | PO-WS08-02 | Page size | 25 by default; maximum 50. |
-| PO-WS08-03 | Below-threshold statistics | Personal statistics remain visible; no official rank below 10 eligible completed Online matches. |
+| PO-WS08-03 | Below-threshold statistics | Personal statistics remain visible; no official rank below 10 eligible completed Ranked Quick Matches (amended 2026-12-21; originally Online matches). |
 | PO-WS08-04 | Personal position | Show personal rank even when outside the current page. |
 | PO-WS08-05 | Ties | Competition ranking; identical Wins, Draws and Losses share rank. |
-| PO-WS08-06 | Legacy Match Draws | Count as Draw. |
+| PO-WS08-06 | Legacy Match Draws | Count as Draw. Amended 2026-12-21: legacy Best of 3 Match Draws are Private Room matches, so they no longer reach the Leaderboard (Ranked Mode counts Quick Matches only). Draws stay valid in the schema and in the ranking logic. |
 | PO-WS08-07 | Ranking farming | Accept V1 risk; monitor after launch. |
 | PO-WS08-08 | Ranking criteria | Wins DESC, Draws DESC, Losses ASC; supersedes the earlier Win Rate-based ranking proposal. |
+
+**Ranked Mode — PO approved 2026-12-21.** The Leaderboard counts only completed Quick Matches with exactly two distinct players in seats 1 and 2 and a winner seat 1, 2 or none (Draw). Private Room is Casual and never counts; Direct Challenge is not counted. Each match counts once; the period stays all-time (PD-08); the 10-match threshold (PD-06), competition ranking (PO-WS08-05) and order (PD-07, PO-WS08-08; equivalent to Wins DESC → Draws DESC → (Wins − Losses) DESC) are unchanged. Implemented by migration `20261227000000_ranked_quick_match_leaderboard.sql` (F-01), which must be applied by the PO.
 
 The authoritative technical contract is [WS-08 Leaderboard Technical Design V1.0](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md), PO APPROVED 2026-12-14. Its approval does not authorize implementation, migrations, Storage policy changes, remote SQL verification, merge or deployment.
 

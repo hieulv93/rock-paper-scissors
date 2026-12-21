@@ -42,6 +42,8 @@ ok "rate limit: rollback restores the functions, index and grants" "$(diff "$TMP
 run "$LIMIT"; run supabase/operations/quick_match_rollback.sql; shape >"$TMP/after"
 ok "the Quick Match rollback also removes the rate limit" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
 run supabase/migrations/20261224000000_quick_match.sql; run "$LIMIT"
+# Then every later migration, in order: the ranking verification needs the F-01 Ranked leaderboard (20261227000000).
+for f in supabase/migrations/*.sql; do if [[ "$f" > "$LIMIT" ]]; then run "$f"; fi; done
 echo "PASS  every migration applies"
 out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/quick_match_rate_limit_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
 case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  rate limit: $out"; FAILED=1 ;; esac
