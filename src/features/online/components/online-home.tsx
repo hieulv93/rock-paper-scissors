@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
+import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH } from "@/features/legal/legal-links";
 import { createServerSupabase } from "../supabase/server";
 import { getCurrentRpsUserId } from "../server-api";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
@@ -25,6 +26,15 @@ function BackToComputerMode() {
       <Link href="/" prefetch={false} className="online-action online-action--nav">
         Back to Computer Mode
       </Link>
+      {/* Public legal pages, reachable from the sign-in screen (Meta / Google sign-in review). */}
+      <nav aria-label="Legal" className="online-footer__legal">
+        <Link href={PRIVACY_POLICY_PATH} prefetch={false}>
+          Privacy Policy
+        </Link>
+        <Link href={DATA_DELETION_PATH} prefetch={false}>
+          Data Deletion
+        </Link>
+      </nav>
     </footer>
   );
 }

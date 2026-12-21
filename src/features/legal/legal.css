@@ -1,0 +1,260 @@
+/* Public legal / information pages (/privacy-policy, /data-deletion). Loaded only by app/(legal)/layout.tsx and scoped
+   to `legal-*` classes. Same visual identity as Online: the blue / red split background, the official horizontal logo,
+   a white panel with the gold border and white ring, Barlow Condensed headings. Body text is a plain system font at a
+   comfortable reading size and line length, because these are documents to read, not game screens. */
+.legal-shell {
+  --legal-gold: #ffc928;
+  --legal-navy: #0b1d49;
+  --legal-text: var(--landing-ink-main);
+  --legal-muted: #475569;
+  --legal-link: #0b3fb3;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 100dvh;
+  padding: 1.25rem 0.75rem 2rem;
+  background:
+    radial-gradient(circle at 50% 30%, rgb(255 247 90 / 0.3), transparent 45%),
+    linear-gradient(100deg, #1e6bff 0%, #1e6bff 49.5%, #ff2d3a 50.5%, #ff2d3a 100%);
+}
+
+.legal-header__home {
+  display: block;
+  border-radius: 0.75rem;
+}
+
+.legal-header__logo {
+  display: block;
+  width: min(70vw, 14rem);
+  height: auto;
+}
+
+.legal-main {
+  width: min(100%, 50rem);
+}
+
+.legal-document {
+  padding: 1.5rem 1.125rem;
+  border: 4px solid var(--legal-gold);
+  border-radius: 1.25rem;
+  background: var(--landing-white);
+  box-shadow:
+    0 0 0 4px var(--landing-white),
+    0 8px 0 4px rgb(7 29 80 / 0.45);
+  color: var(--legal-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.65;
+  overflow-wrap: break-word;
+}
+
+.legal-document h1,
+.legal-document h2,
+.legal-document h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--legal-navy);
+  letter-spacing: 0.02em;
+}
+
+.legal-document h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 2.75rem);
+  text-transform: uppercase;
+}
+
+.legal-document h2 {
+  margin: 2.25rem 0 0.75rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid rgb(11 29 73 / 0.12);
+  font-size: clamp(1.4rem, 4.5vw, 1.75rem);
+  text-transform: uppercase;
+  scroll-margin-top: 1rem;
+}
+
+.legal-document h3 {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 1.25rem;
+}
+
+.legal-document p,
+.legal-document ul,
+.legal-document ol {
+  margin: 0 0 0.875rem;
+}
+
+.legal-document ul,
+.legal-document ol {
+  padding-left: 1.375rem;
+}
+
+.legal-document ul {
+  list-style: disc;
+}
+
+.legal-document ol {
+  list-style: decimal;
+}
+
+.legal-document li + li {
+  margin-top: 0.375rem;
+}
+
+.legal-document a {
+  color: var(--legal-link);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-document a:hover {
+  text-decoration-thickness: 2px;
+}
+
+.legal-document strong {
+  font-weight: 700;
+}
+
+.legal-updated {
+  margin-top: 0.5rem;
+  color: var(--legal-muted);
+  font-size: 0.9375rem;
+}
+
+.legal-lead {
+  font-size: 1.0625rem;
+}
+
+/* "On this page" list and highlighted notices. */
+.legal-toc,
+.legal-notice {
+  margin: 1.25rem 0;
+  padding: 1rem 1.125rem;
+  border-radius: 0.875rem;
+  background: #f1f5fb;
+}
+
+.legal-document .legal-toc__title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--legal-navy);
+}
+
+.legal-toc ol {
+  margin: 0;
+}
+
+.legal-notice {
+  border-left: 6px solid var(--legal-gold);
+  background: #fff8e1;
+}
+
+.legal-notice > :last-child {
+  margin-bottom: 0;
+}
+
+/* The mail action of the Data Deletion page: a gold button like the primary game actions. */
+.legal-document a.legal-email-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--legal-navy);
+  border-radius: 9999px;
+  background: linear-gradient(180deg, var(--landing-gold-light), var(--landing-gold) 55%, var(--landing-gold-dark));
+  color: var(--legal-navy);
+  font-weight: 800;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.legal-document a.legal-email-button:hover {
+  filter: brightness(1.05);
+}
+
+.legal-code {
+  padding: 0.125rem 0.375rem;
+  border-radius: 0.375rem;
+  background: #e8eef8;
+  font-family: var(--font-mono);
+  font-size: 0.9375em;
+}
+
+.legal-footer {
+  width: min(100%, 50rem);
+  color: var(--landing-white);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-weight: 700;
+  text-shadow: 0 1px 2px rgb(7 29 80 / 0.6);
+}
+
+.legal-footer__nav {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.legal-footer__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.375rem 1.25rem;
+  border: 2px solid rgb(255 255 255 / 0.6);
+  border-radius: 9999px;
+  background: #17366b;
+  color: var(--landing-white);
+  font-size: 0.875rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  text-shadow: none;
+  text-transform: uppercase;
+}
+
+.legal-footer__home:hover {
+  filter: brightness(1.15);
+}
+
+.legal-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+}
+
+.legal-footer__links a {
+  display: inline-block;
+  padding: 0.25rem 0;
+  color: var(--landing-white);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.legal-shell a:focus-visible {
+  outline: 3px solid var(--landing-white);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--landing-ink);
+}
+
+@media (min-width: 640px) {
+  .legal-shell {
+    padding: 2rem 1.5rem 2.5rem;
+  }
+
+  .legal-document {
+    padding: 2.5rem 2.75rem;
+    font-size: 1.0625rem;
+  }
+}
