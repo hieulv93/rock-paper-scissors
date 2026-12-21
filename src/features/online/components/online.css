@@ -2852,13 +2852,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Win Rate is secondary information, never a ranking key: smaller and muted. */
-.leaderboard__stat--secondary dd {
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--lb-muted);
-}
-
 /* Scroll hint (narrow screens): a short "Swipe to view more" line and a soft fade on the right edge, shown only while
    more columns are hidden to the right. Both are decorative (aria-hidden) and never take pointer events; the region's
    description tells screen readers that it scrolls. On wide screens, where nothing scrolls, neither takes space. */
@@ -3090,14 +3083,6 @@
   font-weight: 800;
 }
 
-.leaderboard__col-num--secondary,
-.leaderboard__table td.leaderboard__num--secondary {
-  width: 4.5rem;
-  color: var(--lb-muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
 /* Top three: a gold, silver or bronze rank number, in darker shades that stay readable on white. No edge inside the row:
    it would sit right against the table's gold frame. */
 .leaderboard__row--rank-1 .leaderboard__rank { color: var(--lb-gold-text); }
@@ -3169,7 +3154,7 @@
     gap: 0.5rem;
   }
 
-  .leaderboard__stat:not(.leaderboard__stat--secondary) dd {
+  .leaderboard__stat dd {
     font-weight: 400;
   }
 
@@ -3178,10 +3163,9 @@
   }
 
   .leaderboard__table .leaderboard__col-rank { width: 7%; }
-  .leaderboard__table .leaderboard__col-player { width: 39%; }
+  .leaderboard__table .leaderboard__col-player { width: 54%; }
   .leaderboard__table .leaderboard__col-num { width: 9%; }
   .leaderboard__table .leaderboard__col-num--played { width: 12%; }
-  .leaderboard__table .leaderboard__col-num--secondary { width: 15%; }
 
   .leaderboard__table tr > :last-child {
     padding-right: 2rem;
@@ -3193,11 +3177,6 @@
 
   .leaderboard__table td.leaderboard__num {
     font-weight: 400;
-  }
-
-  .leaderboard__table td.leaderboard__num--secondary {
-    font-size: 1rem;
-    font-weight: 500;
   }
 }
 
@@ -3383,18 +3362,9 @@
     min-width: 2.125rem;
   }
 
-  .leaderboard__col-num--secondary {
-    min-width: 3.125rem;
-  }
-
   .leaderboard__table td.leaderboard__num {
     font-size: 0.875rem;
     font-weight: 500;
-  }
-
-  .leaderboard__table td.leaderboard__num--secondary {
-    font-size: 0.8125rem;
-    font-weight: 600;
   }
 
   .leaderboard .online-lobby__account {
@@ -3452,20 +3422,12 @@
     font-size: 0.75rem;
   }
 
-  .leaderboard__table td.leaderboard__num--secondary {
-    font-size: 0.75rem;
-  }
-
   .leaderboard__col-num {
     min-width: 1.5625rem;
   }
 
   .leaderboard__col-num--played {
     min-width: 1.75rem;
-  }
-
-  .leaderboard__col-num--secondary {
-    min-width: 2.75rem;
   }
 }
 

@@ -25,7 +25,6 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 import {
   fetchLeaderboard,
-  formatWinRate,
   leaderboardRefreshDelay,
   personalRankPlacement,
 } from "@/features/online/leaderboard-client";
@@ -111,13 +110,6 @@ afterEach(() => {
 const rows = () => screen.getAllByTestId("leaderboard-row");
 
 describe("WS-08 WP-05 leaderboard-client helpers", () => {
-  it("formats Win Rate with one decimal place and `—` when undefined, without recomputing it", () => {
-    expect(formatWinRate(90.6)).toBe("90.6%");
-    expect(formatWinRate(100)).toBe("100.0%");
-    expect(formatWinRate(0)).toBe("0.0%");
-    expect(formatWinRate(null)).toBe("—");
-  });
-
   it("schedules the refresh one minute before the earliest non-null avatar expiry", () => {
     const now = NOW.getTime();
     expect(leaderboardRefreshDelay([entry(1, "A"), entry(2, "B")], now)).toBeNull();
@@ -165,10 +157,10 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(rows().map((row) => row.querySelector(".leaderboard__rank")?.textContent)).toEqual(["#1", "#2", "#3"]);
     expect(rows().map((row) => row.querySelector(".leaderboard__name")?.textContent)).toEqual(["Ann", "Bo", "Cy"]);
 
-    // Standings columns: Rank | Player | W | D | L | Played | Win Rate, with full names for screen readers.
+    // Standings columns: Rank | Player | W | D | L | Played, with full names for screen readers. No Win Rate (PO 2026-12-21).
     const headers = screen.getAllByRole("columnheader");
     // W / D / L carry the letter and Computer Mode's result badge (CSS shows the badge on phones); both are decorative.
-    expect(headers.map((h) => h.textContent)).toEqual(["Rank", "Player", "WWWins", "DDDraws", "LLLosses", "PlayedMatches played", "Win %Win rate"]);
+    expect(headers.map((h) => h.textContent)).toEqual(["Rank", "Player", "WWWins", "DDDraws", "LLLosses", "PlayedMatches played"]);
     const badges = headers.slice(2, 5).map((h) => h.querySelector(".leaderboard__col-icon"));
     expect(badges.map((b) => b?.getAttribute("data-outcome"))).toEqual(["win", "draw", "lose"]);
     badges.forEach((b, i) => {
@@ -178,20 +170,21 @@ describe("WS-08 WP-05 Leaderboard – content", () => {
     expect(headers.slice(2, 5).map((h) => h.getAttribute("title"))).toEqual(["Wins", "Draws", "Losses"]);
     expect(headers[5].querySelector(".leaderboard__col-icon")).toBeNull();
     const cells = (row: HTMLElement) => [...row.querySelectorAll("td.leaderboard__num")].map((c) => c.textContent);
-    expect(cells(rows()[0])).toEqual(["20", "5", "3", "28", "87.0%"]);
+    expect(cells(rows()[0])).toEqual(["20", "5", "3", "28"]);
     expect(within(rows()[0]).getByRole("rowheader")).toHaveTextContent("Ann");
-    // Rank 1 is above rank 2 although its Win Rate is lower: Win Rate never orders the list.
-    expect(within(rows()[1]).getByText("90.9%")).toBeInTheDocument();
+    // The server's winRate is still in the response but never shown.
+    expect(screen.getByRole("table")).not.toHaveTextContent(/%|Win rate|87\.0|90\.9/);
     expect(screen.getByTestId("leaderboard-status")).toHaveTextContent(
       "Page 1 of 1 · 3 ranked players · Quick Match results only",
     );
   });
 
-  it("shows `—` for a qualified all-Draw player and marks the top three", async () => {
+  it("shows a qualified all-Draw player's statistics without a Win Rate and marks the top three", async () => {
     render(<Leaderboard fetchImpl={fetchImpl} />);
     await waitFor(() => expect(rows()).toHaveLength(3));
 
-    expect(within(rows()[2]).getByText("—")).toBeInTheDocument();
+    expect([...rows()[2].querySelectorAll("td.leaderboard__num")].map((c) => c.textContent)).toEqual(["0", "12", "0", "12"]);
+    expect(within(rows()[2]).queryByText("—")).toBeNull();
     expect(rows()[0]).toHaveClass("leaderboard__row--rank-1");
     expect(rows()[2]).toHaveClass("leaderboard__row--rank-3");
   });
@@ -334,7 +327,7 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
     );
     expect(within(me).queryByTestId("leaderboard-me-rank")).toBeNull();
     expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("9");
-    expect(within(me).getByText("75.0%")).toBeInTheDocument();
+    expect(within(me).queryByText("75.0%")).toBeNull();
     await waitFor(() => expect(within(me).getByText("Me Myself")).toBeInTheDocument());
   });
 
@@ -354,8 +347,10 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
       expect(terms[i].querySelectorAll(':scope > :not([aria-hidden="true"])')).toHaveLength(1);
     });
     expect(terms.slice(0, 3).map((dt) => dt.querySelector(".leaderboard__sr-only")?.textContent)).toEqual(["Wins", "Draws", "Losses"]);
-    // Played and Win rate keep their text labels.
-    expect(terms.slice(3).map((dt) => dt.querySelector(".leaderboard__stat-badge"))).toEqual([null, null]);
+    // Played keeps its text label; there is no Win Rate statistic.
+    expect(terms).toHaveLength(4);
+    expect(terms[3].querySelector(".leaderboard__stat-badge")).toBeNull();
+    expect(me).not.toHaveTextContent(/Win rate|Win %|%/);
     expect(within(me).getByText("Wins").closest("div")).toHaveTextContent("6");
   });
 
@@ -382,14 +377,17 @@ describe("WS-08 WP-05 Leaderboard – personal statistics", () => {
     expect(document.querySelector("[aria-current]")).toBeNull();
   });
 
-  it("ranks a qualified all-Draw player and shows Win Rate `—`", async () => {
+  it("ranks a qualified all-Draw player and shows no Win Rate", async () => {
     leaderboardRoute = () =>
       jsonResponse({ leaderboard: board({ currentPlayer: { rank: 3, wins: 0, draws: 12, losses: 0, eligibleMatches: 12, winRate: null } }) });
     render(<Leaderboard fetchImpl={fetchImpl} />);
     const me = await screen.findByTestId("leaderboard-me");
 
     await waitFor(() => expect(within(me).getByTestId("leaderboard-me-rank")).toHaveTextContent("#3"));
-    expect(within(me).getByText("—")).toBeInTheDocument();
+    expect(within(me).getByText("Draws").closest("div")).toHaveTextContent("12");
+    expect(within(me).getByText("Matches played").closest("div")).toHaveTextContent("12");
+    expect(within(me).queryByText("—")).toBeNull();
+    expect(me).not.toHaveTextContent(/Win rate|%/);
   });
 });
 

@@ -43,10 +43,6 @@ export async function fetchLeaderboard(
   }
 }
 
-/** Display-only Win Rate: the server's value with one decimal place, or `—` when undefined (never `0.0%`). */
-export function formatWinRate(winRate: number | null): string {
-  return typeof winRate === "number" && Number.isFinite(winRate) ? `${winRate.toFixed(1)}%` : "—";
-}
 
 /**
  * Milliseconds until the scheduled refresh (Design V1.1 §11.4 #2/#3): one minute before the earliest non-null
