@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
 import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH } from "@/features/legal/legal-links";
 import { createServerSupabase } from "../supabase/server";
+import { isFacebookLoginEnabled } from "../facebook-login-flag";
 import { getCurrentRpsUserId } from "../server-api";
 import { parseAuthErrorCode, safeNextPath } from "../redirect";
 import { LobbyNav } from "./lobby-nav";
@@ -50,12 +51,14 @@ export async function OnlineHome({ searchParams }: OnlineHomeProps) {
   const params = await searchParams;
   const authError = parseAuthErrorCode(typeof params.auth_error === "string" ? params.auth_error : null);
   const next = safeNextPath(typeof params.next === "string" ? params.next : null);
+  // Read at request time (searchParams above makes this render dynamic); OFF unless the server switch is set.
+  const facebookEnabled = isFacebookLoginEnabled();
 
   const supabase = await createServerSupabase();
   if (!supabase)
     return (
       <>
-        <LoginScreen configured={false} authError={authError} next={next} />
+        <LoginScreen configured={false} authError={authError} next={next} facebookEnabled={facebookEnabled} />
         <BackToComputerMode />
       </>
     );
@@ -67,7 +70,7 @@ export async function OnlineHome({ searchParams }: OnlineHomeProps) {
   if (!user) {
     return (
       <>
-        <LoginScreen configured authError={authError} next={next} />
+        <LoginScreen configured authError={authError} next={next} facebookEnabled={facebookEnabled} />
         <SessionRecheck rendered="signed-out" stamp={crypto.randomUUID()} />
         <BackToComputerMode />
       </>

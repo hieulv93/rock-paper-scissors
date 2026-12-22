@@ -40,7 +40,9 @@ import RoomPage from "@/app/online/room/[roomId]/page";
 import { LeaderboardScreen } from "@/features/online/components/leaderboard-screen";
 import { ProfileScreen } from "@/features/online/components/profile-screen";
 import { RoomScreen } from "@/features/online/components/room-screen";
+import { FacebookSignInButton } from "@/features/online/components/facebook-sign-in-button";
 import { GoogleSignInButton } from "@/features/online/components/google-sign-in-button";
+import { isFacebookLoginEnabled } from "@/features/online/facebook-login-flag";
 import { LoginScreen } from "@/features/online/components/login-screen";
 import { OnlineHome } from "@/features/online/components/online-home";
 import { RoomLobby } from "@/features/online/components/room-lobby";
@@ -57,6 +59,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });
 
 async function renderOnlineHome(params: Record<string, string> = {}) {
@@ -113,6 +116,116 @@ describe("WS-01 Google sign-in button", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Google sign-in could not start");
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
   });
+
+  it("a double click starts exactly one Google OAuth request", async () => {
+    render(<GoogleSignInButton />);
+    await userEvent.dblClick(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(fake.signInWithOAuth).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Facebook Login POC button", () => {
+  it("starts Facebook OAuth with exactly <current origin>/auth/callback and no Google-specific parameters", async () => {
+    const cookieWrites = spyOnCookieWrites();
+    render(<FacebookSignInButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+
+    expect(fake.signInWithOAuth).toHaveBeenCalledExactlyOnceWith({
+      provider: "facebook",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    expect(fake.signInWithOAuth.mock.calls[0][0].options).not.toHaveProperty("queryParams");
+    expect(cookieWrites).toHaveBeenCalledExactlyOnceWith(
+      "rps_auth_next=%2Fonline; Path=/auth/callback; Max-Age=600; SameSite=Lax",
+    );
+    expect(screen.getByRole("button", { name: "Redirecting to Facebook…" })).toBeDisabled();
+    cookieWrites.mockRestore();
+  });
+
+  it("carries a validated return path in the callback cookie and drops unsafe ones", async () => {
+    const cookieWrites = spyOnCookieWrites();
+    const { unmount } = render(<FacebookSignInButton next="/online/room/11111111-2222-4333-8444-555555555555" />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+    expect(cookieWrites.mock.calls[0][0]).toContain(
+      "rps_auth_next=%2Fonline%2Froom%2F11111111-2222-4333-8444-555555555555;",
+    );
+    unmount();
+
+    render(<FacebookSignInButton next="//evil.example" />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+    expect(fake.signInWithOAuth.mock.calls[1][0].options.redirectTo).toBe(`${window.location.origin}/auth/callback`);
+    expect(cookieWrites.mock.calls[1][0]).toContain("rps_auth_next=%2Fonline;");
+    cookieWrites.mockRestore();
+  });
+
+  it("a double click starts exactly one Facebook OAuth request", async () => {
+    render(<FacebookSignInButton />);
+    await userEvent.dblClick(screen.getByRole("button", { name: "Continue with Facebook" }));
+    expect(fake.signInWithOAuth).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a retryable error when the flow cannot start", async () => {
+    fake.signInWithOAuth.mockResolvedValue({ data: {}, error: { message: "boom" } });
+    render(<FacebookSignInButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Facebook sign-in could not start");
+    expect(screen.getByRole("button", { name: "Continue with Facebook" })).toBeEnabled();
+  });
+
+  it("shows the error without starting anything when Online is not configured in the browser", async () => {
+    fake.configured = false;
+    render(<FacebookSignInButton />);
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Facebook" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Facebook sign-in could not start");
+    expect(fake.signInWithOAuth).not.toHaveBeenCalled();
+  });
+});
+
+describe("Facebook Login POC switch", () => {
+  it("is OFF unless RPS_FACEBOOK_LOGIN_POC is exactly \"on\"", () => {
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", undefined);
+    expect(isFacebookLoginEnabled()).toBe(false);
+    for (const value of ["", "true", "1", "ON", "yes", " on"]) {
+      vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", value);
+      expect(isFacebookLoginEnabled()).toBe(false);
+    }
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", "on");
+    expect(isFacebookLoginEnabled()).toBe(true);
+  });
+
+  it("OFF (default): the Online home keeps Facebook as a disabled Coming soon option", async () => {
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", undefined);
+    await renderOnlineHome();
+    const facebook = screen.getByRole("button", { name: /continue with facebook/i });
+    expect(facebook).toBeDisabled();
+    expect(facebook).toHaveAccessibleDescription("Coming soon");
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+  });
+
+  it("ON: the Online home shows a working Facebook button next to an unchanged Google button", async () => {
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", "on");
+    await renderOnlineHome({ next: "/online/room/11111111-2222-4333-8444-555555555555" });
+    expect(screen.queryByText("Coming soon")).toBeNull();
+    const facebook = screen.getByRole("button", { name: "Continue with Facebook" });
+    expect(facebook).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+
+    const cookieWrites = spyOnCookieWrites();
+    await userEvent.click(facebook);
+    expect(fake.signInWithOAuth).toHaveBeenCalledExactlyOnceWith({
+      provider: "facebook",
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
+    });
+    expect(cookieWrites.mock.calls[0][0]).toContain("rps_auth_next=%2Fonline%2Froom%2F11111111-2222-4333-8444-555555555555;");
+    cookieWrites.mockRestore();
+  });
+
+  it("ON but Online not configured: both providers are disabled", () => {
+    render(<LoginScreen configured={false} authError={null} next="/online" facebookEnabled />);
+    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Continue with Facebook" })).toBeDisabled();
+  });
 });
 
 describe("Online Login Screen", () => {
@@ -137,6 +250,38 @@ describe("Online Login Screen", () => {
   it("shows the fixed message for a login error", () => {
     render(<LoginScreen configured authError="cancelled" next="/online" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in was cancelled");
+  });
+
+  it.each(["identity_collision", "unlinked_identity"] as const)(
+    "PD-12 rejection %s shows the approved sign-in-method message",
+    (authError) => {
+      render(<LoginScreen configured authError={authError} next="/online" />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This sign-in can't be used with your RPS ARENA account. Nothing was linked or merged, and you have been signed out. Sign in with the method you used before.",
+      );
+    },
+  );
+
+  it("a generic provider error shows the approved Option A message", () => {
+    render(<LoginScreen configured authError="provider_error" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sign-in could not be completed. Please try again. If you already play RPS ARENA with another sign-in method (for example Google), use that method — accounts are never linked automatically.",
+    );
+  });
+
+  it("the Online page shows the Option A message for ?auth_error=provider_error, with no provider text", async () => {
+    await renderOnlineHome({ auth_error: "provider_error", error_description: "Error creating identity" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("accounts are never linked automatically");
+    expect(document.body.textContent).not.toContain("Error creating identity");
+  });
+
+  it("keeps the cancellation and exchange failure messages unchanged", () => {
+    const { unmount } = render(<LoginScreen configured authError="cancelled" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in was cancelled. You are not signed in.");
+    unmount();
+    render(<LoginScreen configured authError="exchange_failed" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The sign-in could not be completed. Please try again.");
   });
 });
 

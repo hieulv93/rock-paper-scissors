@@ -8,23 +8,35 @@
 --   Success →  ERROR: ALL WS-01/WS-02 DATABASE CHECKS PASSED (n checks) — rolled back intentionally
 --   Failure →  ERROR: FAIL <test id>: <reason>                         — also rolled back
 --
+-- Requires the identity guard (20261227010000_identity_cross_provider_guard.sql) installed and enabled; the script
+-- stops (PRE) otherwise. The guard makes a cross-provider auth user impossible, so the script never creates one and
+-- uses NO bypass: no session_replication_role, no disabled trigger, no role or grant change. It runs under the
+-- non-superuser SQL Editor role `postgres` of Supabase Hosted.
+-- Every simulated automatic cross-provider link is instead ATTEMPTED and must be rejected by the guard
+-- (CROSS_PROVIDER_IDENTITY_BLOCKED, nothing written, the user keeps working). The RPC defence in depth behind the guard
+-- (unrecorded identity, several identities at first login, missing mapped identity, two RPS users) is still exercised,
+-- with states the guard legitimately allows: a second identity of the SAME provider, or a mapping row whose identity is
+-- absent. Not executable under the guard (no state can reach the RPCs): the cross-provider variants of those cases.
+--
 -- Synthetic actors (fake subjects; no real accounts or emails):
---   A  google  poc-google-a      creates a room
+--   A  google  poc-google-a      creates a room; an automatic Facebook link onto A is attempted (PD-12, guard), then
+--                                an unrecorded second Google identity poc-google-a2 is attached (RPC rejects)
 --   B  google  poc-google-b      joins A's room
 --   C  google  poc-google-c      third user / non-member
---   D  facebook poc-facebook-d   separate user whose identity is later "auto-linked" onto A (simulates Supabase
---                                automatic same-email linking) to prove PD-12 rejection
---   E  google  poc-google-e      mapped user that later gets an EMAIL identity auto-linked (H2: any provider rejected)
---   F  email + google            never-mapped user already carrying email + google identities (H2 first login)
+--   E  google  poc-google-e      mapped user; an EMAIL identity link is attempted (H2, guard), then an unrecorded
+--                                second Google identity poc-google-e2 is attached (RPC rejects)
+--   F  google x2                 never-mapped user carrying two Google identities (H2 first login: nothing created);
+--                                an EMAIL identity on F is attempted (guard)
 --   G  email only                email/password-only user (H2: never mapped)
 --   M  google  poc-google-m      mapped user whose identity row then disappears / is unreadable (M1: fail closed)
---   K  google  poc-google-k      mapped user that is given a second mapped identity (facebook poc-facebook-k, simulated
---                                explicit link); that identity row is then removed (M1: resolve must reject)
---   Q  google + facebook         mapped user whose two mappings are made to point to two different RPS User IDs
---                                (inconsistent state: rps_current_user_id must fail closed)
+--   K  google  poc-google-k      mapped user; a second identity (facebook) is attempted (guard), then a recorded
+--                                facebook mapping without any identity row is added (M1: resolve must reject)
+--   Q  google x2                 mapped user whose two mappings (poc-google-q, poc-google-q2) point to two different
+--                                RPS User IDs (inconsistent state: rps_current_user_id must fail closed)
 --
 -- Synthetic rows are inserted into auth.users / auth.identities, and auth.identities rows of the synthetic users only
--- are updated (POC-05) and deleted (M1). Everything is rolled back by the final RAISE; existing data is never touched.
+-- are updated (POC-05, provider_id only) and deleted (M1). Everything is rolled back by the final RAISE; existing data
+-- is never touched.
 -- =====================================================================================================================
 do $verify$
 declare
@@ -45,7 +57,28 @@ declare
   v_text text;
   v_table text;
   v_rps_tables constant text[] := array['rps_users', 'rps_user_identities', 'rps_rooms', 'rps_room_members'];
+  -- Approved RPS-owned columns that match %name% / %avatar% (WS-07A.1 profile, WS-07A.2 avatar storage keys).
+  v_profile_columns constant text[] := array['rps_avatar_objects.object_name', 'rps_users.avatar_path', 'rps_users.display_name'];
+  v_guard_rejected constant text := 'P0001:CROSS_PROVIDER_IDENTITY_BLOCKED';
 begin
+  -- ----- PRE: the identity guard is installed, enabled, bound to its function, with the expected scope -----
+  if not exists (
+    select 1
+    from pg_trigger t
+    where t.tgrelid = 'auth.identities'::regclass
+      and t.tgname = 'rps_identity_cross_provider_guard'
+      and not t.tgisinternal
+      and t.tgenabled = 'O'
+      and t.tgfoid = to_regprocedure('public.rps_identity_cross_provider_guard()')
+      and pg_get_triggerdef(t.oid) like '%BEFORE INSERT OR UPDATE OF user_id, provider ON auth.identities FOR EACH ROW%'
+  ) then
+    raise exception 'FAIL PRE: identity guard rps_identity_cross_provider_guard not installed/enabled as expected';
+  end if;
+  if current_setting('session_replication_role') <> 'origin' then
+    raise exception 'FAIL PRE: session_replication_role is %, expected origin', current_setting('session_replication_role');
+  end if;
+  n := n + 1;
+
   -- ----- synthetic auth users and identities (as postgres) -----
   insert into auth.users (id, instance_id, aud, role, email, raw_app_meta_data, raw_user_meta_data, created_at, updated_at)
   values
@@ -60,18 +93,24 @@ begin
     (q, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'poc-q@example.invalid', '{}', '{}', now(), now());
 
   -- Email identities follow Supabase's shape: provider 'email', provider_id = auth user id, identity_data.sub = same.
+  -- Every auth user holds identities of ONE provider only (the guard allows nothing else). F holds two Google
+  -- identities: the guard permits a second identity of the same provider (inserted in the same statement, the second
+  -- row's check sees the first).
   insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
   values
     (gen_random_uuid(), 'poc-google-a', a, '{"sub":"poc-google-a"}', 'google', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-b', b, '{"sub":"poc-google-b"}', 'google', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-c', c, '{"sub":"poc-google-c"}', 'google', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-e', e, '{"sub":"poc-google-e"}', 'google', now(), now(), now()),
-    (gen_random_uuid(), f::text, f, jsonb_build_object('sub', f::text, 'email', 'poc-f@example.invalid'), 'email', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-f', f, '{"sub":"poc-google-f"}', 'google', now(), now(), now()),
+    (gen_random_uuid(), 'poc-google-f2', f, '{"sub":"poc-google-f2"}', 'google', now(), now(), now()),
     (gen_random_uuid(), g::text, g, jsonb_build_object('sub', g::text, 'email', 'poc-g@example.invalid'), 'email', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-m', m, '{"sub":"poc-google-m"}', 'google', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-k', k, '{"sub":"poc-google-k"}', 'google', now(), now(), now()),
     (gen_random_uuid(), 'poc-google-q', q, '{"sub":"poc-google-q"}', 'google', now(), now(), now());
+  select count(*) into v_count from auth.identities where user_id in (a, b, c, e, f, g, m, k, q);
+  if v_count <> 10 then raise exception 'FAIL GUARD-0: guard rejected single-provider identities (% of 10 stored)', v_count; end if;
+  n := n + 1;
 
   -- ----- POC-02: first Google login creates a stable RPS User ID; returning login resolves to the same ID -----
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
@@ -94,11 +133,32 @@ begin
   if rps_b = rps_a or rps_c = rps_a or rps_c = rps_b then raise exception 'FAIL POC-02: distinct users share an RPS User ID'; end if;
   n := n + 1;
 
-  -- ----- Identity mapping stores no email / profile data -----
+  -- ----- Identity mapping stores no email / provider profile data -----
+  -- WS-07A added RPS-owned profile columns (Display Name, avatar storage key). They are never copied from a provider:
+  -- the name is the generated default or a player-chosen canonical name (CHECK), the avatar path can only reference
+  -- the player's own uploaded object (FK; object keys are v1/<uuid>). So: no email column anywhere, the mapping table
+  -- keeps exactly its identity columns, and any other %name% / %avatar% column must be one of the approved ones.
   select count(*) into v_count
   from information_schema.columns
-  where table_schema = 'public' and table_name like 'rps\_%' and column_name ilike any (array['%email%', '%name%', '%avatar%']);
-  if v_count <> 0 then raise exception 'FAIL WS-01: public RPS tables contain email/profile columns'; end if;
+  where table_schema = 'public' and table_name like 'rps\_%' and column_name ilike '%email%';
+  if v_count <> 0 then raise exception 'FAIL WS-01: public RPS tables contain an email column'; end if;
+  select string_agg(column_name::text, ',' order by column_name) into v_text
+  from information_schema.columns
+  where table_schema = 'public' and table_name = 'rps_user_identities';
+  if v_text is distinct from 'auth_user_id,id,link_method,linked_at,provider,provider_subject,rps_user_id' then
+    raise exception 'FAIL WS-01: identity mapping columns changed (%)', v_text;
+  end if;
+  select string_agg(table_name || '.' || column_name, ', ' order by table_name, column_name) into v_text
+  from information_schema.columns
+  where table_schema = 'public' and table_name like 'rps\_%' and column_name ilike any (array['%name%', '%avatar%'])
+    and (table_name || '.' || column_name) <> all (v_profile_columns);
+  if v_text is not null then raise exception 'FAIL WS-01: unapproved name/avatar columns in public RPS tables: %', v_text; end if;
+  if not exists (select 1 from pg_constraint where conrelid = 'public.rps_users'::regclass and conname = 'rps_users_display_name_check' and contype = 'c')
+     or not exists (select 1 from pg_constraint where conrelid = 'public.rps_users'::regclass and conname = 'rps_users_avatar_object_fkey' and contype = 'f')
+     or not exists (select 1 from pg_constraint where conrelid = 'public.rps_avatar_objects'::regclass and contype = 'c'
+                    and pg_get_constraintdef(oid) like '%object_name ~ ''^v1/%') then
+    raise exception 'FAIL WS-01: profile columns lost their RPS-owned constraints (name CHECK, avatar FK, object key format)';
+  end if;
   n := n + 1;
 
   -- ----- POC-05: provider subject is unique; a second mapping of the same subject is rejected -----
@@ -205,13 +265,21 @@ begin
   -- ----- POC-08: third user cannot join a full room, read it, or read its rows directly -----
   perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
+  -- A refusal is either raised (migrations only) or, with the approved room-code rate limit (Hosted), answered as
+  -- {"error": "ROOM_FULL"} so the attempt stays counted. Either way it must be ROOM_FULL and give no seat.
   begin
-    perform public.rps_join_private_room(room->>'joinCode');
-    raise exception 'expected ROOM_FULL';
+    v_text := coalesce(public.rps_join_private_room(room->>'joinCode')->>'error', 'joined');
   exception when others then
     v_text := sqlerrm;
   end;
   if v_text <> 'ROOM_FULL' then execute 'reset role'; raise exception 'FAIL POC-08 third join: %', v_text; end if;
+  execute 'reset role';
+  select count(*) into v_count from public.rps_room_members where room_id = (room->>'roomId')::uuid;
+  if v_count <> 2 or exists (select 1 from public.rps_room_members where rps_user_id = rps_c) then
+    raise exception 'FAIL POC-08 third join: membership changed (% members)', v_count;
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', c, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
   begin
     perform public.rps_get_room_state((room->>'roomId')::uuid);
     raise exception 'expected ROOM_NOT_FOUND';
@@ -268,10 +336,32 @@ begin
   execute 'reset role';
   n := n + 1;
 
-  -- ----- POC-03 / PD-12: an identity attached to A without explicit RPS link (Supabase automatic same-email linking)
-  --       is rejected; A's mapping is not changed and no merge happens -----
+  -- ----- POC-03 / PD-12 (guard layer): Supabase automatic same-email linking of a Facebook identity onto Google user A
+  --       is rejected at the source; nothing is written and A keeps its RPS User ID and room access -----
+  begin
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), 'poc-facebook-d', a, '{"sub":"poc-facebook-d"}', 'facebook', now(), now(), now());
+    v_text := 'inserted';
+  exception when others then
+    v_text := sqlstate || ':' || sqlerrm;
+  end;
+  if v_text <> v_guard_rejected then raise exception 'FAIL GUARD-1: cross-provider link onto A not rejected (%)', v_text; end if;
+  select count(*) into v_count from auth.identities where user_id = a or provider_id = 'poc-facebook-d';
+  if v_count <> 1 then raise exception 'FAIL GUARD-1: rejected link left identity rows (% on A)', v_count; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  if public.rps_resolve_identity() is distinct from rps_a or public.rps_current_user_id() is distinct from rps_a
+     or public.rps_get_room_state((room->>'roomId')::uuid)->>'roomId' is distinct from room->>'roomId' then
+    execute 'reset role'; raise exception 'FAIL GUARD-1: A lost its RPS user or room access after the rejected link';
+  end if;
+  execute 'reset role';
+  n := n + 1;
+
+  -- ----- POC-03 / PD-12 (RPC layer, defence in depth): an identity attached to A without explicit RPS link is
+  --       rejected; A's mapping is not changed and no merge happens. Under the guard the unrecorded identity can only
+  --       be of A's own provider (a second Google subject); the rule checked is provider-independent. -----
   insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
-  values (gen_random_uuid(), 'poc-facebook-d', a, '{"sub":"poc-facebook-d"}', 'facebook', now(), now(), now());
+  values (gen_random_uuid(), 'poc-google-a2', a, '{"sub":"poc-google-a2"}', 'google', now(), now(), now());
   perform set_config('request.jwt.claims', json_build_object('sub', a, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   begin
@@ -290,7 +380,7 @@ begin
   end;
   execute 'reset role';
   if v_text <> 'IDENTITY_NOT_MAPPED' then raise exception 'FAIL POC-03: implicitly linked session kept room access (%)', v_text; end if;
-  select count(*) into v_count from public.rps_user_identities where provider_subject = 'poc-facebook-d';
+  select count(*) into v_count from public.rps_user_identities where provider_subject in ('poc-facebook-d', 'poc-google-a2');
   if v_count <> 0 then raise exception 'FAIL POC-03: implicit identity was mapped'; end if;
   select count(*) into v_count from public.rps_user_identities where rps_user_id = rps_a;
   if v_count <> 1 then raise exception 'FAIL POC-03: A mapping mutated'; end if;
@@ -315,7 +405,8 @@ begin
   if v_count <> 1 then raise exception 'FAIL POC-05: collision reassigned the mapping'; end if;
   n := n + 1;
 
-  -- ----- H2 / PD-12: an EMAIL identity auto-linked onto a mapped user is rejected (not only google/facebook) -----
+  -- ----- H2 / PD-12 (guard layer): an EMAIL identity auto-linked onto a mapped Google user is rejected at the source
+  --       (not only google/facebook); E keeps resolving to its RPS user -----
   perform set_config('request.jwt.claims', json_build_object('sub', e, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   rps_e := public.rps_resolve_identity();
@@ -323,8 +414,28 @@ begin
     execute 'reset role'; raise exception 'FAIL H2: mapped Google user E does not resolve before the email link';
   end if;
   execute 'reset role';
+  begin
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), e::text, e, jsonb_build_object('sub', e::text, 'email', 'poc-e@example.invalid'), 'email', now(), now(), now());
+    v_text := 'inserted';
+  exception when others then
+    v_text := sqlstate || ':' || sqlerrm;
+  end;
+  if v_text <> v_guard_rejected then raise exception 'FAIL GUARD-2: email identity link onto E not rejected (%)', v_text; end if;
+  select count(*) into v_count from auth.identities where user_id = e;
+  if v_count <> 1 then raise exception 'FAIL GUARD-2: rejected email link left identity rows (% on E)', v_count; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', e, 'role', 'authenticated')::text, true);
+  perform set_config('role', 'authenticated', true);
+  if public.rps_resolve_identity() is distinct from rps_e or public.rps_current_user_id() is distinct from rps_e then
+    execute 'reset role'; raise exception 'FAIL GUARD-2: E lost its RPS user after the rejected email link';
+  end if;
+  execute 'reset role';
+  n := n + 1;
+
+  -- ----- H2 / PD-12 (RPC layer, defence in depth): an unrecorded identity on a mapped user is rejected. Under the guard
+  --       it can only be of E's own provider (a second Google subject); the email variant is not executable. -----
   insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
-  values (gen_random_uuid(), e::text, e, jsonb_build_object('sub', e::text, 'email', 'poc-e@example.invalid'), 'email', now(), now(), now());
+  values (gen_random_uuid(), 'poc-google-e2', e, '{"sub":"poc-google-e2"}', 'google', now(), now(), now());
   select count(*) into v_rps_users_before from public.rps_users;
   perform set_config('request.jwt.claims', json_build_object('sub', e, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
@@ -334,9 +445,9 @@ begin
   exception when others then
     v_text := sqlerrm;
   end;
-  if v_text <> 'UNLINKED_IDENTITY' then execute 'reset role'; raise exception 'FAIL H2: email identity link accepted (%)', v_text; end if;
+  if v_text <> 'UNLINKED_IDENTITY' then execute 'reset role'; raise exception 'FAIL H2: unrecorded identity link accepted (%)', v_text; end if;
   if public.rps_current_user_id() is not null then
-    execute 'reset role'; raise exception 'FAIL H2: session with unmapped email identity still resolves an RPS user';
+    execute 'reset role'; raise exception 'FAIL H2: session with an unmapped identity still resolves an RPS user';
   end if;
   begin
     perform public.rps_create_private_room();
@@ -345,7 +456,7 @@ begin
     v_text := sqlerrm;
   end;
   execute 'reset role';
-  if v_text <> 'IDENTITY_NOT_MAPPED' then raise exception 'FAIL H2: email-linked session can still create rooms (%)', v_text; end if;
+  if v_text <> 'IDENTITY_NOT_MAPPED' then raise exception 'FAIL H2: session with an unrecorded identity can still create rooms (%)', v_text; end if;
   select count(*) into v_count from public.rps_user_identities where auth_user_id = e;
   if v_count <> 1 then raise exception 'FAIL H2: E mapping changed (% rows)', v_count; end if;
   select count(*) into v_count from public.rps_user_identities where rps_user_id = rps_e and provider = 'google' and provider_subject = 'poc-google-e';
@@ -354,7 +465,21 @@ begin
   if v_count <> v_rps_users_before then raise exception 'FAIL H2: rejection created RPS users'; end if;
   n := n + 1;
 
-  -- ----- H2 / PD-12: first login of an auth user already carrying email + google identities creates nothing -----
+  -- ----- H2 / PD-12 (guard layer): an EMAIL identity cannot be added to never-mapped Google user F either -----
+  begin
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), f::text, f, jsonb_build_object('sub', f::text, 'email', 'poc-f@example.invalid'), 'email', now(), now(), now());
+    v_text := 'inserted';
+  exception when others then
+    v_text := sqlstate || ':' || sqlerrm;
+  end;
+  if v_text <> v_guard_rejected then raise exception 'FAIL GUARD-3: email identity link onto F not rejected (%)', v_text; end if;
+  select count(*) into v_count from auth.identities where user_id = f and provider = 'email';
+  if v_count <> 0 then raise exception 'FAIL GUARD-3: rejected email link left an identity row on F'; end if;
+  n := n + 1;
+
+  -- ----- H2 / PD-12 (RPC layer): first login of an auth user already carrying several identities creates nothing.
+  --       Under the guard they are two Google identities; the email + google variant is not executable. -----
   select count(*) into v_rps_users_before from public.rps_users;
   perform set_config('request.jwt.claims', json_build_object('sub', f, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
@@ -364,15 +489,15 @@ begin
   exception when others then
     v_text := sqlerrm;
   end;
-  if v_text <> 'IDENTITY_COLLISION' then execute 'reset role'; raise exception 'FAIL H2: email+google first login accepted (%)', v_text; end if;
+  if v_text <> 'IDENTITY_COLLISION' then execute 'reset role'; raise exception 'FAIL H2: first login with two identities accepted (%)', v_text; end if;
   if public.rps_current_user_id() is not null then
-    execute 'reset role'; raise exception 'FAIL H2: email+google session resolves an RPS user';
+    execute 'reset role'; raise exception 'FAIL H2: session with two unmapped identities resolves an RPS user';
   end if;
   execute 'reset role';
-  select count(*) into v_count from public.rps_user_identities where auth_user_id = f or provider_subject = 'poc-google-f';
-  if v_count <> 0 then raise exception 'FAIL H2: email+google first login created a mapping'; end if;
+  select count(*) into v_count from public.rps_user_identities where auth_user_id = f or provider_subject in ('poc-google-f', 'poc-google-f2');
+  if v_count <> 0 then raise exception 'FAIL H2: first login with two identities created a mapping'; end if;
   select count(*) into v_count from public.rps_users;
-  if v_count <> v_rps_users_before then raise exception 'FAIL H2: email+google first login created an RPS user'; end if;
+  if v_count <> v_rps_users_before then raise exception 'FAIL H2: first login with two identities created an RPS user'; end if;
   n := n + 1;
 
   -- ----- H2: an email-only user is never mapped -----
@@ -432,19 +557,22 @@ begin
   perform set_config('role', 'authenticated', true);
   rps_k := public.rps_resolve_identity();
   execute 'reset role';
-  -- Simulated explicit link (as postgres): second identity on K's auth user plus its RPS mapping.
-  insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
-  values (gen_random_uuid(), 'poc-facebook-k', k, '{"sub":"poc-facebook-k"}', 'facebook', now(), now(), now());
+  -- The guard rejects a Facebook identity on K's auth user (an explicit cross-provider link is not supported in the
+  -- POC), so the intermediate state "two verified mapped identities of two providers" is not executable.
+  begin
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), 'poc-facebook-k', k, '{"sub":"poc-facebook-k"}', 'facebook', now(), now(), now());
+    v_text := 'inserted';
+  exception when others then
+    v_text := sqlstate || ':' || sqlerrm;
+  end;
+  if v_text <> v_guard_rejected then raise exception 'FAIL GUARD-4: second-provider identity on K not rejected (%)', v_text; end if;
+  -- The state under test is reached directly (as postgres): K's recorded facebook mapping whose identity row is
+  -- missing / unreadable, while the google identity remains and is still mapped. No auth.identities row is written.
   insert into public.rps_user_identities (rps_user_id, provider, provider_subject, auth_user_id, link_method)
   values (rps_k, 'facebook', 'poc-facebook-k', k, 'explicit_link');
-  perform set_config('request.jwt.claims', json_build_object('sub', k, 'role', 'authenticated')::text, true);
-  perform set_config('role', 'authenticated', true);
-  if public.rps_resolve_identity() is distinct from rps_k then
-    execute 'reset role'; raise exception 'FAIL M1: user with two verified mapped identities not resolved';
-  end if;
-  execute 'reset role';
-  -- One mapped identity disappears / becomes unreadable; the other (google) remains and is still mapped.
-  delete from auth.identities where user_id = k and provider = 'facebook' and provider_id = 'poc-facebook-k';
+  select count(*) into v_count from auth.identities where user_id = k;
+  if v_count <> 1 then raise exception 'FAIL M1: K must hold only its google identity (% rows)', v_count; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', k, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   begin
@@ -477,12 +605,13 @@ begin
   end if;
   execute 'reset role';
   -- Inconsistent state (as postgres): a second, verified identity on Q mapped to a DIFFERENT RPS user. Both identities
-  -- exist in auth.identities and both are mapped, so only the single-RPS-user rule can reject this session.
+  -- exist in auth.identities and both are mapped, so only the single-RPS-user rule can reject this session. The second
+  -- identity is of Q's own provider (google), which the guard permits; the rule checked is provider-independent.
   insert into public.rps_users default values returning id into rps_q_other;
   insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
-  values (gen_random_uuid(), 'poc-facebook-q', q, '{"sub":"poc-facebook-q"}', 'facebook', now(), now(), now());
+  values (gen_random_uuid(), 'poc-google-q2', q, '{"sub":"poc-google-q2"}', 'google', now(), now(), now());
   insert into public.rps_user_identities (rps_user_id, provider, provider_subject, auth_user_id, link_method)
-  values (rps_q_other, 'facebook', 'poc-facebook-q', q, 'explicit_link');
+  values (rps_q_other, 'google', 'poc-google-q2', q, 'explicit_link');
   perform set_config('request.jwt.claims', json_build_object('sub', q, 'role', 'authenticated')::text, true);
   perform set_config('role', 'authenticated', true);
   if public.rps_current_user_id() is not null then
@@ -507,7 +636,7 @@ begin
   from public.rps_user_identities
   where auth_user_id = q
     and ((provider = 'google' and provider_subject = 'poc-google-q' and rps_user_id = rps_q)
-      or (provider = 'facebook' and provider_subject = 'poc-facebook-q' and rps_user_id = rps_q_other));
+      or (provider = 'google' and provider_subject = 'poc-google-q2' and rps_user_id = rps_q_other));
   if v_count <> 2 then raise exception 'FAIL INTEGRITY: Q mappings were modified or reassigned (% of 2 intact)', v_count; end if;
   select count(*) into v_count from public.rps_user_identities where auth_user_id = q;
   if v_count <> 2 then raise exception 'FAIL INTEGRITY: Q mapping row count changed (%)', v_count; end if;
