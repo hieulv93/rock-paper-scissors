@@ -1,11 +1,14 @@
 import type { ReactElement } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import LegalLayout from "@/app/(legal)/layout";
 import DataDeletionPage, { metadata as deletionMetadata } from "@/app/(legal)/data-deletion/page";
 import PrivacyPolicyPage, { metadata as privacyMetadata } from "@/app/(legal)/privacy-policy/page";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+});
 
 const renderInLayout = (page: ReactElement) => render(<LegalLayout>{page}</LegalLayout>);
 
@@ -66,12 +69,38 @@ describe("Privacy Policy page", () => {
     }
   });
 
-  it("describes Facebook Login as not available yet, never as a current sign-in option", () => {
+  const notOfferedYet = "Facebook Login is being introduced and is not offered on the sign-in screen yet";
+
+  it("switch OFF: describes Facebook Login in full and says it is not offered on the sign-in screen yet", () => {
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", undefined);
     renderInLayout(<PrivacyPolicyPage />);
     const text = document.body.textContent ?? "";
-    expect(text).toContain("Facebook Login is not available yet");
-    expect(text).toContain("the only available sign-in option is Google");
-    expect(text).not.toMatch(/sign in with Facebook to/i);
+    expect(text).toContain(notOfferedYet);
+    expect(text).toContain("Google is the only available sign-in option");
+    expect(screen.getByRole("heading", { level: 3, name: "Signing in with Facebook (Facebook Login)" })).toBeVisible();
+  });
+
+  it("switch ON: Facebook is a current sign-in option, without the not-yet-offered sentence", () => {
+    vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", "on");
+    renderInLayout(<PrivacyPolicyPage />);
+    const text = document.body.textContent ?? "";
+    expect(text).not.toContain(notOfferedYet);
+    expect(text).not.toContain("only available sign-in option");
+    expect(text).toContain("you sign in with a third-party account: Google or Facebook");
+  });
+
+  it("states what Facebook shares, why, the one-sign-in-method rule and how access and deletion work", () => {
+    renderInLayout(<PrivacyPolicyPage />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("only for basic permissions: your public profile and your email address");
+    expect(text).toContain("We use this information only to sign you in");
+    expect(text).toContain("we do not post to Facebook");
+    expect(text).toContain("accounts are never linked or merged automatically");
+    expect(text).toContain("the new sign-in is refused and nothing is linked");
+    expect(text).toContain("Apps and websites section of your Facebook settings");
+    expect(text).toContain("does not receive an automatic deletion request from Google or Facebook");
+    expect(text).toContain("does not delete information that Google or Meta hold about you");
+    expect(text).not.toMatch(/not available yet|Coming soon|only if Facebook Login is enabled/i);
   });
 
   it("makes no unverified security or retention promises", () => {
@@ -130,5 +159,17 @@ describe("Data Deletion page", () => {
     expect(text).toContain("does not yet have an automated way to delete or anonymize an account");
     expect(text).toContain("only tell you that your data has been deleted once that deletion has actually been carried out");
     expect(text).not.toMatch(/permanently|de-identify|no longer identifies you|we delete:|entry in the ranking/i);
+  });
+
+  it("covers Facebook sign-in data and what deletion does and does not do at Google or Meta", () => {
+    renderInLayout(<DataDeletionPage />);
+    expect(screen.getByRole("heading", { level: 2, name: "Your Google or Facebook sign-in information" })).toBeVisible();
+    const text = screen.getByRole("article").textContent ?? "";
+    expect(text).toContain("The sign-in method you use (Google or Facebook)");
+    expect(text).toContain("that sign-in record is deleted");
+    expect(text).toContain("does not delete anything that Google or Meta hold about you");
+    expect(text).toContain("Apps and websites section of your Facebook settings");
+    expect(text).toContain("does not receive an automatic deletion request from Google or Facebook");
+    expect(text).not.toMatch(/not available|Coming soon|automatically delete/i);
   });
 });

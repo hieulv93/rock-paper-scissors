@@ -8,6 +8,7 @@ import {
   SUPPORT_MAILTO,
   canonicalUrl,
 } from "@/features/legal/legal-links";
+import { isFacebookLoginEnabled } from "@/features/online/facebook-login-flag";
 
 const description =
   "How RPS ARENA collects, uses, stores and shares information when you play Rock, Paper, Scissors against the computer or online.";
@@ -34,9 +35,12 @@ const sections = [
 
 /**
  * Public Privacy Policy. Every statement describes what the current build actually does (Computer Mode stores nothing,
- * Online uses Supabase with Google sign-in, Facebook Login is not available yet). Update it together with the product.
+ * Online uses Supabase with Google and Facebook sign-in). Facebook Login is described in full in every deployment, so
+ * Meta can review it before it is switched on; while the RPS_FACEBOOK_LOGIN_POC switch is off, one sentence says it is
+ * not offered on the sign-in screen yet. Update it together with the product.
  */
 export default function PrivacyPolicyPage() {
+  const facebookOffered = isFacebookLoginEnabled();
   return (
     <article className="legal-document" aria-labelledby="privacy-heading">
       <h1 id="privacy-heading">Privacy Policy</h1>
@@ -83,27 +87,57 @@ export default function PrivacyPolicyPage() {
 
         <h3>Account and sign-in information</h3>
         <p>
-          To use Online Mode you sign in with a third-party account. At the moment the only available sign-in option is{" "}
-          <strong>Google</strong>. When you sign in, Google shares information about your Google account with our
-          authentication service (Supabase Auth), which keeps it in your account record. This normally includes your
-          Google account identifier and your email address, and may include the basic profile information Google provides,
-          such as your name and profile picture.
+          To use Online Mode you sign in with a third-party account: <strong>Google</strong> or{" "}
+          <strong>Facebook</strong>.
+          {facebookOffered ? null : (
+            <>
+              {" "}
+              Facebook Login is being introduced and is not offered on the sign-in screen yet; until it is, Google is the
+              only available sign-in option.
+            </>
+          )}{" "}
+          When you sign in, the provider you choose shares information about your account with our authentication
+          service (Supabase Auth), which keeps it in your account record together with when you last signed in.
         </p>
         <p>
-          The game itself does not show your email address, your Google name or your Google profile picture to other
-          players, and does not use them for gameplay. We create an internal RPS ARENA user ID and link it to the account
-          you signed in with. We never receive your Google password.
+          We create an internal RPS ARENA user ID and link it to the account you signed in with. The game&apos;s own
+          database stores only which provider you use and that provider&apos;s identifier for your account, linked to your
+          RPS ARENA user ID. The game does not show your email address, or the name, profile picture or account
+          identifier from Google or Facebook, to other players, and does not use them for gameplay. You get a default
+          display name instead and can choose your own. We never receive your Google or Facebook password.
+        </p>
+        <p>
+          Each RPS ARENA account is linked to one sign-in method, and accounts are never linked or merged automatically.
+          If the email address of your Facebook account already belongs to an RPS ARENA account that signs in with
+          Google (or the other way around), the new sign-in is refused and nothing is linked; keep using the sign-in
+          method you started with for that account.
         </p>
 
-        <h3>Facebook Login (not yet available)</h3>
+        <h3>Signing in with Google</h3>
         <p>
-          Facebook Login is <strong>not available yet</strong>. The sign-in screen shows it as &quot;Coming soon&quot;,
-          and we do not currently receive any information from Facebook or Meta. If we enable Facebook Login in the
-          future, Facebook would share with our authentication service the information you agree to share in the Facebook
-          Login dialog, such as an app-specific Facebook user ID and, where you allow it, your name, email address and
-          profile picture. We would use that information only to sign you in and link it to your RPS ARENA account. We
-          would not show your Facebook ID to other players and would not post to Facebook on your behalf. We will update
-          this policy before Facebook Login becomes available.
+          Google shares your Google account identifier and your email address, and may share the basic profile
+          information Google provides, such as your name and profile picture.
+        </p>
+
+        <h3>Signing in with Facebook (Facebook Login)</h3>
+        <p>
+          RPS ARENA asks Facebook only for basic permissions: your public profile and your email address. With your
+          permission in the Facebook Login dialog, Facebook shares:
+        </p>
+        <ul>
+          <li>
+            your Facebook user ID for RPS ARENA (an identifier that Facebook issues for RPS ARENA only, not the
+            address of your Facebook profile);
+          </li>
+          <li>your name and a link to your profile picture; and</li>
+          <li>your email address, if your Facebook account has one and you allow it to be shared.</li>
+        </ul>
+        <p>
+          We use this information only to sign you in, to keep your RPS ARENA account linked to your Facebook account,
+          and to identify your account when you send us a request. We do not read your friends list, posts, photos or any
+          other Facebook information, and we do not post to Facebook or act on Facebook on your behalf. To complete
+          sign-in, Facebook issues an access token to our authentication service; RPS ARENA does not use it to request
+          further information from Facebook.
         </p>
 
         <h3>Profile information</h3>
@@ -199,8 +233,9 @@ export default function PrivacyPolicyPage() {
             information is described in Google&apos;s own privacy policy.
           </li>
           <li>
-            <strong>Meta (Facebook)</strong>: only if Facebook Login is enabled in the future, as described in Section 2.
-            It is not used today.
+            <strong>Meta (Facebook)</strong> provides &quot;Continue with Facebook&quot; sign-in (Facebook Login), as
+            described in Section 2. Meta&apos;s handling of your information is described in Meta&apos;s own privacy
+            policy.
           </li>
         </ul>
         <p>
@@ -229,6 +264,12 @@ export default function PrivacyPolicyPage() {
           <li>
             Account, profile, room, match and ranking information is kept while your account exists, so that match
             history and the ranking stay accurate for you and for the players you played against.
+          </li>
+          <li>
+            The information Google or Facebook shared when you signed in is kept in your account record while your
+            account exists. When an account deletion is carried out (see Section 7), that sign-in record is deleted,
+            including the information from Google or Facebook and the link to your RPS ARENA user ID. Copies may remain
+            in backups and in logs kept by our providers.
           </li>
           <li>Records of finished Quick Match searches are deleted automatically 7 days after the search ends.</li>
           <li>
@@ -300,8 +341,12 @@ export default function PrivacyPolicyPage() {
           page.
         </p>
         <p>
-          You can also remove RPS ARENA&apos;s access to your Google account at any time in your Google Account settings.
-          Doing so stops future sign-ins with that account but does not by itself delete the information we already hold.
+          You can also remove RPS ARENA&apos;s access at any time: in your Google Account settings if you sign in with
+          Google, or in the Apps and websites section of your Facebook settings if you sign in with Facebook. Doing so
+          stops future sign-ins with that account but does not by itself delete the information we already hold.
+          RPS ARENA does not receive an automatic deletion request from Google or Facebook, so please also email us.
+          Deleting your RPS ARENA account does not delete information that Google or Meta hold about you; that is
+          managed in your Google or Facebook settings.
         </p>
       </section>
 
@@ -310,7 +355,7 @@ export default function PrivacyPolicyPage() {
         <p>
           Online Mode is not directed to children under 13, and we do not knowingly collect personal information from
           children under 13, or under the higher minimum age that applies where they live. Signing in also requires an
-          account with a provider such as Google, which has its own age requirements. If you believe that a child has
+          account with Google or Facebook, which have their own age requirements. If you believe that a child has
           given us personal information, please contact us at <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a> to request a
           review of that information. We will assess the request based on our system&apos;s current capabilities and
           applicable legal obligations. Computer Mode does not require an account and does not send gameplay information to
