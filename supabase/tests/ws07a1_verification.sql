@@ -13,8 +13,17 @@
 --              (including ROLLBACK) are skipped and nothing is committed. If the editor reports "current transaction
 --              is aborted" on a later query, run `rollback;` once.
 --
--- v_strict_backfill: keep TRUE right after applying the migration (every pre-existing player must still hold the
--- default name). Set it to FALSE once real players have changed their Display Name; the other backfill checks remain.
+-- v_strict_backfill: TRUE only right after applying the WS-07A.1 migration on a fresh project (every pre-existing
+-- player must still hold the default name). FALSE (default) once real players can rename themselves, as on Hosted;
+-- then every name must still be valid, and a non-default name must come from a later profile update (updated_at after
+-- created_at: no player is ever created with a custom name).
+-- Avatars: once WS-07A.2 is installed (public.rps_avatar_objects exists) players may hold an avatar; every non-NULL
+-- avatar_path must then be the player's own CURRENT avatar object. Before WS-07A.2 every avatar_path must be NULL.
+--
+-- Identity guard (20261227010000): required (WS07A1-0 stops otherwise). WS07A1-11 attempts a cross-provider automatic
+-- link and expects the guard to reject it; the RPC rejection behind the guard is exercised with a second identity of
+-- the same provider, which the guard permits. No bypass of any kind (no session_replication_role, no disabled
+-- trigger): the script runs under the non-superuser SQL Editor role `postgres` of Supabase Hosted.
 --
 -- WS07A1-V uses the SAME 43 Display Name vectors as tests/unit/online-profile.test.ts (SHARED_VECTORS); keep both lists
 -- synchronized. Non-ASCII characters are written as U&'...' escapes. Lone UTF-16 surrogates (R1) and U+0000 cannot
@@ -24,7 +33,8 @@
 --   A  google  poc-ws07a1-google-a   mapped player; renames themself
 --   B  google  poc-ws07a1-google-b   mapped player; second player (duplicates, cross-user, room)
 --   C  google  poc-ws07a1-google-c   signed in but never resolved: unmapped
---   D  google  poc-ws07a1-google-d   mapped, then an email identity is auto-linked (PD-12: must be rejected)
+--   D  google  poc-ws07a1-google-d   mapped; an email identity link is attempted (guard rejects), then an unrecorded
+--                                    second Google identity poc-ws07a1-google-d2 is attached (PD-12: RPCs reject)
 -- =====================================================================================================================
 begin;
 
@@ -34,7 +44,7 @@ declare
   b constant uuid := 'b7000000-0000-4000-8000-00000000007b';
   c constant uuid := 'c7000000-0000-4000-8000-00000000007c';
   d constant uuid := 'd7000000-0000-4000-8000-00000000007d';
-  v_strict_backfill constant boolean := true;
+  v_strict_backfill constant boolean := false;
   v_vector_count constant integer := 43;
   n integer := 0;
   rps_a uuid; rps_a_again uuid; rps_b uuid; rps_d uuid; v_new uuid;
@@ -86,17 +96,51 @@ begin
      or pg_get_function_identity_arguments('public.rps_update_my_profile(text)'::regprocedure) <> 'p_display_name text' then
     raise exception 'FAIL WS07A1-0: profile RPC signatures changed';
   end if;
+  -- Identity guard installed and enabled (WS07A1-11 relies on it); triggers fire normally in this session.
+  if not exists (
+    select 1
+    from pg_trigger t
+    where t.tgrelid = 'auth.identities'::regclass
+      and t.tgname = 'rps_identity_cross_provider_guard'
+      and not t.tgisinternal
+      and t.tgenabled = 'O'
+      and t.tgfoid = to_regprocedure('public.rps_identity_cross_provider_guard()')
+      and pg_get_triggerdef(t.oid) like '%BEFORE INSERT OR UPDATE OF user_id, provider ON auth.identities FOR EACH ROW%'
+  ) or current_setting('session_replication_role') <> 'origin' then
+    raise exception 'FAIL WS07A1-0: identity guard not installed/enabled as expected, or triggers not firing';
+  end if;
   n := n + 1;
 
   -- ----- WS07A1-1: backfill of the players that existed before this run -----
   select count(*) into v_count from public.rps_users where not public.rps_is_valid_display_name(display_name);
   if v_count <> 0 then raise exception 'FAIL WS07A1-1: % existing rows hold an invalid Display Name', v_count; end if;
-  select count(*) into v_count from public.rps_users where avatar_path is not null;
-  if v_count <> 0 then raise exception 'FAIL WS07A1-1: % existing rows have an avatar path (WS-07A.1 writes none)', v_count; end if;
+  if to_regclass('public.rps_avatar_objects') is null then
+    -- Before WS-07A.2: nothing writes an avatar.
+    select count(*) into v_count from public.rps_users where avatar_path is not null;
+    if v_count <> 0 then raise exception 'FAIL WS07A1-1: % existing rows have an avatar path (WS-07A.1 writes none)', v_count; end if;
+  else
+    -- WS-07A.2: an avatar path is only ever the player's own CURRENT uploaded object.
+    select count(*) into v_count
+    from public.rps_users u
+    where u.avatar_path is not null
+      and not exists (
+        select 1 from public.rps_avatar_objects o
+        where o.rps_user_id = u.id and o.object_name = u.avatar_path and o.state = 'current'
+      );
+    if v_count <> 0 then raise exception 'FAIL WS07A1-1: % existing rows reference an avatar that is not their own current object', v_count; end if;
+  end if;
   if v_strict_backfill then
     select count(*) into v_count from public.rps_users where display_name <> public.rps_default_display_name(id);
     if v_count <> 0 then
       raise exception 'FAIL WS07A1-1: % existing rows do not hold the default name (set v_strict_backfill false once players rename)', v_count;
+    end if;
+  else
+    -- Players start with the default name; a different name can only come from a later update.
+    select count(*) into v_count
+    from public.rps_users
+    where display_name <> public.rps_default_display_name(id) and updated_at <= created_at;
+    if v_count <> 0 then
+      raise exception 'FAIL WS07A1-1: % existing rows hold a non-default name that was never updated', v_count;
     end if;
   end if;
   -- Snapshot of all pre-existing players and identity mappings (WS07A1-14 compares it at the end).
@@ -358,9 +402,28 @@ begin
   n := n + 1;
 
   -- ----- WS07A1-11: PD-12 - an auto-linked (unrecorded) identity makes the session unmapped for profile RPCs -----
-  insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
-  values (gen_random_uuid(), d::text, d, jsonb_build_object('sub', d::text, 'email', 'poc-ws07a1-d@example.invalid'), 'email', now(), now(), now());
+  -- Guard layer: the automatic email link onto Google player D is rejected at the source; nothing is written and D's
+  -- profile RPCs keep working.
   select to_jsonb(u) into v_before from public.rps_users u where u.id = rps_d;
+  begin
+    insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+    values (gen_random_uuid(), d::text, d, jsonb_build_object('sub', d::text, 'email', 'poc-ws07a1-d@example.invalid'), 'email', now(), now(), now());
+    v_text := 'inserted';
+  exception when others then
+    v_text := sqlstate || ':' || sqlerrm;
+  end;
+  if v_text <> 'P0001:CROSS_PROVIDER_IDENTITY_BLOCKED' then raise exception 'FAIL WS07A1-11: guard did not reject the email link (%)', v_text; end if;
+  if (select count(*) from auth.identities where user_id = d) <> 1 then raise exception 'FAIL WS07A1-11: rejected link left identity rows on D'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true); perform set_config('role', 'authenticated', true);
+  v_profile := public.rps_get_my_profile();
+  execute 'reset role';
+  if v_profile->>'displayName' is distinct from public.rps_default_display_name(rps_d) then
+    raise exception 'FAIL WS07A1-11: D lost its profile after the rejected link (%)', v_profile;
+  end if;
+  -- RPC layer (defence in depth): an unrecorded identity of D's own provider (permitted by the guard) still makes the
+  -- session unmapped; the rule is provider-independent. The email variant is not executable under the guard.
+  insert into auth.identities (id, provider_id, user_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
+  values (gen_random_uuid(), 'poc-ws07a1-google-d2', d, '{"sub":"poc-ws07a1-google-d2"}', 'google', now(), now(), now());
   perform set_config('request.jwt.claims', json_build_object('sub', d, 'role', 'authenticated')::text, true); perform set_config('role', 'authenticated', true);
   begin
     perform public.rps_get_my_profile();
