@@ -5,13 +5,15 @@ const identityRejectedMessage =
   "This sign-in can't be used with your RPS ARENA account. Nothing was linked or merged, and you have been signed out. Sign in with the method you used before.";
 
 /**
- * provider_error stays generic: Supabase Auth reports an identity-guard rejection, a provider account without an email
- * and any other internal failure with the same fields (error=server_error, error_code=unexpected_failure), so they
- * cannot be told apart without reading provider text, which is never read or shown.
+ * provider_error stays one generic message (PO-approved Option A): Supabase Auth reports an identity-guard rejection, a
+ * provider account without an email and any other internal failure with the same fields (error=server_error,
+ * error_code=unexpected_failure), so they cannot be told apart without reading provider text, which is never read or
+ * shown. The wording is therefore true in every case and also points a blocked player to their original sign-in method.
  */
 export const authErrorMessages: Record<AuthErrorCode, string> = {
   cancelled: "Sign-in was cancelled. You are not signed in.",
-  provider_error: "The login provider reported an error. Please try again.",
+  provider_error:
+    "Sign-in could not be completed. Please try again. If you already play RPS ARENA with another sign-in method (for example Google), use that method — accounts are never linked automatically.",
   missing_code: "The sign-in response was incomplete. Please try again.",
   exchange_failed: "The sign-in could not be completed. Please try again.",
   not_configured: "Online sign-in is not available in this environment.",

@@ -262,9 +262,23 @@ describe("Online Login Screen", () => {
     },
   );
 
-  it("keeps the generic provider and exchange failure messages unchanged", () => {
-    const { unmount } = render(<LoginScreen configured authError="provider_error" next="/online" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("The login provider reported an error. Please try again.");
+  it("a generic provider error shows the approved Option A message", () => {
+    render(<LoginScreen configured authError="provider_error" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Sign-in could not be completed. Please try again. If you already play RPS ARENA with another sign-in method (for example Google), use that method — accounts are never linked automatically.",
+    );
+  });
+
+  it("the Online page shows the Option A message for ?auth_error=provider_error, with no provider text", async () => {
+    await renderOnlineHome({ auth_error: "provider_error", error_description: "Error creating identity" });
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("accounts are never linked automatically");
+    expect(document.body.textContent).not.toContain("Error creating identity");
+  });
+
+  it("keeps the cancellation and exchange failure messages unchanged", () => {
+    const { unmount } = render(<LoginScreen configured authError="cancelled" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in was cancelled. You are not signed in.");
     unmount();
     render(<LoginScreen configured authError="exchange_failed" next="/online" />);
     expect(screen.getByRole("alert")).toHaveTextContent("The sign-in could not be completed. Please try again.");
