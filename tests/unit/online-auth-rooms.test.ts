@@ -110,6 +110,17 @@ describe("WS-01 OAuth callback", () => {
     expect(location(response)).toBe("/online?auth_error=provider_error");
   });
 
+  it.each([
+    ["identity guard rejection while linking", "Error+creating+identity"],
+    ["provider account without an email", "Error+getting+user+email+from+external+provider"],
+  ])("Supabase %s stays the generic provider_error (same machine fields; text never read)", async (_case, text) => {
+    const response = await callback(
+      get(`/auth/callback?error=server_error&error_code=unexpected_failure&error_description=${text}`),
+    );
+    expect(location(response)).toBe("/online?auth_error=provider_error");
+    expect(fake.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
   it("rejects a missing code and a failed exchange", async () => {
     expect(location(await callback(get("/auth/callback")))).toBe("/online?auth_error=missing_code");
     fake.exchangeError = { message: "invalid grant" };

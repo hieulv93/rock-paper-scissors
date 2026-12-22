@@ -1,15 +1,22 @@
 import type { AuthErrorCode } from "../redirect";
 
+/** PD-12 rejections reported by rps_resolve_identity (fixed codes after a successful exchange; PO-approved wording). */
+const identityRejectedMessage =
+  "This sign-in can't be used with your RPS ARENA account. Nothing was linked or merged, and you have been signed out. Sign in with the method you used before.";
+
+/**
+ * provider_error stays generic: Supabase Auth reports an identity-guard rejection, a provider account without an email
+ * and any other internal failure with the same fields (error=server_error, error_code=unexpected_failure), so they
+ * cannot be told apart without reading provider text, which is never read or shown.
+ */
 export const authErrorMessages: Record<AuthErrorCode, string> = {
   cancelled: "Sign-in was cancelled. You are not signed in.",
   provider_error: "The login provider reported an error. Please try again.",
   missing_code: "The sign-in response was incomplete. Please try again.",
   exchange_failed: "The sign-in could not be completed. Please try again.",
   not_configured: "Online sign-in is not available in this environment.",
-  identity_collision:
-    "This login identity conflicts with another RPS account. Nothing was linked or merged, and you have been signed out.",
-  unlinked_identity:
-    "This account has a login identity that was not explicitly linked. For your safety you have been signed out; nothing was merged.",
+  identity_collision: identityRejectedMessage,
+  unlinked_identity: identityRejectedMessage,
   unsupported_provider: "This login provider is not supported. You have been signed out.",
   identity_error: "Your RPS identity could not be resolved. You have been signed out.",
 };

@@ -251,6 +251,24 @@ describe("Online Login Screen", () => {
     render(<LoginScreen configured authError="cancelled" next="/online" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in was cancelled");
   });
+
+  it.each(["identity_collision", "unlinked_identity"] as const)(
+    "PD-12 rejection %s shows the approved sign-in-method message",
+    (authError) => {
+      render(<LoginScreen configured authError={authError} next="/online" />);
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "This sign-in can't be used with your RPS ARENA account. Nothing was linked or merged, and you have been signed out. Sign in with the method you used before.",
+      );
+    },
+  );
+
+  it("keeps the generic provider and exchange failure messages unchanged", () => {
+    const { unmount } = render(<LoginScreen configured authError="provider_error" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The login provider reported an error. Please try again.");
+    unmount();
+    render(<LoginScreen configured authError="exchange_failed" next="/online" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The sign-in could not be completed. Please try again.");
+  });
 });
 
 describe("Online entry navigation", () => {
