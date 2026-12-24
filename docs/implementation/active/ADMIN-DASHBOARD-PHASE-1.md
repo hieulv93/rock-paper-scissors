@@ -1,0 +1,108 @@
+# Admin Dashboard — Phase 1
+
+**Status:** IMPLEMENTED ON BRANCH `feat/admin-dashboard`, not committed, not merged. Migration written and tested on a disposable local PostgreSQL only; **NOT applied to Supabase Hosted**.
+**Authority:** PO decisions PO-AD-01 to PO-AD-09 (2026-12-24) in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md#admin-dashboard-decisions--po-approved-2026-12-24).
+
+## 1. Scope
+
+| Area | Phase 1 |
+|---|---|
+| Admin access control | Implemented |
+| Layout: sidebar, overview, KPI cards, time charts, filter Today / 7 Days / 30 Days / All Time, loading, empty and error states, desktop and tablet | Implemented |
+| User Analytics | Implemented (see definitions) |
+| Game Analytics (Online matches) | Implemented |
+| Live Monitoring (from game records) | Implemented |
+| Traffic, Computer Mode tracking | Deferred (PO-AD-08); listed on the page as "Not tracked yet" |
+| Platform (iOS, Android), Geography | Not in Phase 1 (PO-AD-09) |
+
+## 2. Security design
+
+- **Admin role:** table `public.rps_admins (rps_user_id → rps_users.id, granted_at, note)`. It is keyed by the stable RPS User ID (PD-12), never by e-mail or provider. RLS is on with **no policy**. Every privilege of `public`, `anon` and `authenticated` is revoked, so no client can read or write it, through PostgREST or any other way.
+- **Granting Admin:** only the PO, in the SQL Editor ([admin_bootstrap.sql](../../../supabase/operations/admin_bootstrap.sql)). There is no API, RPC, page or client code that grants or revokes Admin, and no Admin e-mail is in the code.
+- **`rps_is_admin()`:** SECURITY DEFINER, `search_path = ''`, STABLE. It reuses `rps_current_user_id()`, so the WS-01 identity checks apply: an unmapped or broken identity is never Admin. No client role may EXECUTE it.
+- **`rps_admin_dashboard(p_range)` and `rps_admin_live()`:** SECURITY DEFINER, `search_path = ''`, STABLE, read only.
+  - **Admin check first:** the first statement checks Admin and raises `ADMIN_REQUIRED` before any row is read.
+  - **EXECUTE:** granted to `authenticated` only. `anon` gets "permission denied", and `service_role` has no grant.
+  - **What they return:** counts only. No names, e-mails, room codes, moves, presence keys or per-player rows.
+- **App:**
+  - **No service-role key:** `/admin` calls the two functions with the signed-in player's own session cookie.
+  - **Signed out:** redirected to the Online sign-in with `next=/admin…`.
+  - **Not an Admin:** a signed-in player who is not an Admin, or any visitor while the migration is not applied, gets Next.js "page not found". Nothing Admin-specific is rendered: the shared layout and the loading skeleton are blank.
+  - **Status code:** because the page streams inside `<Suspense>` (Cache Components), "not found" keeps HTTP status 200 with a `noindex` tag. That is a Next.js limitation; the data is protected by the database either way.
+- **Return path:** `safeNextPath` accepts `/admin`, `/admin/…` and `/admin?…` in addition to the Online area. All earlier checks stay (same origin, no `//`, no `\`, no control characters), and look-alikes such as `/administrator` are refused. Returning to `/admin` grants nothing.
+- **Proxy:** `/admin/:path*` is added to the matcher so that the session refreshes there. Computer Mode routes are still not matched.
+- **Not changed:**
+  - Google and Facebook login, the identity guard and `rps_resolve_identity`;
+  - every existing table, function, grant and policy;
+  - the Landing page and Computer Mode.
+
+## 3. KPI definitions and data source
+
+Time zone **Asia/Ho_Chi_Minh** (PO-AD-06). Periods:
+- **Today:** since local midnight.
+- **7 Days and 30 Days:** the last 7 or 30 local calendar days, today included.
+- **All Time:** everything.
+
+Chart buckets are per hour (Today), per day (7 and 30 days), and for All Time per day, week or month, depending on the time since the first record. **No account is excluded** (PO-AD-07).
+
+| KPI | Definition | Source |
+|---|---|---|
+| Registered Users | All RPS users, all time. An RPS user is created at the first successful Online sign-in | `rps_users` |
+| New Registered Users | RPS users created in the period | `rps_users.created_at` |
+| Players in Online matches | Distinct players seated in an Online match that was created in the period and has started | `rps_matches` + `rps_match_players` |
+| Online matches / Completed / Cancelled / In progress | Online matches created in the period, by their current status. In progress = `ready` or `in_progress`; never counted as results | `rps_matches.status` |
+| Completion rate | completed ÷ (completed + cancelled); a dash when no match has ended | `rps_matches` |
+| Won by a player / Draws | Completed matches only: one with a winner gives 1 win and 1 loss, a draw gives 2 draw results | `winner_seat` |
+| End reasons | Completed matches: played to the end / a player left / move timeouts | `end_reason` |
+| By mode | Quick Match, Private Room | `source_type` |
+| Match format | Single Round, Best of 3, Best of 5 (all matches in the period) | `match_format` |
+| Players in rooms, matches or the queue (live) | Distinct players in an active room, in a live match or in an active Quick Match search. **Not presence**, and never called "online players" | see the next rows |
+| Open Private Rooms (live) | Rooms that are `waiting` or `full` and whose expiry is still ahead or whose match is live | `rps_rooms` |
+| Live matches (live) | `ready` or `in_progress` and managed by the match clock | `rps_matches` |
+| Quick Match searches (live) | `searching` or `paired` with their expiry still ahead | `rps_matchmaking_requests` |
+| Waiting for clean-up (live) | Rooms past their expiry that are not yet closed by the sweep, and old matches without the match clock. Shown apart, never counted as live | as above |
+
+How the data is read:
+- One aggregate call per section group (dashboard plus live, in parallel), computed in PostgreSQL. No rows reach the browser or the server.
+- The migration adds indexes on `rps_users.created_at` and `rps_matches.created_at`.
+
+### Not available, and why
+
+| Metric | Reason | What it would need |
+|---|---|---|
+| Website visits, unique visitors, traffic sources, access times | No tracking exists. The Privacy Policy says no analytics trackers are used | A PO decision, a Privacy Policy change and an event table or a provider (PO-AD-08) |
+| Computer Mode matches and game plays | Computer Mode is client-only and records nothing | Event tracking, against the offline-first rule (PO-AD-08) |
+| Logins over time | Only the first sign-in is stored | A login event |
+| Online presence | Realtime Presence is ephemeral | A presence sampler (new design) |
+| Platform, geography | Everything is Web; no location data exists | A schema change, then mobile clients (PO-AD-09) |
+| Quick Match search history over 7 days, lifecycle events over 30 days | Deleted by the sweep | A retention decision |
+
+## 4. Files
+
+| File | Purpose |
+|---|---|
+| `supabase/migrations/20261228000000_admin_dashboard.sql` | Table, functions, grants, indexes, postconditions |
+| `supabase/operations/admin_dashboard_rollback.sql` | Removes exactly what the migration adds (and the Admin list) |
+| `supabase/operations/admin_bootstrap.sql` | PO only: grant the first Admin; how to revoke or list Admins |
+| `supabase/operations/admin_test_account_candidates.sql` | Read-only list of accounts that may be test accounts, for the PO to confirm |
+| `supabase/tests/admin_dashboard_verification.sql` | Rolled-back verification: privileges, refusals, KPI changes, time zone, live |
+| `supabase/tests/local/admin_dashboard_local.sh` | Runs everything above on a disposable local PostgreSQL |
+| `src/app/admin/*`, `src/features/admin/*` | The page, data access (`server-only`), parsers, chart and styles |
+| `src/features/online/redirect.ts`, `src/proxy.ts` | `/admin` return path and session refresh |
+
+## 5. Rollout (each step needs PO approval)
+
+1. **Review** this branch, then commit and open a PR.
+2. **Apply the migration** in the SQL Editor (as postgres). The migration's own postconditions must pass.
+3. **Run the verification** `supabase/tests/admin_dashboard_verification.sql`. It must end with `ALL ADMIN DASHBOARD CHECKS PASSED` (rolled back). Run it at a quiet time: it briefly holds the Quick Match queue.
+4. **Grant the first Admin** with `admin_bootstrap.sql` (Steps 1–3 in the file).
+5. **Merge and deploy.** Until then, Production has no `/admin` route. Without the migration, `/admin` answers "page not found" to everybody.
+6. **Check Production:**
+   - signed out → sign-in → back on `/admin`;
+   - the Admin sees the dashboard;
+   - a second, non-Admin account gets "page not found".
+7. **Review test accounts:** run `admin_test_account_candidates.sql` and decide which accounts are test accounts. Excluding them from KPIs would be a separate change.
+
+The order of steps 2 and 5 is free: neither breaks the other.
+
+Rollback: `admin_dashboard_rollback.sql`. It deletes the Admin list too, so record it first.
