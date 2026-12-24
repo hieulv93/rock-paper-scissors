@@ -1,0 +1,81 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { ADMIN_HOME_PATH, ONLINE_HOME_PATH } from "@/features/online/redirect";
+import { ADMIN_USERS_PATH } from "../admin-users";
+
+export type AdminPage = "dashboard" | "users";
+
+/**
+ * The Admin frame: sidebar and main area. Access to protected data is decided by the Admin database functions, not by
+ * this frame: a page renders it only after its Admin call has answered, and a refusal (ADMIN_REQUIRED) or a missing
+ * function gives "page not found" instead. On a server error the frame can still render, with the visitor's own e-mail
+ * and a generic error message in place of the data; no dashboard figure or user-directory row is rendered unless the
+ * Admin call succeeded. On the dashboard the section links are in-page anchors (the chosen period stays); from other
+ * Admin pages they lead back to the dashboard sections.
+ */
+export function AdminFrame({
+  current,
+  email,
+  testId,
+  children,
+}: {
+  current: AdminPage;
+  email: string | null;
+  testId: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="admin-layout" data-testid={testId}>
+      <AdminSidebar current={current} email={email} />
+      <main className="admin-main">{children}</main>
+    </div>
+  );
+}
+
+function AdminSidebar({ current, email }: { current: AdminPage; email: string | null }) {
+  const section = (id: string) => (current === "dashboard" ? `#${id}` : `${ADMIN_HOME_PATH}#${id}`);
+  return (
+    <aside className="admin-sidebar">
+      <p className="admin-sidebar__brand">
+        RPS ARENA <span>Admin</span>
+      </p>
+      <nav aria-label="Admin" className="admin-sidebar__nav">
+        <a href={current === "dashboard" ? "#overview" : ADMIN_HOME_PATH}>Overview</a>
+        <a href={section("users")}>Users</a>
+        <Link
+          href={ADMIN_USERS_PATH}
+          prefetch={false}
+          aria-current={current === "users" ? "page" : undefined}
+          className="admin-sidebar__sub"
+        >
+          User directory
+        </Link>
+        <a href={section("games")}>Online matches</a>
+        <a href={section("live")}>Live activity</a>
+        <a href={section("not-tracked")}>Not tracked yet</a>
+      </nav>
+      <div className="admin-sidebar__footer">
+        <Link href={ONLINE_HOME_PATH} prefetch={false}>
+          Back to Online
+        </Link>
+        <p className="admin-sidebar__account" data-testid="admin-account">
+          <span className="admin-sidebar__account-label">Signed in as</span>
+          {email ? (
+            <span className="admin-sidebar__email" title={email} data-testid="admin-email">
+              {email}
+            </span>
+          ) : (
+            <span className="admin-sidebar__email admin-sidebar__email--missing" data-testid="admin-email-missing">
+              Email not available
+            </span>
+          )}
+        </p>
+        <form method="post" action="/auth/sign-out">
+          <button type="submit" className="admin-link-button">
+            Sign out
+          </button>
+        </form>
+      </div>
+    </aside>
+  );
+}

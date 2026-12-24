@@ -135,3 +135,34 @@ export function classifyAdminError(fn: string, error: RpcError): AdminErrorCode 
   return "SERVER_ERROR";
 }
 
+// ----- User directory (F-03, migration 20261229000000_admin_user_directory.sql) -----
+
+export type AdminUserRow = {
+  rpsUserId: string;
+  /** The e-mail of the user's earliest linked identity that has one; null when none has an e-mail. */
+  email: string | null;
+  registeredAt: string;
+};
+
+export type AdminUserPage = { search: string; limit: number; offset: number; total: number; users: AdminUserRow[] };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The page must be the one that was asked for, and every row exactly the three directory fields. */
+export function parseAdminUserPage(raw: unknown, asked: { limit: number; offset: number }): AdminUserPage {
+  if (!isObject(raw) || !Array.isArray(raw.users) || typeof raw.search !== "string") throw new TypeError("shape");
+  if (raw.limit !== asked.limit || raw.offset !== asked.offset) throw new TypeError("page");
+  const total = count(raw.total);
+  if (raw.users.length > asked.limit) throw new TypeError("limit");
+  return {
+    search: raw.search,
+    limit: asked.limit,
+    offset: asked.offset,
+    total,
+    users: raw.users.map((row) => {
+      if (!isObject(row) || typeof row.rpsUserId !== "string" || !UUID.test(row.rpsUserId)) throw new TypeError("row");
+      if (row.email !== null && typeof row.email !== "string") throw new TypeError("email");
+      return { rpsUserId: row.rpsUserId, email: row.email, registeredAt: text(row.registeredAt) };
+    }),
+  };
+}

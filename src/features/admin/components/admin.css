@@ -502,6 +502,141 @@
   .admin-skeleton { animation: none; }
 }
 
+/* F-02: the signed-in Admin, above Sign out. A long e-mail wraps at any character and never widens the sidebar. */
+.admin-sidebar__account {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8125rem;
+}
+
+.admin-sidebar__account-label {
+  color: rgb(255 255 255 / 0.7);
+  font-size: 0.75rem;
+}
+
+.admin-sidebar__email {
+  overflow-wrap: anywhere;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.admin-sidebar__email--missing {
+  color: rgb(255 255 255 / 0.7);
+  font-weight: 400;
+  font-style: italic;
+}
+
+.admin-sidebar__nav a.admin-sidebar__sub {
+  padding-left: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.admin-sidebar__nav a[aria-current="page"] {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 3px 0 0 var(--admin-gold);
+}
+
+.admin-text-link {
+  color: var(--admin-navy);
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* F-03: user directory. */
+.admin-search {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  max-width: 32rem;
+}
+
+.admin-search__label {
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.admin-search__row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-search__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--admin-line);
+  border-radius: 0.5rem;
+  background: var(--admin-surface);
+  color: var(--admin-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+}
+
+.admin-search__input:focus-visible {
+  outline: 2px solid var(--admin-focus);
+  outline-offset: 1px;
+}
+
+.admin-search__status {
+  min-width: 5.5rem;
+  color: var(--admin-ink-soft);
+  font-size: 0.8125rem;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-users {
+  min-width: 36rem;
+}
+
+.admin-table.admin-users th,
+.admin-table.admin-users td {
+  text-align: left;
+  vertical-align: top;
+}
+
+.admin-users__id {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.admin-users__email {
+  overflow-wrap: anywhere;
+}
+
+.admin-users__date {
+  white-space: nowrap;
+}
+
+.admin-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.admin-pagination .admin-button {
+  text-decoration: none;
+}
+
+.admin-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 /* Tablet and below: the sidebar becomes a top bar; sections take the full width. */
 @media (max-width: 960px) {
   .admin-layout {
@@ -525,8 +660,15 @@
 
   .admin-sidebar__footer {
     flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
     margin-top: 0;
     margin-left: auto;
+    min-width: 0;
+  }
+
+  .admin-sidebar__account {
+    max-width: 18rem;
   }
 
   .admin-main {

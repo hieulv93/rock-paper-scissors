@@ -4,21 +4,33 @@ import type { AdminResult } from "@/features/admin/admin-api";
 
 const fake = vi.hoisted(() => ({
   configured: true,
-  user: null as null | { id: string },
+  user: null as null | { id: string; email: string | null },
   dashboard: vi.fn(),
   live: vi.fn(),
   refresh: vi.fn(),
 }));
 
-vi.mock("@/features/online/supabase/server", () => ({
-  createServerSupabase: async () =>
-    fake.configured ? { auth: { getUser: async () => ({ data: { user: fake.user }, error: null }) } } : null,
-}));
+// The real admin-session imports "server-only", which only Next.js resolves in a browser-environment test; its own
+// behaviour (Auth check, sign-in path, e-mail normalisation, nothing else of the session) is tested in
+// admin-session.test.ts. Here a stand-in with the same contract, so the page is tested against the session it gets.
+vi.mock("@/features/admin/admin-session", async () => {
+  const { notFound, redirect } = await import("next/navigation");
+  return {
+    getAdminSession: async (returnPath: string) => {
+      if (!fake.configured) notFound();
+      if (!fake.user) redirect(`/online?next=${encodeURIComponent(returnPath)}`);
+      return { supabase: {}, email: fake.user!.email };
+    },
+  };
+});
 
 // The real module is server-only (tested in admin-api.test.ts); here the page is tested against its typed answers.
 vi.mock("@/features/admin/admin-api", () => ({
   getAdminDashboard: (_supabase: unknown, range: string) => fake.dashboard(range),
   getAdminLive: () => fake.live(),
+  getAdminUsers: () => {
+    throw new Error("the dashboard must not read the user directory");
+  },
 }));
 
 // notFound() and redirect() end rendering by throwing, as in Next.js; the tests read what was thrown.
@@ -114,7 +126,7 @@ async function thrownBy(params: Record<string, string | string[]> = {}): Promise
 
 beforeEach(() => {
   fake.configured = true;
-  fake.user = { id: "auth-user-1" };
+  fake.user = { id: "auth-user-1", email: "admin.person@example.com" };
   fake.dashboard.mockReset();
   fake.live.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
@@ -292,6 +304,51 @@ describe("Admin Dashboard content", () => {
     ]);
     expect(within(screen.getByTestId("kpi-completion-rate")).getByText("–")).toBeVisible();
     expect(within(screen.getByTestId("admin-by-mode")).getByRole("row", { name: "Quick Match 0 0 0 0" })).toBeInTheDocument();
+  });
+});
+
+describe("F-02: the signed-in Admin's email in the sidebar", () => {
+  it("shows the email of the Auth session above Sign out", async () => {
+    asAdmin();
+    await renderAdmin();
+    const account = screen.getByTestId("admin-account");
+    expect(account).toHaveTextContent("Signed in as");
+    expect(screen.getByTestId("admin-email")).toHaveTextContent("admin.person@example.com");
+    expect(screen.getByTestId("admin-email")).toHaveAttribute("title", "admin.person@example.com");
+    // Order in the sidebar footer: Back to Online, the account, then Sign out.
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(account.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  // Which raw values count as missing (undefined, blank, not text) is decided by displayEmail: admin-session.test.ts.
+  it("a missing email shows a neutral fallback, never undefined/null", async () => {
+    fake.user = { id: "auth-user-1", email: null };
+    asAdmin();
+    await renderAdmin();
+    expect(screen.getByTestId("admin-email-missing")).toHaveTextContent("Email not available");
+    expect(screen.queryByTestId("admin-email")).toBeNull();
+    expect(screen.getByTestId("admin-account").textContent).not.toMatch(/undefined|null/);
+  });
+
+  it("a long email is shown whole, in the wrapping style (the sidebar does not widen)", async () => {
+    const long = `${"a-very-long-local-part.".repeat(6)}admin@an-equally-long-subdomain.example.com`;
+    fake.user = { id: "auth-user-1", email: long };
+    asAdmin();
+    await renderAdmin();
+    const shown = screen.getByTestId("admin-email");
+    expect(shown.textContent).toBe(long);
+    expect(shown).toHaveClass("admin-sidebar__email");
+  });
+
+  it("the sidebar leads to the user directory; the Users section links to it too", async () => {
+    asAdmin();
+    await renderAdmin();
+    const nav = within(screen.getByRole("navigation", { name: "Admin" }));
+    expect(nav.getByRole("link", { name: "User directory" })).toHaveAttribute("href", "/admin/users");
+    expect(nav.getByRole("link", { name: "Users" })).toHaveAttribute("href", "#users");
+    expect(screen.getByTestId("admin-open-directory")).toHaveAttribute("href", "/admin/users");
+    // The existing Users KPIs stay.
+    expect(screen.getByTestId("kpi-registered")).toBeVisible();
   });
 });
 
