@@ -2,12 +2,12 @@ import type { AuthErrorCode } from "../redirect";
 import { authErrorMessages } from "./messages";
 import { FacebookSignInButton } from "./facebook-sign-in-button";
 import { GoogleSignInButton } from "./google-sign-in-button";
-import { FacebookLogo } from "./provider-logos";
 
 /**
  * Online Login Screen (approved Multiplayer Entry UX). Google is always active. Facebook (PD-11) is a POC behind
- * `facebookEnabled` (OFF by default): when OFF it is shown as an honestly unavailable, disabled "Coming soon" option;
- * when ON it is a real sign-in button using the same OAuth flow as Google.
+ * `facebookEnabled` (OFF by default): when OFF it is not shown at all, so Google is the only sign-in option (Facebook
+ * Login is temporarily hidden until Meta Business Verification is resolved); when ON it is a real sign-in button using
+ * the same OAuth flow as Google.
  * `next` is the already-validated Online path to return to after login (e.g. the room the player was opening).
  */
 export function LoginScreen({
@@ -39,23 +39,7 @@ export function LoginScreen({
       ) : null}
       <div className="online-providers">
         <GoogleSignInButton next={next} disabled={!configured} />
-        {facebookEnabled ? (
-          <FacebookSignInButton next={next} disabled={!configured} />
-        ) : (
-          <button
-            type="button"
-            className="online-button online-button--provider online-button--badged"
-            disabled
-            aria-describedby="facebook-status"
-            data-testid="facebook-sign-in"
-          >
-            <FacebookLogo className="online-provider-logo" />
-            <span>Continue with Facebook</span>
-            <span id="facebook-status" className="online-badge">
-              Coming soon
-            </span>
-          </button>
-        )}
+        {facebookEnabled ? <FacebookSignInButton next={next} disabled={!configured} /> : null}
       </div>
     </section>
   );

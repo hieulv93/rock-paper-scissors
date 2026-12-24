@@ -194,13 +194,34 @@ describe("Facebook Login POC switch", () => {
     expect(isFacebookLoginEnabled()).toBe(true);
   });
 
-  it("OFF (default): the Online home keeps Facebook as a disabled Coming soon option", async () => {
+  it.each([undefined, "", "off", "true"])(
+    "OFF (RPS_FACEBOOK_LOGIN_POC=%s): the Online home hides Facebook and keeps Google as the only option",
+    async (value) => {
+      vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", value);
+      await renderOnlineHome();
+      expect(screen.queryByRole("button", { name: /facebook/i })).toBeNull();
+      expect(screen.queryByTestId("facebook-sign-in")).toBeNull();
+      expect(screen.queryByText(/facebook/i)).toBeNull();
+      expect(screen.queryByText("Coming soon")).toBeNull();
+      expect(screen.getAllByRole("button", { name: /^continue with/i })).toHaveLength(1);
+      expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    },
+  );
+
+  it("OFF (default): Google sign-in still starts the unchanged Google OAuth flow", async () => {
     vi.stubEnv("RPS_FACEBOOK_LOGIN_POC", undefined);
-    await renderOnlineHome();
-    const facebook = screen.getByRole("button", { name: /continue with facebook/i });
-    expect(facebook).toBeDisabled();
-    expect(facebook).toHaveAccessibleDescription("Coming soon");
-    expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
+    await renderOnlineHome({ next: "/online/room/11111111-2222-4333-8444-555555555555" });
+    const cookieWrites = spyOnCookieWrites();
+    await userEvent.click(screen.getByRole("button", { name: "Continue with Google" }));
+    expect(fake.signInWithOAuth).toHaveBeenCalledExactlyOnceWith({
+      provider: "google",
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback`,
+        queryParams: { prompt: "select_account" },
+      },
+    });
+    expect(cookieWrites.mock.calls[0][0]).toContain("rps_auth_next=%2Fonline%2Froom%2F11111111-2222-4333-8444-555555555555;");
+    cookieWrites.mockRestore();
   });
 
   it("ON: the Online home shows a working Facebook button next to an unchanged Google button", async () => {
@@ -229,15 +250,13 @@ describe("Facebook Login POC switch", () => {
 });
 
 describe("Online Login Screen", () => {
-  it("offers Google as the active option and Facebook only as a disabled Coming soon option", async () => {
+  it("offers Google as the only option and does not show Facebook while the switch is OFF", () => {
     render(<LoginScreen configured authError={null} next="/online" />);
 
     expect(screen.getByRole("heading", { level: 2, name: "Sign in to RPS ARENA" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeEnabled();
-    const facebook = screen.getByRole("button", { name: /continue with facebook/i });
-    expect(facebook).toBeDisabled();
-    expect(facebook).toHaveAccessibleDescription("Coming soon");
-    await userEvent.click(facebook);
+    expect(screen.queryByRole("button", { name: /facebook/i })).toBeNull();
+    expect(screen.queryByText(/facebook|coming soon/i)).toBeNull();
     expect(fake.signInWithOAuth).not.toHaveBeenCalled();
   });
 
@@ -245,6 +264,7 @@ describe("Online Login Screen", () => {
     render(<LoginScreen configured={false} authError={null} next="/online" />);
     expect(screen.getByTestId("online-not-configured")).toHaveTextContent("not available");
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /facebook/i })).toBeNull();
   });
 
   it("shows the fixed message for a login error", () => {
