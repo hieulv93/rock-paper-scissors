@@ -167,6 +167,22 @@ Two limits remain. Entering an old code by hand in the Lobby is a normal join of
 
 The authoritative technical contract is [WS-08 Leaderboard Technical Design V1.0](implementation/active/WS-08-Leaderboard-Technical-Design-V1.0.md), PO APPROVED 2026-12-14. Its approval does not authorize implementation, migrations, Storage policy changes, remote SQL verification, merge or deployment.
 
+## Admin Dashboard decisions — PO approved 2026-12-24
+
+| ID | Decision | Approved rule |
+|---|---|---|
+| PO-AD-01 | Admin Dashboard | Approved as an official roadmap task (Phase 1: Admin access, layout, User and Game Analytics, Live Monitoring from reliable data). |
+| PO-AD-02 | Admin role | Option A: table `rps_admins` keyed by `rps_user_id`. Granted by the PO in the SQL Editor only; no API or client mechanism grants Admin; no Admin e-mail in code. |
+| PO-AD-03 | Branch | Implementation on its own branch `feat/admin-dashboard`. |
+| PO-AD-04 | Scripts | Migration, rollback and verification scripts may be written on the local branch. |
+| PO-AD-05 | Hosted Supabase | The migration is NOT applied to Supabase Hosted without a separate PO approval. |
+| PO-AD-06 | Time zone | Statistics in Asia/Ho_Chi_Minh (UTC+7). |
+| PO-AD-07 | Test accounts | No account is excluded automatically; suspected test accounts are listed for the PO to confirm first. |
+| PO-AD-08 | Traffic and Computer Mode | Traffic Analytics and Computer Mode tracking are deferred; the Privacy Policy is not changed in this task. |
+| PO-AD-09 | Mobile and geography | Mobile and Geographic Analytics are not in Phase 1. |
+
+Metric names follow what is measured: "Players in rooms, matches or the queue" is not called "online players", because it is not presence. Implementation record: [Admin Dashboard Phase 1](implementation/active/ADMIN-DASHBOARD-PHASE-1.md). These decisions do not authorize commit, merge, deployment or the Hosted migration.
+
 ## Approved domain decisions — 2026-12-07
 | Ref. | Decision | Compatibility boundary |
 |---|---|---|

@@ -180,6 +180,33 @@ describe("WS-01 OAuth callback", () => {
     expect(setCookie).toMatch(/Max-Age=0/i);
   });
 
+  it("Admin Dashboard: a sign-in started from /admin returns to /admin (cookie and legacy next), with its period", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    for (const next of ["/admin", "/admin?range=30d"]) {
+      const request = new NextRequest(`${ORIGIN}/auth/callback?code=c`, {
+        headers: { cookie: `rps_auth_next=${encodeURIComponent(next)}` },
+      });
+      expect(location(await callback(request))).toBe(next);
+      expect(location(await callback(get(`/auth/callback?code=c&next=${encodeURIComponent(next)}`)))).toBe(next);
+    }
+  });
+
+  it("Admin Dashboard: look-alike and smuggled /admin paths are still refused", async () => {
+    fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
+    for (const next of ["/administrator", "/admin-panel", "//admin", "/\\admin", "https://evil.example/admin", "/admin\u0000"]) {
+      const request = new NextRequest(`${ORIGIN}/auth/callback?code=c`, {
+        headers: { cookie: `rps_auth_next=${encodeURIComponent(next)}` },
+      });
+      expect(location(await callback(request))).toBe("/online");
+    }
+  });
+
+  it("Admin Dashboard: a failed sign-in from /admin never reaches /admin", async () => {
+    fake.rpc.mockResolvedValue({ data: null, error: { message: "IDENTITY_COLLISION" } });
+    const request = new NextRequest(`${ORIGIN}/auth/callback?code=c`, { headers: { cookie: "rps_auth_next=%2Fadmin" } });
+    expect(location(await callback(request))).toBe("/online?auth_error=identity_collision");
+  });
+
   it("rejects an unsafe return path from the callback cookie", async () => {
     fake.rpc.mockResolvedValue({ data: "rps-user-1", error: null });
     for (const next of ["https://evil.example", "//evil.example", "/api/online/rooms"]) {
@@ -585,6 +612,15 @@ describe("Online helpers", () => {
     expect(safeNextPath("/online\u0000")).toBe("/online");
   });
 
+  it("safeNextPath also keeps the Admin Dashboard, and nothing that only looks like it", () => {
+    expect(safeNextPath("/admin")).toBe("/admin");
+    expect(safeNextPath("/admin?range=today")).toBe("/admin?range=today");
+    expect(safeNextPath("/admin/")).toBe("/admin/");
+    for (const raw of ["/administrator", "/adminx", "//admin", "/\\admin", "/admin\\x", "admin", "https://x.example/admin", "/admin\u001f"]) {
+      expect(safeNextPath(raw)).toBe("/online");
+    }
+  });
+
   it("parses only known auth error codes", () => {
     expect(parseAuthErrorCode("cancelled")).toBe("cancelled");
     expect(parseAuthErrorCode("<script>")).toBeNull();
@@ -626,7 +662,8 @@ describe("Supabase configuration and proxy", () => {
   });
 
   it("runs only on Online routes, never on Computer Mode", () => {
-    expect(proxyConfig.matcher).toEqual(["/online/:path*", "/auth/:path*", "/api/online/:path*"]);
+    // The Admin Dashboard is matched too, so its session is refreshed like Online's; Computer Mode routes never are.
+    expect(proxyConfig.matcher).toEqual(["/online/:path*", "/auth/:path*", "/api/online/:path*", "/admin/:path*"]);
     expect(proxyConfig.matcher.some((pattern) => pattern === "/" || pattern.startsWith("/:"))).toBe(false);
   });
 

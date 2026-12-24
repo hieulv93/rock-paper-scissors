@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabasePublicConfig, SESSION_COOKIE_OPTIONS } from "@/features/online/config";
 
 /**
- * WS-01 session refresh for the Online area only. Computer Mode routes are not matched, so the guest game never
+ * WS-01 session refresh for the Online area and the Admin Dashboard only. Computer Mode routes are not matched, so the guest game never
  * depends on Supabase, network or cookies. Authorization is NOT decided here: every Online route handler and page
  * re-validates the session, and the database functions enforce identity and room membership.
  */
@@ -36,5 +36,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/online/:path*", "/auth/:path*", "/api/online/:path*"],
+  matcher: ["/online/:path*", "/auth/:path*", "/api/online/:path*", "/admin/:path*"],
 };

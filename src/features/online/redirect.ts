@@ -12,15 +12,22 @@ export const AUTH_CALLBACK_PATH = "/auth/callback";
 export const AUTH_NEXT_COOKIE = "rps_auth_next";
 export const AUTH_NEXT_MAX_AGE_SECONDS = 600;
 
+/** Admin Dashboard. Signing in from it returns there; who may see it is decided by the database, not by this path. */
+export const ADMIN_HOME_PATH = "/admin";
+
+/** The app areas a sign-in may return to. Each is matched exactly, or followed by `/` or `?` (so `/onlinex` is not). */
+const RETURN_AREAS = [ONLINE_HOME_PATH, ADMIN_HOME_PATH] as const;
+
 /**
- * Post-login destination guard. Only same-origin paths inside the Online area are accepted, so the OAuth callback
- * cannot be turned into an open redirect (`//evil.example`, `/\evil.example`, absolute URLs, other app areas).
+ * Post-login destination guard. Only same-origin paths inside the Online area or the Admin Dashboard are accepted, so
+ * the OAuth callback cannot be turned into an open redirect (`//evil.example`, `/\evil.example`, absolute URLs, other
+ * app areas). Returning to /admin grants nothing: the page and the database check Admin on every request.
  */
 export function safeNextPath(raw: string | null | undefined): string {
   if (!raw) return ONLINE_HOME_PATH;
   if (!raw.startsWith("/") || raw.startsWith("//") || raw.includes("\\")) return ONLINE_HOME_PATH;
   if (/[\u0000-\u001f]/.test(raw)) return ONLINE_HOME_PATH;
-  if (raw !== ONLINE_HOME_PATH && !raw.startsWith(`${ONLINE_HOME_PATH}/`) && !raw.startsWith(`${ONLINE_HOME_PATH}?`)) {
+  if (!RETURN_AREAS.some((area) => raw === area || raw.startsWith(`${area}/`) || raw.startsWith(`${area}?`))) {
     return ONLINE_HOME_PATH;
   }
   return raw;
