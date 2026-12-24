@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { getAdminDashboard, getAdminLive } from "@/features/admin/admin-api";
-import { classifyAdminError, parseAdminDashboard, parseAdminLive } from "@/features/admin/admin-data";
+import { getAdminDashboard, getAdminLive, getAdminUsers } from "@/features/admin/admin-api";
+import { classifyAdminError, parseAdminDashboard, parseAdminLive, parseAdminUserPage } from "@/features/admin/admin-data";
 import type { ServerSupabase } from "@/features/online/supabase/server";
 
 const rpc = vi.fn();
@@ -91,5 +91,46 @@ describe("Admin API (server only, with the player's own session)", () => {
     expect(parseAdminDashboard({ ...dashboard, matches: { ...dashboard.matches, completionRate: null } }, "30d").matches.completionRate).toBeNull();
     expect(classifyAdminError("rps_admin_live", { code: "42501", message: "permission denied for function rps_admin_live" })).toBe("FORBIDDEN");
     expect(classifyAdminError("rps_admin_live", { code: "42501", message: "permission denied for function rps_other" })).toBe("SERVER_ERROR");
+  });
+});
+
+describe("Admin API: user directory (F-03)", () => {
+  const row = { rpsUserId: "11111111-2222-4333-8444-555555555555", email: "a@example.com", registeredAt: "2026-12-24T00:00:00+00:00" };
+  const answer = (extra: Record<string, unknown> = {}) => ({ search: "a@", limit: 25, offset: 50, total: 51, users: [row], ...extra });
+
+  it("sends the search as an argument and a bounded page: 25 rows, offset from the page number", async () => {
+    rpc.mockResolvedValue({ data: answer(), error: null });
+    const result = await getAdminUsers(supabase, { search: "A@", page: 3 });
+    expect(rpc).toHaveBeenCalledExactlyOnceWith("rps_admin_list_users", { p_search: "A@", p_limit: 25, p_offset: 50 });
+    expect(result).toEqual({ ok: true, data: answer() });
+  });
+
+  it("a non-Admin gets FORBIDDEN and no rows, whatever the database sent with the error", async () => {
+    rpc.mockResolvedValue({ data: answer(), error: { code: "P0001", message: "ADMIN_REQUIRED" } });
+    expect(await getAdminUsers(supabase, { search: "", page: 1 })).toEqual({ ok: false, code: "FORBIDDEN" });
+    rpc.mockResolvedValue({ data: null, error: { code: "42501", message: "permission denied for function rps_admin_list_users" } });
+    expect(await getAdminUsers(supabase, { search: "", page: 1 })).toEqual({ ok: false, code: "FORBIDDEN" });
+    rpc.mockResolvedValue({ data: null, error: { code: "PGRST202", message: "Could not find the function" } });
+    expect(await getAdminUsers(supabase, { search: "", page: 1 })).toEqual({ ok: false, code: "NOT_INSTALLED" });
+  });
+
+  it("refuses an answer that is not exactly the asked page of three-field rows", async () => {
+    for (const data of [
+      answer({ offset: 0 }),
+      answer({ limit: 50 }),
+      answer({ users: Array.from({ length: 26 }, () => row) }),
+      answer({ users: [{ ...row, rpsUserId: "not-a-uuid" }] }),
+      answer({ users: [{ ...row, email: 42 }] }),
+      answer({ users: [{ ...row, registeredAt: null }] }),
+      answer({ total: -1 }),
+    ]) {
+      rpc.mockResolvedValue({ data, error: null });
+      expect(await getAdminUsers(supabase, { search: "", page: 3 })).toEqual({ ok: false, code: "SERVER_ERROR" });
+    }
+  });
+
+  it("keeps only the three fields of a row, and a missing email as null", () => {
+    const parsed = parseAdminUserPage(answer({ users: [{ ...row, email: null, providerToken: "x", phone: "1" }] }), { limit: 25, offset: 50 });
+    expect(parsed.users).toEqual([{ rpsUserId: row.rpsUserId, email: null, registeredAt: row.registeredAt }]);
   });
 });

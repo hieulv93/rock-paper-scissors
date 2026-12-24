@@ -1,0 +1,137 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getAdminUsers, type AdminUserPage } from "../admin-api";
+import { ADMIN_TIME_ZONE } from "../admin-range";
+import { getAdminSession } from "../admin-session";
+import { ADMIN_USERS_PATH, normalizeUserSearch, parseUserPage, usersPath } from "../admin-users";
+import { formatAsOf, formatCount } from "../format";
+import { AdminFrame } from "./admin-frame";
+import { UserSearch } from "./user-search";
+
+type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
+
+/**
+ * Admin user directory (F-03), read only: RPS User ID, e-mail and registration time, newest first, 25 per page, with a
+ * search by e-mail. Authorization is the database's: rps_admin_list_users checks rps_admins before reading any user,
+ * so a non-Admin (or a missing migration) gets "page not found" here and no e-mail ever leaves the database for them.
+ * The sign-in return path is /admin/users without the search, so a search text never travels through the sign-in.
+ */
+export async function AdminUserDirectory({ searchParams }: Props) {
+  const params = await searchParams;
+  const search = normalizeUserSearch(typeof params.q === "string" ? params.q : "");
+  const page = parseUserPage(typeof params.page === "string" ? params.page : undefined);
+
+  const { supabase, email } = await getAdminSession(ADMIN_USERS_PATH);
+  const result = await getAdminUsers(supabase, { search, page });
+  if (!result.ok && (result.code === "FORBIDDEN" || result.code === "NOT_INSTALLED")) {
+    if (result.code === "NOT_INSTALLED") {
+      console.warn("[admin] the user directory function is not installed (migration 20261229000000 not applied)");
+    }
+    notFound();
+  }
+
+  return (
+    <AdminFrame current="users" email={email} testId="admin-user-directory">
+      <header className="admin-header">
+        <div>
+          <h1 className="admin-title">User directory</h1>
+          <p className="admin-muted">
+            Read only. Registered at the first Online sign-in; times in {ADMIN_TIME_ZONE} (UTC+7). The email is the one of
+            the account&apos;s first sign-in method that has one; the search also finds other linked sign-in emails.
+          </p>
+        </div>
+      </header>
+      <section aria-labelledby="directory-heading" className="admin-section">
+        <h2 id="directory-heading" className="admin-section__title">
+          Users
+        </h2>
+        <UserSearch initial={search} />
+        {result.ok ? (
+          <UserTable data={result.data} page={page} search={search} />
+        ) : (
+          <p role="alert" className="admin-error" data-testid="admin-section-error">
+            The user list could not be loaded. Try again; if it keeps failing, check the server log for &quot;[admin-rpc]&quot;.
+          </p>
+        )}
+      </section>
+    </AdminFrame>
+  );
+}
+
+function UserTable({ data, page, search }: { data: AdminUserPage; page: number; search: string }) {
+  if (data.total === 0) {
+    return (
+      <p className="admin-empty" data-testid="admin-users-empty">
+        {search ? <>No user email contains &ldquo;{search}&rdquo;.</> : "No registered users yet."}
+      </p>
+    );
+  }
+
+  const pages = Math.max(1, Math.ceil(data.total / data.limit));
+  if (data.users.length === 0) {
+    return (
+      <p className="admin-empty" data-testid="admin-users-past-end">
+        <span>
+          This page is past the last page ({formatCount(pages)}).{" "}
+          <Link href={usersPath({ search })} prefetch={false} className="admin-text-link">
+            Go to the first page
+          </Link>
+        </span>
+      </p>
+    );
+  }
+
+  const first = data.offset + 1;
+  const last = data.offset + data.users.length;
+  return (
+    <>
+      <p className="admin-muted" data-testid="admin-users-summary">
+        {formatCount(first)}–{formatCount(last)} of {formatCount(data.total)} {search ? "matching users" : "users"}
+      </p>
+      <div className="admin-table-scroll">
+        <table className="admin-table admin-users" data-testid="admin-users">
+          <caption className="admin-visually-hidden">Registered users, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">RPS User ID</th>
+              <th scope="col">Email</th>
+              <th scope="col">Registered at</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.users.map((user) => (
+              <tr key={user.rpsUserId}>
+                <td className="admin-users__id">{user.rpsUserId}</td>
+                <td className="admin-users__email">
+                  {user.email ?? (
+                    <span className="admin-muted" title="No email on this account's sign-in identities">
+                      No email
+                    </span>
+                  )}
+                </td>
+                <td className="admin-users__date">{formatAsOf(user.registeredAt)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {pages > 1 ? (
+        <nav aria-label="Pages" className="admin-pagination">
+          {page > 1 ? (
+            <Link href={usersPath({ search, page: page - 1 })} prefetch={false} scroll={false} className="admin-button">
+              Previous
+            </Link>
+          ) : null}
+          <span className="admin-muted">
+            Page {formatCount(page)} of {formatCount(pages)}
+          </span>
+          {page < pages ? (
+            <Link href={usersPath({ search, page: page + 1 })} prefetch={false} scroll={false} className="admin-button">
+              Next
+            </Link>
+          ) : null}
+        </nav>
+      ) : null}
+    </>
+  );
+}

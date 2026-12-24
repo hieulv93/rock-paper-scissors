@@ -1,6 +1,6 @@
 # Admin Dashboard — Phase 1
 
-**Status:** IMPLEMENTED ON BRANCH `feat/admin-dashboard`, not committed, not merged. Migration written and tested on a disposable local PostgreSQL only; **NOT applied to Supabase Hosted**.
+**Status:** MERGED to `main` in PR #27 (merge commit `15ca64c`). The PO reports that migration `20261228000000_admin_dashboard.sql` has been applied on Supabase Hosted and the first Admin granted; that run was done by the PO, not by this branch. F-02 and F-03 are described in section 6.
 **Authority:** PO decisions PO-AD-01 to PO-AD-09 (2026-12-24) in the [Product Decision Register](../../PRODUCT_DECISION_REGISTER.md#admin-dashboard-decisions--po-approved-2026-12-24).
 
 ## 1. Scope
@@ -106,3 +106,18 @@ How the data is read:
 The order of steps 2 and 5 is free: neither breaks the other.
 
 Rollback: `admin_dashboard_rollback.sql`. It deletes the Admin list too, so record it first.
+
+## 6. F-02 and F-03: the Admin's email and the user directory
+
+**Status:** on branch `feat/admin-user-directory`, not committed. Migration `20261229000000_admin_user_directory.sql` tested on a disposable local PostgreSQL only; **NOT applied to Supabase Hosted**.
+
+- **F-02:** the sidebar of every Admin page shows "Signed in as <email>" above Sign out. The email is the Auth user's, from `auth.getUser()` on the server (`admin-session.ts`, `server-only`), trimmed; a missing or blank email shows "Email not available". Nothing else of the session reaches the page.
+- **F-03:** `/admin/users`, read only: RPS User ID, email and registration time, newest first, 25 per page, with a search by email (case-insensitive "contains", trimmed; `%`, `_` and `\` are ordinary characters).
+- **`rps_admin_list_users(p_search, p_limit, p_offset)`:** SECURITY DEFINER, `search_path = ''`, STABLE. It checks `rps_is_admin()` before reading any row (`ADMIN_REQUIRED` otherwise), refuses a page size outside 1–50, a negative offset and a search over 254 characters, and returns only `rpsUserId`, `email` and `registeredAt` per row. EXECUTE: `authenticated` only. No table privilege changes; the postconditions check that `anon` and `authenticated` cannot read `rps_admins`, `rps_user_identities` or `auth.users`.
+- **Email rule:** the email shown is `auth.users.email` of the user's earliest linked identity that has one (`linked_at`, then provider name). The search covers the emails of all the user's identities. One row per RPS user; no email at all shows "No email".
+- **Known exposure (accepted for this release):** the search uses GET (`/admin/users?q=…`), so a search text can appear in the browser history and in Vercel request logs. Only Admins can use the search, and the `strict-origin-when-cross-origin` Referrer-Policy sends other sites the origin only, never the path or query. The sign-in return path never carries the search. Vercel log settings are unchanged.
+- **Rollout:**
+  1. Apply the migration in the SQL Editor (as postgres); its postconditions must pass.
+  2. Run `supabase/tests/admin_user_directory_verification.sql`; it must end with `ALL ADMIN USER DIRECTORY CHECKS PASSED` (rolled back).
+  3. Then deploy. Before the migration, `/admin/users` answers "page not found" (and the server logs a warning); `/admin` is unaffected.
+- **Rollback:** `supabase/operations/admin_user_directory_rollback.sql` removes only the function.

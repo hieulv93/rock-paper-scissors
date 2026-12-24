@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { createServerSupabase } from "@/features/online/supabase/server";
-import { ADMIN_HOME_PATH, ONLINE_HOME_PATH } from "@/features/online/redirect";
+import { ADMIN_HOME_PATH } from "@/features/online/redirect";
 import {
   getAdminDashboard,
   getAdminLive,
@@ -11,7 +10,10 @@ import {
   type AdminResult,
 } from "../admin-api";
 import { ADMIN_RANGES, ADMIN_RANGE_LABELS, ADMIN_TIME_ZONE, DEFAULT_ADMIN_RANGE, parseAdminRange, type AdminRange } from "../admin-range";
+import { getAdminSession } from "../admin-session";
+import { ADMIN_USERS_PATH } from "../admin-users";
 import { bucketLabel, formatAsOf, formatCount, formatRate, PERIOD_DESCRIPTIONS, unitLabel } from "../format";
+import { AdminFrame } from "./admin-frame";
 import { ColumnChart } from "./column-chart";
 import { RefreshButton } from "./refresh-button";
 
@@ -32,13 +34,7 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
   const params = await searchParams;
   const range = parseAdminRange(typeof params.range === "string" ? params.range : undefined);
 
-  const supabase = await createServerSupabase();
-  if (!supabase) notFound();
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect(`${ONLINE_HOME_PATH}?next=${encodeURIComponent(adminPath(range))}`);
+  const { supabase, email } = await getAdminSession(adminPath(range));
 
   // Two independent, read-only aggregate calls, in parallel (no per-row or per-section round trips).
   const [dashboard, live] = await Promise.all([getAdminDashboard(supabase, range), getAdminLive(supabase)]);
@@ -51,71 +47,39 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
   }
 
   return (
-    <div className="admin-layout" data-testid="admin-dashboard">
-      <AdminSidebar />
-      <main className="admin-main">
-        <header id="overview" className="admin-header">
-          <div>
-            <h1 className="admin-title">Dashboard overview</h1>
-            <p className="admin-muted">
-              {ADMIN_RANGE_LABELS[range]}: {PERIOD_DESCRIPTIONS[range]}. Times in {ADMIN_TIME_ZONE} (UTC+7).
-              {dashboard.ok ? <> Data as of {formatAsOf(dashboard.data.generatedAt)}.</> : null}
-            </p>
-          </div>
-          <div className="admin-header__actions">
-            <RangeFilter range={range} />
-            <RefreshButton />
-          </div>
-        </header>
+    <AdminFrame current="dashboard" email={email} testId="admin-dashboard">
+      <header id="overview" className="admin-header">
+        <div>
+          <h1 className="admin-title">Dashboard overview</h1>
+          <p className="admin-muted">
+            {ADMIN_RANGE_LABELS[range]}: {PERIOD_DESCRIPTIONS[range]}. Times in {ADMIN_TIME_ZONE} (UTC+7).
+            {dashboard.ok ? <> Data as of {formatAsOf(dashboard.data.generatedAt)}.</> : null}
+          </p>
+        </div>
+        <div className="admin-header__actions">
+          <RangeFilter range={range} />
+          <RefreshButton />
+        </div>
+      </header>
 
-        <Section id="users" title="Users">
-          <Loaded result={dashboard}>{(data) => <UserAnalytics data={data} />}</Loaded>
-        </Section>
-        <Section id="games" title="Online matches">
-          <Loaded result={dashboard}>{(data) => <GameAnalytics data={data} />}</Loaded>
-        </Section>
-        <Section id="live" title="Live activity">
-          <Loaded result={live}>{(data) => <LiveMonitoring data={data} />}</Loaded>
-        </Section>
-        <Section id="not-tracked" title="Not tracked yet">
-          <NotTracked />
-        </Section>
-      </main>
-    </div>
-  );
-}
-
-function AdminSidebar() {
-  const items = [
-    ["#overview", "Overview"],
-    ["#users", "Users"],
-    ["#games", "Online matches"],
-    ["#live", "Live activity"],
-    ["#not-tracked", "Not tracked yet"],
-  ] as const;
-  return (
-    <aside className="admin-sidebar">
-      <p className="admin-sidebar__brand">
-        RPS ARENA <span>Admin</span>
-      </p>
-      <nav aria-label="Admin" className="admin-sidebar__nav">
-        {items.map(([href, label]) => (
-          <a key={href} href={href}>
-            {label}
-          </a>
-        ))}
-      </nav>
-      <div className="admin-sidebar__footer">
-        <Link href={ONLINE_HOME_PATH} prefetch={false}>
-          Back to Online
-        </Link>
-        <form method="post" action="/auth/sign-out">
-          <button type="submit" className="admin-link-button">
-            Sign out
-          </button>
-        </form>
-      </div>
-    </aside>
+      <Section id="users" title="Users">
+        <Loaded result={dashboard}>{(data) => <UserAnalytics data={data} />}</Loaded>
+        <p>
+          <Link href={ADMIN_USERS_PATH} prefetch={false} className="admin-text-link" data-testid="admin-open-directory">
+            Open the user directory (search by email) →
+          </Link>
+        </p>
+      </Section>
+      <Section id="games" title="Online matches">
+        <Loaded result={dashboard}>{(data) => <GameAnalytics data={data} />}</Loaded>
+      </Section>
+      <Section id="live" title="Live activity">
+        <Loaded result={live}>{(data) => <LiveMonitoring data={data} />}</Loaded>
+      </Section>
+      <Section id="not-tracked" title="Not tracked yet">
+        <NotTracked />
+      </Section>
+    </AdminFrame>
   );
 }
 

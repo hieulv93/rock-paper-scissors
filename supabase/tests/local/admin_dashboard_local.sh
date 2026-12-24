@@ -16,6 +16,7 @@ cd "$(dirname "$0")/../../.." || exit 1
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 FAILED=0
 ADMIN=supabase/migrations/20261228000000_admin_dashboard.sql
+USERS=supabase/migrations/20261229000000_admin_user_directory.sql
 
 q() { "$PSQL" -X -d "$DB" -qAt -v ON_ERROR_STOP=1 -c "$1" 2>&1 | tr -d '\r'; }
 ok() { if [ "$2" = "$3" ]; then echo "PASS  $1"; else echo "FAIL  $1: expected [$3], got [$2]"; FAILED=1; fi; }
@@ -37,11 +38,24 @@ echo "PASS  the migration applies (its postconditions passed)"
 run supabase/operations/admin_dashboard_rollback.sql; shape >"$TMP/after"
 ok "rollback restores the schema, functions, grants and policies" "$(diff "$TMP/before" "$TMP/after" | head -20)" ""
 run "$ADMIN"
-for f in supabase/migrations/*.sql; do if [[ "$f" > "$ADMIN" ]]; then run "$f"; fi; done
+# Later migrations; the user directory (F-03) also gets its rollback checked.
+for f in supabase/migrations/*.sql; do
+  if [[ "$f" > "$ADMIN" ]]; then
+    if [ "$f" = "$USERS" ]; then
+      shape >"$TMP/before_users"; run "$f"
+      run supabase/operations/admin_user_directory_rollback.sql; shape >"$TMP/after_users"
+      ok "user directory: rollback restores the schema, functions and grants" "$(diff "$TMP/before_users" "$TMP/after_users" | head -20)" ""
+    fi
+    run "$f"
+  fi
+done
+echo "PASS  the user directory migration applies (its postconditions passed)"
 
 out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/admin_dashboard_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
 case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  verification: $out"; FAILED=1 ;; esac
-ok "the verification left no Admin and no synthetic user" "$(q "select (select count(*) from public.rps_admins) || '/' || (select count(*) from auth.users where email like 'poc-ad-%')")" "0/0"
+out="$("$PSQL" -X -d "$DB" -q -f supabase/tests/admin_user_directory_verification.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
+case "$out" in *"CHECKS PASSED"*) echo "PASS  ${out#*ERROR:  }" ;; *) echo "FAIL  user directory verification: $out"; FAILED=1 ;; esac
+ok "the verifications left no Admin and no synthetic user" "$(q "select (select count(*) from public.rps_admins) || '/' || (select count(*) from auth.users where email like 'poc-ad-%' or email like '%rps-dir-verify.invalid' or email like '%rps-dir-tie.invalid')")" "0/0"
 
 out="$("$PSQL" -X -d "$DB" -q -f supabase/operations/admin_bootstrap.sql 2>&1 | tr -d '\r' | grep ERROR | head -1)"
 ok "bootstrap refuses the unchanged placeholder" "$(echo "$out" | grep -c 'replace <rps_user_id>')" "1"
