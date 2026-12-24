@@ -57,7 +57,7 @@ test.describe("Multiplayer Entry", () => {
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
   });
 
-  test("PLAY ONLINE opens the Login Screen; Google is the active option, Facebook is Coming soon", async ({ page }) => {
+  test("PLAY ONLINE opens the Login Screen; Google is the only option, Facebook is hidden", async ({ page }) => {
     await openLanding(page);
     await landing.playOnline(page).click();
 
@@ -70,15 +70,14 @@ test.describe("Multiplayer Entry", () => {
     if (await page.getByTestId("online-not-configured").isVisible()) await expect(google).toBeDisabled();
     else await expect(google).toBeEnabled();
 
-    const facebook = page.getByRole("button", { name: /continue with facebook/i });
-    await expect(facebook).toBeDisabled();
-    await expect(facebook).toHaveAccessibleDescription("Coming soon");
+    // Facebook Login is temporarily hidden while RPS_FACEBOOK_LOGIN_POC is not "on" (it is not set for e2e runs).
+    await expect(page.getByRole("button", { name: /facebook/i })).toHaveCount(0);
+    await expect(page.getByTestId("facebook-sign-in")).toHaveCount(0);
+    await expect(page.getByText("Coming soon")).toHaveCount(0);
     await expect(page.getByTestId("online-lobby")).toHaveCount(0);
 
-    for (const control of [google, facebook]) {
-      const box = await boxOf(control);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-    }
+    const box = await boxOf(google);
+    expect(box.height).toBeGreaterThanOrEqual(44);
     const metrics = await scrollMetrics(page);
     expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
   });
