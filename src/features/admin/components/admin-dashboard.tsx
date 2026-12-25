@@ -9,6 +9,15 @@ import {
   type AdminLive,
   type AdminResult,
 } from "../admin-api";
+import {
+  ADMIN_PLATFORMS,
+  ADMIN_PLATFORM_DESCRIPTIONS,
+  ADMIN_PLATFORM_LABELS,
+  DEFAULT_ADMIN_PLATFORM,
+  isPlatformAvailable,
+  parseAdminPlatform,
+  type AdminPlatform,
+} from "../admin-platform";
 import { ADMIN_RANGES, ADMIN_RANGE_LABELS, ADMIN_TIME_ZONE, DEFAULT_ADMIN_RANGE, parseAdminRange, type AdminRange } from "../admin-range";
 import { getAdminSession } from "../admin-session";
 import { ADMIN_USERS_PATH } from "../admin-users";
@@ -19,8 +28,13 @@ import { RefreshButton } from "./refresh-button";
 
 type AdminDashboardProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
-function adminPath(range: AdminRange): string {
-  return range === DEFAULT_ADMIN_RANGE ? ADMIN_HOME_PATH : `${ADMIN_HOME_PATH}?range=${range}`;
+/** The dashboard URL for a period and a platform perspective; defaults are left out, so plain /admin is 7 Days, Overall. */
+function adminPath(range: AdminRange, platform: AdminPlatform = DEFAULT_ADMIN_PLATFORM): string {
+  const query = new URLSearchParams();
+  if (range !== DEFAULT_ADMIN_RANGE) query.set("range", range);
+  if (platform !== DEFAULT_ADMIN_PLATFORM) query.set("platform", platform);
+  const text = query.toString();
+  return text ? `${ADMIN_HOME_PATH}?${text}` : ADMIN_HOME_PATH;
 }
 
 /**
@@ -33,8 +47,9 @@ function adminPath(range: AdminRange): string {
 export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
   const params = await searchParams;
   const range = parseAdminRange(typeof params.range === "string" ? params.range : undefined);
+  const platform = parseAdminPlatform(typeof params.platform === "string" ? params.platform : undefined);
 
-  const { supabase, email } = await getAdminSession(adminPath(range));
+  const { supabase, email } = await getAdminSession(adminPath(range, platform));
 
   // Two independent, read-only aggregate calls, in parallel (no per-row or per-section round trips).
   const [dashboard, live] = await Promise.all([getAdminDashboard(supabase, range), getAdminLive(supabase)]);
@@ -46,21 +61,51 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
     notFound();
   }
 
+  const available = isPlatformAvailable(platform);
   return (
-    <AdminFrame current="dashboard" email={email} testId="admin-dashboard">
+    <AdminFrame current="dashboard" email={email} testId="admin-dashboard" sectionLinks={available}>
       <header id="overview" className="admin-header">
-        <div>
-          <h1 className="admin-title">Dashboard overview</h1>
-          <p className="admin-muted">
-            {ADMIN_RANGE_LABELS[range]}: {PERIOD_DESCRIPTIONS[range]}. Times in {ADMIN_TIME_ZONE} (UTC+7).
-            {dashboard.ok ? <> Data as of {formatAsOf(dashboard.data.generatedAt)}.</> : null}
-          </p>
-        </div>
-        <div className="admin-header__actions">
-          <RangeFilter range={range} />
-          <RefreshButton />
+        <PlatformSwitch range={range} platform={platform} />
+        <div className="admin-header__row">
+          <div>
+            <h1 className="admin-title">Dashboard overview</h1>
+            <p className="admin-muted" data-testid="admin-perspective">
+              <strong>
+                {ADMIN_PLATFORM_LABELS[platform]}: {ADMIN_PLATFORM_DESCRIPTIONS[platform]}.
+              </strong>{" "}
+              {ADMIN_RANGE_LABELS[range]}: {PERIOD_DESCRIPTIONS[range]}. Times in {ADMIN_TIME_ZONE} (UTC+7).
+              {available && dashboard.ok ? <> Data as of {formatAsOf(dashboard.data.generatedAt)}.</> : null}
+            </p>
+          </div>
+          <div className="admin-header__actions">
+            <RangeFilter range={range} platform={platform} />
+            <RefreshButton />
+          </div>
         </div>
       </header>
+
+      {available ? (
+        <OverallSections dashboard={dashboard} live={live} />
+      ) : (
+        <Section id="platform-unavailable" title={`${ADMIN_PLATFORM_LABELS[platform]} figures`}>
+          <PlatformUnavailable platform={platform} range={range} />
+        </Section>
+      )}
+    </AdminFrame>
+  );
+}
+
+/** Overall: every record, counted once. The headline figures first, then the sections with trends and breakdowns. */
+function OverallSections({ dashboard, live }: { dashboard: AdminResult<DashboardData>; live: AdminResult<AdminLive> }) {
+  return (
+    <>
+      <Section id="summary" title="Key figures">
+        <KeyFigures dashboard={dashboard} live={live} />
+        <p className="admin-muted" data-testid="admin-overall-note">
+          Overall counts every account and every Online match once, whichever app was used. Records do not say which
+          platform they came from, so Web and Android cannot be shown apart yet.
+        </p>
+      </Section>
 
       <Section id="users" title="Users">
         <Loaded result={dashboard}>{(data) => <UserAnalytics data={data} />}</Loaded>
@@ -79,17 +124,115 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
       <Section id="not-tracked" title="Not tracked yet">
         <NotTracked />
       </Section>
-    </AdminFrame>
+    </>
   );
 }
 
-function RangeFilter({ range }: { range: AdminRange }) {
+function PlatformSwitch({ range, platform }: { range: AdminRange; platform: AdminPlatform }) {
+  return (
+    <nav aria-label="Platform" className="admin-platform">
+      {ADMIN_PLATFORMS.map((p) => (
+        <Link
+          key={p}
+          href={adminPath(range, p)}
+          prefetch={false}
+          scroll={false}
+          aria-current={p === platform ? "page" : undefined}
+          className="admin-platform__option"
+        >
+          <span className="admin-platform__label">{ADMIN_PLATFORM_LABELS[p]}</span>
+          <span className="admin-platform__hint">{ADMIN_PLATFORM_DESCRIPTIONS[p]}</span>
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/**
+ * The four headline figures. Each card reads its own answer: if that answer failed, the card says the figure is not
+ * available instead of showing 0 (the section below shows the error itself).
+ */
+function KeyFigures({ dashboard, live }: { dashboard: AdminResult<DashboardData>; live: AdminResult<AdminLive> }) {
+  const d = dashboard.ok ? dashboard.data : null;
+  const l = live.ok ? live.data : null;
+  const missing = "Not available: could not be loaded.";
+  return (
+    <dl className="admin-kpis admin-kpis--headline">
+      <Kpi
+        label="Registered users"
+        value={d ? formatCount(d.users.registeredTotal) : "—"}
+        note={d ? "All time." : missing}
+        testId="summary-registered"
+      />
+      <Kpi
+        label="New users"
+        value={d ? formatCount(d.users.newInPeriod) : "—"}
+        note={d ? `Registered ${PERIOD_DESCRIPTIONS[d.range]}.` : missing}
+        testId="summary-new-users"
+      />
+      <Kpi
+        label="Completed matches"
+        value={d ? formatCount(d.matches.completed) : "—"}
+        note={d ? `Online matches created ${PERIOD_DESCRIPTIONS[d.range]} that finished with a result.` : missing}
+        testId="summary-completed"
+      />
+      <Kpi
+        label="Live matches"
+        value={l ? formatCount(l.matches.ready + l.matches.inProgress) : "—"}
+        note={l ? "Getting ready or playing, now." : missing}
+        testId="summary-live-matches"
+      />
+    </dl>
+  );
+}
+
+/**
+ * Web or Android: no record carries a platform, so nothing can be counted for one platform alone. No figure is shown,
+ * none is estimated, and Overall stays complete.
+ */
+function PlatformUnavailable({ platform, range }: { platform: AdminPlatform; range: AdminRange }) {
+  const name = ADMIN_PLATFORM_LABELS[platform];
+  const metrics = [
+    ["Registered users and new users", "An account records when it was created, not which app created it."],
+    ["Players in Online matches", "Match seats record the player, not the app the player used."],
+    ["Online matches, results, modes and formats", "A match records its mode (Quick Match or Private Room), not the app of either player."],
+    ["Live rooms, matches and Quick Match searches", "Rooms, matches and searches do not record the app either."],
+  ] as const;
+  return (
+    <div className="admin-unavailable" role="status" data-testid="admin-platform-unavailable">
+      <p className="admin-unavailable__lead">
+        {name} figures are not available yet. Web and the Android app use the same sign-in and the same game functions,
+        and no record stores which platform it came from. Showing a number here would be a guess, so none is shown.
+      </p>
+      <ul className="admin-not-tracked">
+        {metrics.map(([metric, reason]) => (
+          <li key={metric}>
+            <strong>{metric}</strong>
+            <span>{reason}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="admin-muted">
+        What it would need: the backend recording the platform when an account, a match seat, a room and a Quick Match
+        search are created, and the Android app sending it. Older records would stay &quot;platform unknown&quot; and would
+        only ever be counted in Overall. That is a backend change, not part of this dashboard.
+      </p>
+      <p>
+        <Link href={adminPath(range)} prefetch={false} className="admin-text-link" data-testid="admin-show-overall">
+          Show Overall figures →
+        </Link>
+      </p>
+    </div>
+  );
+}
+
+function RangeFilter({ range, platform }: { range: AdminRange; platform: AdminPlatform }) {
   return (
     <nav aria-label="Period" className="admin-range">
       {ADMIN_RANGES.map((r) => (
         <Link
           key={r}
-          href={adminPath(r)}
+          href={adminPath(r, platform)}
           prefetch={false}
           scroll={false}
           aria-current={r === range ? "page" : undefined}
@@ -337,7 +480,7 @@ function NotTracked() {
     ["Computer Mode matches and game plays", "Computer Mode runs only in the browser and records nothing. Deferred by the PO."],
     ["Logins over time", "No login event is recorded, only the first sign-in (registration)."],
     ["Online presence (players with the site open)", "Presence is live-only and never stored; the live figures above use game records instead."],
-    ["Platform (Web, iOS, Android) and geography", "Everything today is Web; no location is collected. Not in Phase 1."],
+    ["Platform (Web, Android) and geography", "No record stores the platform, so Web and Android cannot be told apart (see the Web and Android views); no location is collected."],
   ] as const;
   return (
     <ul className="admin-not-tracked" data-testid="admin-not-tracked">

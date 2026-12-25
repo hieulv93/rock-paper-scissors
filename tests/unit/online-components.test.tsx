@@ -398,6 +398,7 @@ describe("Back to Computer Mode", () => {
     await renderOnlineHome();
     const legal = screen.getByRole("navigation", { name: "Legal" });
     expect(within(legal).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    expect(within(legal).getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     expect(within(legal).getByRole("link", { name: "Data Deletion" })).toHaveAttribute("href", "/data-deletion");
   });
 

@@ -49,6 +49,7 @@ import { AdminDashboard } from "@/features/admin/components/admin-dashboard";
 import { AdminLoading } from "@/features/admin/components/admin-loading";
 import { ColumnChart, niceMax } from "@/features/admin/components/column-chart";
 import { parseAdminDashboard, parseAdminLive } from "@/features/admin/admin-data";
+import { parseAdminPlatform } from "@/features/admin/admin-platform";
 import { parseAdminRange } from "@/features/admin/admin-range";
 import { bucketLabel, formatRate } from "@/features/admin/format";
 
@@ -304,6 +305,112 @@ describe("Admin Dashboard content", () => {
     ]);
     expect(within(screen.getByTestId("kpi-completion-rate")).getByText("–")).toBeVisible();
     expect(within(screen.getByTestId("admin-by-mode")).getByRole("row", { name: "Quick Match 0 0 0 0" })).toBeInTheDocument();
+  });
+});
+
+describe("Platform perspectives: Overall | Web | Android", () => {
+  it("the selector is the first choice, Overall by default, and every link keeps the period", async () => {
+    asAdmin("30d");
+    await renderAdmin({ range: "30d" });
+    const platform = within(screen.getByRole("navigation", { name: "Platform" }));
+    expect(platform.getAllByRole("link").map((l) => [l.querySelector(".admin-platform__label")?.textContent, l.getAttribute("href")])).toEqual([
+      ["Overall", "/admin?range=30d"],
+      ["Web", "/admin?range=30d&platform=web"],
+      ["Android", "/admin?range=30d&platform=android"],
+    ]);
+    expect(platform.getByRole("link", { name: /Overall/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("admin-perspective")).toHaveTextContent("Overall: All platforms combined.");
+  });
+
+  it("Overall: four key figures from the same answers, and every existing section", async () => {
+    asAdmin();
+    await renderAdmin();
+    expect(within(screen.getByTestId("summary-registered")).getByText("1,234")).toBeVisible();
+    expect(within(screen.getByTestId("summary-new-users")).getByText("17")).toBeVisible();
+    expect(within(screen.getByTestId("summary-completed")).getByText("6")).toBeVisible();
+    expect(within(screen.getByTestId("summary-live-matches")).getByText("3")).toBeVisible();
+    expect(screen.getByTestId("admin-overall-note")).toHaveTextContent("Web and Android cannot be shown apart yet");
+    for (const id of ["kpi-registered", "kpi-matches", "kpi-players-in-play", "admin-not-tracked"]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId("admin-platform-unavailable")).toBeNull();
+  });
+
+  it("a key figure whose answer failed says it is not available, never 0", async () => {
+    answer({ raw: dashboardAnswer() }, refusedWith("SERVER_ERROR"));
+    await renderAdmin();
+    const live = screen.getByTestId("summary-live-matches");
+    expect(live).toHaveTextContent("—");
+    expect(live).toHaveTextContent("Not available: could not be loaded.");
+    expect(live).not.toHaveTextContent(/\b0\b/);
+    expect(within(screen.getByTestId("summary-registered")).getByText("1,234")).toBeVisible();
+  });
+
+  it.each([
+    ["web", "Web"],
+    ["android", "Android"],
+  ])("%s: no figure at all, an explanation of what is missing, and a way back to Overall", async (value, name) => {
+    asAdmin();
+    await renderAdmin({ platform: value });
+    const unavailable = screen.getByTestId("admin-platform-unavailable");
+    expect(unavailable).toHaveTextContent(`${name} figures are not available yet.`);
+    expect(unavailable).toHaveTextContent("no record stores which platform it came from");
+    expect(screen.getByTestId("admin-show-overall")).toHaveAttribute("href", "/admin");
+    expect(screen.getByRole("navigation", { name: "Platform" }).querySelector('[aria-current="page"]')).toHaveTextContent(name);
+    // Not one number from the database answers is shown for a single platform.
+    for (const id of ["summary-registered", "kpi-registered", "kpi-matches", "kpi-players-in-play", "admin-by-mode"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(document.querySelector(".admin-main")?.textContent).not.toMatch(/1,234|\b17\b/);
+    // The period filter keeps the platform.
+    const filter = within(screen.getByRole("navigation", { name: "Period" }));
+    expect(filter.getByRole("link", { name: "30 Days" })).toHaveAttribute("href", `/admin?range=30d&platform=${value}`);
+  });
+
+  it("Web and Android are still Admin only: the database decides before anything renders", async () => {
+    answer(refusedWith("FORBIDDEN"), refusedWith("FORBIDDEN"));
+    expect(await thrownBy({ platform: "android" })).toBe("NEXT_NOT_FOUND");
+    expect(document.body.textContent).toBe("");
+    fake.user = null;
+    expect(await thrownBy({ platform: "web", range: "all" })).toBe("NEXT_REDIRECT /online?next=%2Fadmin%3Frange%3Dall%26platform%3Dweb");
+  });
+
+  it("sidebar: Overall lists every section; Web and Android keep only Overview and the user directory", async () => {
+    const links = () =>
+      within(screen.getByRole("navigation", { name: "Admin" }))
+        .getAllByRole("link")
+        .map((l) => [l.textContent, l.getAttribute("href")]);
+    asAdmin("30d");
+    await renderAdmin({ range: "30d" });
+    expect(links()).toEqual([
+      ["Overview", "#overview"],
+      ["Users", "#users"],
+      ["User directory", "/admin/users"],
+      ["Online matches", "#games"],
+      ["Live activity", "#live"],
+      ["Not tracked yet", "#not-tracked"],
+    ]);
+    for (const value of ["web", "android"]) {
+      cleanup();
+      asAdmin("30d");
+      await renderAdmin({ range: "30d", platform: value });
+      expect(links()).toEqual([
+        ["Overview", "#overview"],
+        ["User directory", "/admin/users"],
+      ]);
+      // Every in-page link of the page points at an element that is really there.
+      for (const a of document.querySelectorAll('a[href^="#"]')) {
+        expect(document.getElementById(a.getAttribute("href")!.slice(1))).not.toBeNull();
+      }
+      const platform = within(screen.getByRole("navigation", { name: "Platform" }));
+      expect(platform.getByRole("link", { name: /Overall/ })).toHaveAttribute("href", "/admin?range=30d");
+    }
+  });
+
+  it("only the three perspectives are accepted; anything else is Overall", () => {
+    expect(["overall", "web", "android", "ios", "", undefined, ["web"], "WEB"].map(parseAdminPlatform)).toEqual([
+      "overall", "web", "android", "overall", "overall", "overall", "overall", "overall",
+    ]);
   });
 });
 

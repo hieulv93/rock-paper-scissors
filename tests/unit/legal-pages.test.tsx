@@ -4,6 +4,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import LegalLayout from "@/app/(legal)/layout";
 import DataDeletionPage, { metadata as deletionMetadata } from "@/app/(legal)/data-deletion/page";
 import PrivacyPolicyPage, { metadata as privacyMetadata } from "@/app/(legal)/privacy-policy/page";
+import TermsPage, { metadata as termsMetadata } from "@/app/(legal)/terms/page";
 
 afterEach(() => {
   cleanup();
@@ -16,6 +17,7 @@ describe("legal pages metadata", () => {
   it.each([
     ["privacy policy", privacyMetadata, "Privacy Policy | RPS ARENA", "https://rpsarenaonline.com/privacy-policy"],
     ["data deletion", deletionMetadata, "Data Deletion Instructions | RPS ARENA", "https://rpsarenaonline.com/data-deletion"],
+    ["terms of service", termsMetadata, "Terms of Service | RPS ARENA", "https://rpsarenaonline.com/terms"],
   ])("%s has its title, a description, an absolute canonical URL and index, follow", (_name, metadata, title, canonical) => {
     expect(metadata.title).toBe(title);
     expect(typeof metadata.description).toBe("string");
@@ -26,17 +28,75 @@ describe("legal pages metadata", () => {
 });
 
 describe("legal layout", () => {
-  it("links back to the homepage and to both legal pages and the support address", () => {
+  it("links back to the homepage and to the three legal pages and the support address", () => {
     renderInLayout(<p>content</p>);
     expect(screen.getByRole("link", { name: "RPS ARENA home" })).toHaveAttribute("href", "/");
     const nav = screen.getByRole("navigation", { name: "Legal" });
     expect(within(nav).getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/");
     expect(within(nav).getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    expect(within(nav).getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/terms");
     expect(within(nav).getByRole("link", { name: "Data Deletion" })).toHaveAttribute("href", "/data-deletion");
     expect(within(nav).getByRole("link", { name: "support@rpsarenaonline.com" })).toHaveAttribute(
       "href",
       "mailto:support@rpsarenaonline.com",
     );
+  });
+});
+
+describe("Terms of Service page", () => {
+  it("has one h1, a visible last-updated date and the thirteen sections in order", () => {
+    renderInLayout(<TermsPage />);
+    expect(screen.getAllByRole("heading", { level: 1 }).map((h) => h.textContent)).toEqual(["Terms of Service"]);
+    expect(screen.getByText(/Last updated:/)).toHaveTextContent("Last updated: December 25, 2026");
+    expect(screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent)).toEqual([
+      "1. Acceptance of these Terms",
+      "2. Eligibility and your account",
+      "3. Signing in",
+      "4. Fair play and prohibited conduct",
+      "5. Online matches and Private Rooms",
+      "6. Quick Match and Ranked Mode",
+      "7. Ranking and leaderboard rules",
+      "8. Service availability and maintenance",
+      "9. Suspension and termination",
+      "10. Intellectual property",
+      "11. Disclaimer and limitation of liability",
+      "12. Changes to these Terms",
+      "13. Contact us",
+    ]);
+  });
+
+  it("states the approved Ranked Mode policy: Quick Match only, 10 matches, all-time, wins then draws then W-L", () => {
+    renderInLayout(<TermsPage />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("Quick Match is Ranked Mode.");
+    expect(text).toContain("Private Room is Casual Mode.");
+    expect(text).toContain("Only valid, completed Quick Match matches count toward the global ranking.");
+    expect(text).toContain("at least 10 completed Ranked (Quick Match) matches");
+    expect(text).toContain("The ranking is all-time. It has no seasons and is not reset.");
+    expect(text.replace(/\s+/g, " ")).toContain(
+      "by wins (more is better), then by draws (more is better), then by the difference between wins and losses (higher is better)",
+    );
+    expect(text).toContain("Win rate is not used.");
+  });
+
+  it("presents no suspension, ban or result-removal tool as existing; general rights stay case by case", () => {
+    renderInLayout(<TermsPage />);
+    const text = (document.body.textContent ?? "").replace(/\s+/g, " ");
+    expect(text).toContain(
+      "RPS ARENA does not currently have an automatic system or an administrator tool that suspends or bans accounts, or that removes individual results from the ranking.",
+    );
+    expect(text).toContain("RPS ARENA does not currently have a tool for removing individual results from the ranking.");
+    expect(text).toContain("This would be a decision about the individual case, not an automatic feature of the game.");
+    expect(text).not.toMatch(/we may (limit, )?suspend|remove your results|remove those results|we may correct the ranking/i);
+  });
+
+  it("names no company, address or governing law, and links to the Privacy Policy, Data Deletion and support", () => {
+    renderInLayout(<TermsPage />);
+    const article = within(screen.getByRole("article"));
+    expect(article.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
+    expect(article.getByRole("link", { name: "Data Deletion Instructions" })).toHaveAttribute("href", "/data-deletion");
+    expect(article.getByRole("link", { name: "support@rpsarenaonline.com" })).toHaveAttribute("href", "mailto:support@rpsarenaonline.com");
+    expect(document.body.textContent).not.toMatch(/governing law|jurisdiction|Ltd\.|LLC|Inc\.|registered office/i);
   });
 });
 

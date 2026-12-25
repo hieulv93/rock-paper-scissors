@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { BRAND_NAME, brandAssets } from "@/features/brand/brand-assets";
-import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH, SUPPORT_EMAIL, SUPPORT_MAILTO } from "@/features/legal/legal-links";
+import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH, SUPPORT_EMAIL, SUPPORT_MAILTO, TERMS_PATH } from "@/features/legal/legal-links";
 import "@/features/legal/legal.css";
 
 /**
- * Public legal / information pages (/privacy-policy, /data-deletion). Static, no sign-in, no Supabase, no game state:
+ * Public legal / information pages (/privacy-policy, /terms, /data-deletion). Static, no sign-in, no Supabase, no game state:
  * the proxy (src/proxy.ts) does not match these paths, so nothing here depends on a session.
  */
 export default function LegalLayout({ children }: { children: ReactNode }) {
@@ -27,6 +27,11 @@ export default function LegalLayout({ children }: { children: ReactNode }) {
             <li>
               <Link href={PRIVACY_POLICY_PATH} prefetch={false}>
                 Privacy Policy
+              </Link>
+            </li>
+            <li>
+              <Link href={TERMS_PATH} prefetch={false}>
+                Terms of Service
               </Link>
             </li>
             <li>

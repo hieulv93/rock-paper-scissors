@@ -92,6 +92,8 @@ How the data is read:
 
 ## 5. Rollout (each step needs PO approval)
 
+*Completed: Phase 1 was merged in PR #27 (`15ca64c`) and is part of the Production baseline `b3a934f`; the PO applied the migration on Supabase Hosted and granted the first Admin. The steps are kept as the record of how it was rolled out.*
+
 1. **Review** this branch, then commit and open a PR.
 2. **Apply the migration** in the SQL Editor (as postgres). The migration's own postconditions must pass.
 3. **Run the verification** `supabase/tests/admin_dashboard_verification.sql`. It must end with `ALL ADMIN DASHBOARD CHECKS PASSED` (rolled back). Run it at a quiet time: it briefly holds the Quick Match queue.
@@ -109,15 +111,28 @@ Rollback: `admin_dashboard_rollback.sql`. It deletes the Admin list too, so reco
 
 ## 6. F-02 and F-03: the Admin's email and the user directory
 
-**Status:** on branch `feat/admin-user-directory`, not committed. Migration `20261229000000_admin_user_directory.sql` tested on a disposable local PostgreSQL only; **NOT applied to Supabase Hosted**.
+**Status:** **in Production.** Merged in PR #28 (merge commit `b3a934f`, the Production baseline). Migration `20261229000000_admin_user_directory.sql` was first tested on a disposable local PostgreSQL, then applied on Supabase Hosted by the PO; the PO reports that the hosted verification UD-1 to UD-11 passed. (Before the merge this section said "on branch `feat/admin-user-directory`, not committed … NOT applied to Supabase Hosted"; that is no longer the case.)
 
 - **F-02:** the sidebar of every Admin page shows "Signed in as <email>" above Sign out. The email is the Auth user's, from `auth.getUser()` on the server (`admin-session.ts`, `server-only`), trimmed; a missing or blank email shows "Email not available". Nothing else of the session reaches the page.
 - **F-03:** `/admin/users`, read only: RPS User ID, email and registration time, newest first, 25 per page, with a search by email (case-insensitive "contains", trimmed; `%`, `_` and `\` are ordinary characters).
 - **`rps_admin_list_users(p_search, p_limit, p_offset)`:** SECURITY DEFINER, `search_path = ''`, STABLE. It checks `rps_is_admin()` before reading any row (`ADMIN_REQUIRED` otherwise), refuses a page size outside 1–50, a negative offset and a search over 254 characters, and returns only `rpsUserId`, `email` and `registeredAt` per row. EXECUTE: `authenticated` only. No table privilege changes; the postconditions check that `anon` and `authenticated` cannot read `rps_admins`, `rps_user_identities` or `auth.users`.
 - **Email rule:** the email shown is `auth.users.email` of the user's earliest linked identity that has one (`linked_at`, then provider name). The search covers the emails of all the user's identities. One row per RPS user; no email at all shows "No email".
 - **Known exposure (accepted for this release):** the search uses GET (`/admin/users?q=…`), so a search text can appear in the browser history and in Vercel request logs. Only Admins can use the search, and the `strict-origin-when-cross-origin` Referrer-Policy sends other sites the origin only, never the path or query. The sign-in return path never carries the search. Vercel log settings are unchanged.
-- **Rollout:**
+- **Rollout** (completed as described in the Status above):
   1. Apply the migration in the SQL Editor (as postgres); its postconditions must pass.
   2. Run `supabase/tests/admin_user_directory_verification.sql`; it must end with `ALL ADMIN USER DIRECTORY CHECKS PASSED` (rolled back).
   3. Then deploy. Before the migration, `/admin/users` answers "page not found" (and the server logs a warning); `/admin` is unaffected.
 - **Rollback:** `supabase/operations/admin_user_directory_rollback.sql` removes only the function.
+
+## 7. Platform perspectives: Overall | Web | Android (2026-12-25, not committed)
+
+**Status:** Web UI only; no database, RLS, RPC or migration change. Not deployed.
+
+- **Selector:** "Overall | Web | Android" at the top of `/admin`, before the period filter. The choice is in the URL (`?platform=web` or `?platform=android`; Overall is the default and is left out) and is kept when the period changes, and the other way round. Unknown values fall back to Overall (`admin-platform.ts`).
+- **Authorization unchanged:** every perspective makes the same two Admin calls first; a refusal or a missing function is still "page not found", and a signed-out visitor is sent to the sign-in with the perspective in the return path.
+- **Overall:** a "Key figures" row (Registered users, New users, Completed matches, Live matches) above the existing sections, which are unchanged. A figure whose answer failed shows "—" and "Not available", never 0. Overall counts every record once; nothing is excluded, split or guessed.
+- **Sidebar:** Overall lists every section as before. Web and Android render none of those sections, so the sidebar shows only Overview and User directory (`AdminFrame sectionLinks={false}`); `/admin/users` keeps its full sidebar.
+- **Web and Android:** no figures. No table or function records the platform of an account, a match seat, a room or a Quick Match search: Web and the Android app sign in to the same project and call the same functions with the player's session. The view says so, lists the metrics that cannot be segmented and links back to Overall.
+- **What segmentation would need (separate PO approval):** a platform value recorded by the backend when an account, a match seat, a room and a Quick Match search are created, an agreed way for each client to declare it, and the Android app sending it. Records made before that stay "platform unknown" and count in Overall only.
+- **Phones:** below 480 px the key figures stack, the platform hints are hidden and sections and table cells are narrower, so the "By mode" table no longer scrolls sideways.
+- **Tests:** `tests/unit/admin-dashboard.test.tsx`, "Platform perspectives" block.

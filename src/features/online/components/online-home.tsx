@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LandingBackground } from "@/features/game/components/landing/landing-background";
-import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH } from "@/features/legal/legal-links";
+import { DATA_DELETION_PATH, PRIVACY_POLICY_PATH, TERMS_PATH } from "@/features/legal/legal-links";
 import { createServerSupabase } from "../supabase/server";
 import { isFacebookLoginEnabled } from "../facebook-login-flag";
 import { getCurrentRpsUserId } from "../server-api";
@@ -31,6 +31,9 @@ function BackToComputerMode() {
       <nav aria-label="Legal" className="online-footer__legal">
         <Link href={PRIVACY_POLICY_PATH} prefetch={false}>
           Privacy Policy
+        </Link>
+        <Link href={TERMS_PATH} prefetch={false}>
+          Terms of Service
         </Link>
         <Link href={DATA_DELETION_PATH} prefetch={false}>
           Data Deletion
