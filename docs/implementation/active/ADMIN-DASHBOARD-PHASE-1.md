@@ -136,3 +136,29 @@ Rollback: `admin_dashboard_rollback.sql`. It deletes the Admin list too, so reco
 - **What segmentation would need (separate PO approval):** a platform value recorded by the backend when an account, a match seat, a room and a Quick Match search are created, an agreed way for each client to declare it, and the Android app sending it. Records made before that stay "platform unknown" and count in Overall only.
 - **Phones:** below 480 px the key figures stack, the platform hints are hidden and sections and table cells are narrower, so the "By mode" table no longer scrolls sideways.
 - **Tests:** `tests/unit/admin-dashboard.test.tsx`, "Platform perspectives" block.
+
+## 8. Visual layout of Overall (2026-12-25, not committed)
+
+**Status:** Web UI only; same two Admin calls and the same fields; no database, RLS, RPC or migration change. Not deployed.
+
+| Block | Content | Source field |
+|---|---|---|
+| Key metrics (4 cards, one row on desktop) | Registered users, New users, Completed matches, Live matches | `users.registeredTotal`, `users.newInPeriod`, `matches.completed`, live `matches.ready + inProgress` |
+| User growth (left) | Columns per bucket of the period (hour for Today, day for 7 and 30 days, day/week/month for All Time) | `series[].newUsers` |
+| Match activity (right) | Completed matches per bucket, grouped by the time each match was created | `series[].matchesCompleted` |
+| Match mode distribution (left) | Donut of Quick Match (Ranked) and Private Room (Casual) with counts and shares, and the by-mode status table | `matches.bySource` |
+| Online activity (right) | Players in rooms, matches or the queue; live matches by stage; open rooms; Quick Match searches; players in Online matches in the period | live answer; `users.matchParticipantsInPeriod` |
+| Match details | Created / cancelled / in progress / completion rate; results and end reasons; formats | `matches.*` |
+| Not tracked yet | Closed panel, opened on demand | — |
+
+- Each figure appears once: the Users KPI cards and the "Players in Online matches" chart of the previous layout are removed (their figures are in Key metrics and Online activity); the series `matchParticipants`, `matchesCreated` and `matchesCancelled` stay in the answer and are not drawn.
+- The donut is an SVG component (`donut-chart.tsx`); no chart dependency was added. Empty periods show the empty texts; a failed answer shows the section error or "—", never 0.
+- Desktop: key metrics in one row and two panels per row; below 760 px the panels stack; below 480 px the key metrics stack too.
+
+## 9. Simplified content and Vietnamese Admin UI (PO request 2026-12-25, not committed)
+
+**Status:** Web UI only; same two Admin calls, same fields and KPI definitions; no database, RLS, RPC or migration change. Not deployed.
+
+- **Kept:** the four key metrics; User growth (`newUsers`); Match activity, titled "Trận hoàn thành theo ngày tạo trận" (per hour for Today), with the note that matches are grouped by creation time, not completion time; the mode donut (`bySource` totals); Online activity: players in rooms, matches or the queue, open Private Rooms, Quick Match searches, and the players of the period; Match details: matches created, cancelled, completion rate and how completed matches ended (`endReasons`); "Chưa được theo dõi", closed by default.
+- **Removed as low value or repeated:** the by-mode status table, the live-matches-by-stage split, the in-progress count, the results table (decided, draws, player results) and the match-format table. Their fields stay in the database answer.
+- **Vietnamese:** every visible Admin text (sidebar, header, platform and period selectors, KPIs, charts, donut, tables, Online activity, details, loading, error, empty and unavailable states, Refresh, Sign out, the user directory and its search). Numbers use the Vietnamese style (1.234; 87,5%), dates dd/mm/yyyy. Kept in English: the RPS ARENA Admin brand, "Online", the in-game mode names Quick Match and Private Room in brackets next to the Vietnamese names, "Email" and "RPS User ID", and server log keywords.

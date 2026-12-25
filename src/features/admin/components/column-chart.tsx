@@ -77,7 +77,7 @@ export function ColumnChart({
                 ))}
               </>
             ) : (
-              <span className="admin-muted">Hover or focus a column to see its values.</span>
+              <span className="admin-muted">Rê chuột hoặc chọn một cột để xem số liệu.</span>
             )}
           </p>
           <div className="admin-chart__plot">
@@ -124,11 +124,11 @@ export function ColumnChart({
       )}
 
       <details className="admin-table-view">
-        <summary>Table view</summary>
+        <summary>Xem dạng bảng</summary>
         <table>
           <thead>
             <tr>
-              <th scope="col">Period</th>
+              <th scope="col">Thời gian</th>
               {series.map((s) => (
                 <th key={s.name} scope="col">
                   {s.name}

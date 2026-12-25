@@ -34,23 +34,24 @@ export async function AdminUserDirectory({ searchParams }: Props) {
     <AdminFrame current="users" email={email} testId="admin-user-directory">
       <header className="admin-header">
         <div>
-          <h1 className="admin-title">User directory</h1>
+          <h1 className="admin-title">Danh bạ người dùng</h1>
           <p className="admin-muted">
-            Read only. Registered at the first Online sign-in; times in {ADMIN_TIME_ZONE} (UTC+7). The email is the one of
-            the account&apos;s first sign-in method that has one; the search also finds other linked sign-in emails.
+            Chỉ xem. Tài khoản được tạo khi đăng nhập Online lần đầu; giờ theo {ADMIN_TIME_ZONE} (UTC+7). Email hiển thị là
+            email của phương thức đăng nhập đầu tiên có email; ô tìm kiếm tìm cả email của các phương thức đăng nhập khác
+            đã liên kết.
           </p>
         </div>
       </header>
       <section aria-labelledby="directory-heading" className="admin-section">
         <h2 id="directory-heading" className="admin-section__title">
-          Users
+          Người dùng
         </h2>
         <UserSearch initial={search} />
         {result.ok ? (
           <UserTable data={result.data} page={page} search={search} />
         ) : (
           <p role="alert" className="admin-error" data-testid="admin-section-error">
-            The user list could not be loaded. Try again; if it keeps failing, check the server log for &quot;[admin-rpc]&quot;.
+            Không tải được danh sách người dùng. Hãy thử lại; nếu vẫn lỗi, hãy xem server log với từ khoá &quot;[admin-rpc]&quot;.
           </p>
         )}
       </section>
@@ -62,7 +63,7 @@ function UserTable({ data, page, search }: { data: AdminUserPage; page: number; 
   if (data.total === 0) {
     return (
       <p className="admin-empty" data-testid="admin-users-empty">
-        {search ? <>No user email contains &ldquo;{search}&rdquo;.</> : "No registered users yet."}
+        {search ? <>Không có email người dùng nào chứa &ldquo;{search}&rdquo;.</> : "Chưa có người dùng nào đăng ký."}
       </p>
     );
   }
@@ -72,9 +73,9 @@ function UserTable({ data, page, search }: { data: AdminUserPage; page: number; 
     return (
       <p className="admin-empty" data-testid="admin-users-past-end">
         <span>
-          This page is past the last page ({formatCount(pages)}).{" "}
+          Trang này nằm sau trang cuối (trang {formatCount(pages)}).{" "}
           <Link href={usersPath({ search })} prefetch={false} className="admin-text-link">
-            Go to the first page
+            Về trang đầu
           </Link>
         </span>
       </p>
@@ -86,16 +87,16 @@ function UserTable({ data, page, search }: { data: AdminUserPage; page: number; 
   return (
     <>
       <p className="admin-muted" data-testid="admin-users-summary">
-        {formatCount(first)}–{formatCount(last)} of {formatCount(data.total)} {search ? "matching users" : "users"}
+        {formatCount(first)}–{formatCount(last)} trên {formatCount(data.total)} {search ? "người dùng phù hợp" : "người dùng"}
       </p>
       <div className="admin-table-scroll">
         <table className="admin-table admin-users" data-testid="admin-users">
-          <caption className="admin-visually-hidden">Registered users, newest first</caption>
+          <caption className="admin-visually-hidden">Người dùng đã đăng ký, mới nhất trước</caption>
           <thead>
             <tr>
               <th scope="col">RPS User ID</th>
               <th scope="col">Email</th>
-              <th scope="col">Registered at</th>
+              <th scope="col">Thời điểm đăng ký</th>
             </tr>
           </thead>
           <tbody>
@@ -104,8 +105,8 @@ function UserTable({ data, page, search }: { data: AdminUserPage; page: number; 
                 <td className="admin-users__id">{user.rpsUserId}</td>
                 <td className="admin-users__email">
                   {user.email ?? (
-                    <span className="admin-muted" title="No email on this account's sign-in identities">
-                      No email
+                    <span className="admin-muted" title="Các phương thức đăng nhập của tài khoản này không có email">
+                      Không có email
                     </span>
                   )}
                 </td>
@@ -116,18 +117,18 @@ function UserTable({ data, page, search }: { data: AdminUserPage; page: number; 
         </table>
       </div>
       {pages > 1 ? (
-        <nav aria-label="Pages" className="admin-pagination">
+        <nav aria-label="Phân trang" className="admin-pagination">
           {page > 1 ? (
             <Link href={usersPath({ search, page: page - 1 })} prefetch={false} scroll={false} className="admin-button">
-              Previous
+              Trang trước
             </Link>
           ) : null}
           <span className="admin-muted">
-            Page {formatCount(page)} of {formatCount(pages)}
+            Trang {formatCount(page)} / {formatCount(pages)}
           </span>
           {page < pages ? (
             <Link href={usersPath({ search, page: page + 1 })} prefetch={false} scroll={false} className="admin-button">
-              Next
+              Trang sau
             </Link>
           ) : null}
         </nav>

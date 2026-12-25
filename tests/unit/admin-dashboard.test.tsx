@@ -199,7 +199,7 @@ describe("Admin authorization (the database decides; the page only follows its a
       </AdminLayout>,
     );
     expect(document.body.textContent).toBe("");
-    expect(screen.getByRole("status", { name: "Loading" })).toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Đang tải" })).toBeInTheDocument();
     expect(adminMetadata.robots).toEqual({ index: false, follow: false });
   });
 });
@@ -209,42 +209,65 @@ describe("Admin Dashboard content", () => {
     asAdmin();
     await renderAdmin();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Dashboard overview" })).toBeVisible();
-    expect(within(screen.getByTestId("kpi-registered")).getByText("1,234")).toBeVisible();
-    expect(within(screen.getByTestId("kpi-new-users")).getByText("17")).toBeVisible();
+    expect(screen.getByRole("heading", { level: 1, name: "Tổng quan" })).toBeVisible();
+    expect(within(screen.getByTestId("summary-registered")).getByText("1.234")).toBeVisible();
+    expect(within(screen.getByTestId("summary-new-users")).getByText("17")).toBeVisible();
     expect(within(screen.getByTestId("kpi-participants")).getByText("9")).toBeVisible();
     expect(within(screen.getByTestId("kpi-matches")).getByText("10")).toBeVisible();
-    expect(within(screen.getByTestId("kpi-completed")).getByText("6")).toBeVisible();
+    expect(within(screen.getByTestId("summary-completed")).getByText("6")).toBeVisible();
     expect(within(screen.getByTestId("kpi-cancelled")).getByText("2")).toBeVisible();
-    expect(within(screen.getByTestId("kpi-in-progress")).getByText("2")).toBeVisible();
-    expect(within(screen.getByTestId("kpi-completion-rate")).getByText("75.0%")).toBeVisible();
-
-    const byMode = within(screen.getByTestId("admin-by-mode"));
-    expect(byMode.getByRole("row", { name: "Quick Match 7 5 2 0" })).toBeInTheDocument();
-    expect(byMode.getByRole("row", { name: "Private Room 3 1 0 2" })).toBeInTheDocument();
-    expect(screen.getByTestId("admin-results")).toHaveTextContent("5 wins · 5 losses · 2 draws");
+    expect(within(screen.getByTestId("kpi-completion-rate")).getByText("75,0%")).toBeVisible();
+    // How completed matches ended: endReasons normal 4, forfeit 1, timeout 1.
+    const ends = screen.getByTestId("admin-end-reasons");
+    expect(ends).toHaveTextContent("Đấu đến hết trận4");
+    expect(ends).toHaveTextContent("Thắng do đối thủ rời trận1");
+    expect(ends).toHaveTextContent("Thắng do đối thủ hết giờ chọn nước1");
+    // Simplified (PO 2026-12-25): no by-mode table, results table, format table, in-progress or live-stage figures.
+    for (const id of ["admin-by-mode", "admin-results", "admin-formats", "kpi-in-progress", "kpi-live-stages"]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
 
     expect(within(screen.getByTestId("kpi-players-in-play")).getByText("5")).toBeVisible();
     expect(within(screen.getByTestId("kpi-open-rooms")).getByText("3")).toBeVisible();
-    expect(within(screen.getByTestId("kpi-live-matches")).getByText("3")).toBeVisible();
+    expect(within(screen.getByTestId("summary-live-matches")).getByText("3")).toBeVisible();
     expect(within(screen.getByTestId("kpi-queue")).getByText("1")).toBeVisible();
     expect(screen.queryByTestId("admin-live-cleanup")).toBeNull();
     // Never called "online players": these are game records, not presence.
     expect(document.body.textContent).not.toMatch(/online players/i);
-    expect(screen.getByTestId("admin-not-tracked")).toHaveTextContent("Website visits");
+    expect(screen.getByTestId("admin-not-tracked")).toHaveTextContent("Lượt truy cập website");
+  });
+
+  it("every chart is drawn from the database answer: series, modes and their shares; each key metric shown once", async () => {
+    asAdmin();
+    await renderAdmin();
+    // User growth: series newUsers (5, 12); Match activity: series matchesCompleted (3, 3).
+    expect(screen.getByRole("button", { name: "23/12: 5 Người dùng mới" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "24/12: 12 Người dùng mới" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "23/12: 3 Trận hoàn thành" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "24/12: 3 Trận hoàn thành" })).toBeInTheDocument();
+    // Mode distribution: bySource totals 7 and 3 of 10.
+    const donut = within(screen.getByTestId("admin-donut"));
+    expect(donut.getByRole("img")).toHaveAccessibleName(
+      "Trận Online tạo trong 7 ngày gần nhất, tính cả hôm nay, theo chế độ chơi: Ghép trận nhanh (Quick Match) – Xếp hạng 7 (70,0%), Phòng riêng (Private Room) – Giải trí 3 (30,0%)",
+    );
+    expect(donut.getByText("Ghép trận nhanh (Quick Match) – Xếp hạng").closest("li")).toHaveTextContent("Xếp hạng770,0%");
+    expect(donut.getByText("Phòng riêng (Private Room) – Giải trí").closest("li")).toHaveTextContent("Giải trí330,0%");
+    // No key metric is repeated elsewhere on the page.
+    expect(screen.getAllByText("1.234")).toHaveLength(1);
+    expect(screen.getAllByText("17")).toHaveLength(1);
   });
 
   it("time filter: Today, 7 Days, 30 Days and All Time, the current one marked", async () => {
     asAdmin("30d");
     await renderAdmin({ range: "30d" });
-    const filter = within(screen.getByRole("navigation", { name: "Period" }));
+    const filter = within(screen.getByRole("navigation", { name: "Khoảng thời gian" }));
     expect(filter.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
-      ["Today", "/admin?range=today"],
-      ["7 Days", "/admin"],
-      ["30 Days", "/admin?range=30d"],
-      ["All Time", "/admin?range=all"],
+      ["Hôm nay", "/admin?range=today"],
+      ["7 ngày", "/admin"],
+      ["30 ngày", "/admin?range=30d"],
+      ["Toàn thời gian", "/admin?range=all"],
     ]);
-    expect(filter.getByRole("link", { name: "30 Days" })).toHaveAttribute("aria-current", "page");
+    expect(filter.getByRole("link", { name: "30 ngày" })).toHaveAttribute("aria-current", "page");
   });
 
   it("refresh reads the page again from the server", async () => {
@@ -261,22 +284,25 @@ describe("Admin Dashboard content", () => {
     );
     await renderAdmin();
     expect(within(screen.getByTestId("kpi-open-rooms")).getByText("0")).toBeVisible();
-    expect(screen.getByTestId("admin-live-cleanup")).toHaveTextContent("2 room(s) past their expiry");
+    expect(screen.getByTestId("admin-live-cleanup")).toHaveTextContent("2 phòng đã quá hạn");
   });
 
   it("error state: one failing section shows an error, the others still show", async () => {
     answer({ raw: dashboardAnswer() }, refusedWith("SERVER_ERROR"));
     await renderAdmin();
-    expect(screen.getAllByTestId("admin-section-error")).toHaveLength(1);
-    expect(within(screen.getByTestId("kpi-registered")).getByText("1,234")).toBeVisible();
+    expect(screen.getAllByTestId("admin-section-error")).toHaveLength(1); // only Online activity reads the live answer
+    expect(within(screen.getByTestId("summary-registered")).getByText("1.234")).toBeVisible();
     expect(screen.queryByTestId("kpi-players-in-play")).toBeNull();
   });
 
   it("an answer of the wrong shape is an error, never shown as numbers", async () => {
     answer({ raw: { ...dashboardAnswer(), users: { registeredTotal: "1234", newInPeriod: 1, matchParticipantsInPeriod: 1 } } }, { raw: liveAnswer });
     await renderAdmin();
-    expect(screen.getAllByTestId("admin-section-error")).toHaveLength(2); // Users and Online matches share the answer
-    expect(screen.queryByTestId("kpi-registered")).toBeNull();
+    // User growth, Match activity, Match mode distribution and Match details share the dashboard answer.
+    expect(screen.getAllByTestId("admin-section-error")).toHaveLength(4);
+    expect(screen.getByTestId("summary-registered")).toHaveTextContent("—");
+    expect(screen.getByTestId("summary-registered")).not.toHaveTextContent("1234");
+    expect(screen.getByTestId("kpi-participants")).toHaveTextContent("Không có dữ liệu");
     expect(() => parseAdminDashboard(dashboardAnswer("7d"), "today")).toThrow(); // an answer for another period
   });
 
@@ -299,12 +325,12 @@ describe("Admin Dashboard content", () => {
     );
     await renderAdmin({ range: "today" });
     expect(screen.getAllByTestId("admin-chart-empty").map((e) => e.textContent)).toEqual([
-      "No new registrations in this period.",
-      "Nobody played an Online match in this period.",
-      "No Online match was created in this period.",
+      "Không có người dùng mới đăng ký trong khoảng thời gian này.",
+      "Không có trận nào tạo trong khoảng thời gian này đã kết thúc có kết quả.",
+      "Không có trận Online nào được tạo trong khoảng thời gian này.",
     ]);
     expect(within(screen.getByTestId("kpi-completion-rate")).getByText("–")).toBeVisible();
-    expect(within(screen.getByTestId("admin-by-mode")).getByRole("row", { name: "Quick Match 0 0 0 0" })).toBeInTheDocument();
+    expect(screen.queryByTestId("admin-donut")).toHaveTextContent("Không có trận Online nào được tạo trong khoảng thời gian này.");
   });
 });
 
@@ -312,25 +338,25 @@ describe("Platform perspectives: Overall | Web | Android", () => {
   it("the selector is the first choice, Overall by default, and every link keeps the period", async () => {
     asAdmin("30d");
     await renderAdmin({ range: "30d" });
-    const platform = within(screen.getByRole("navigation", { name: "Platform" }));
+    const platform = within(screen.getByRole("navigation", { name: "Nền tảng" }));
     expect(platform.getAllByRole("link").map((l) => [l.querySelector(".admin-platform__label")?.textContent, l.getAttribute("href")])).toEqual([
-      ["Overall", "/admin?range=30d"],
+      ["Toàn bộ", "/admin?range=30d"],
       ["Web", "/admin?range=30d&platform=web"],
       ["Android", "/admin?range=30d&platform=android"],
     ]);
-    expect(platform.getByRole("link", { name: /Overall/ })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("admin-perspective")).toHaveTextContent("Overall: All platforms combined.");
+    expect(platform.getByRole("link", { name: /Toàn bộ/ })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByTestId("admin-perspective")).toHaveTextContent("Toàn bộ: Tất cả nền tảng.");
   });
 
   it("Overall: four key figures from the same answers, and every existing section", async () => {
     asAdmin();
     await renderAdmin();
-    expect(within(screen.getByTestId("summary-registered")).getByText("1,234")).toBeVisible();
+    expect(within(screen.getByTestId("summary-registered")).getByText("1.234")).toBeVisible();
     expect(within(screen.getByTestId("summary-new-users")).getByText("17")).toBeVisible();
     expect(within(screen.getByTestId("summary-completed")).getByText("6")).toBeVisible();
     expect(within(screen.getByTestId("summary-live-matches")).getByText("3")).toBeVisible();
-    expect(screen.getByTestId("admin-overall-note")).toHaveTextContent("Web and Android cannot be shown apart yet");
-    for (const id of ["kpi-registered", "kpi-matches", "kpi-players-in-play", "admin-not-tracked"]) {
+    expect(screen.getByTestId("admin-overall-note")).toHaveTextContent("chưa thể tách riêng Web và Android");
+    for (const id of ["summary-registered", "kpi-matches", "kpi-players-in-play", "admin-end-reasons", "admin-donut", "admin-not-tracked"]) {
       expect(screen.getByTestId(id)).toBeInTheDocument();
     }
     expect(screen.queryByTestId("admin-platform-unavailable")).toBeNull();
@@ -341,9 +367,9 @@ describe("Platform perspectives: Overall | Web | Android", () => {
     await renderAdmin();
     const live = screen.getByTestId("summary-live-matches");
     expect(live).toHaveTextContent("—");
-    expect(live).toHaveTextContent("Not available: could not be loaded.");
+    expect(live).toHaveTextContent("Không có dữ liệu: chưa tải được.");
     expect(live).not.toHaveTextContent(/\b0\b/);
-    expect(within(screen.getByTestId("summary-registered")).getByText("1,234")).toBeVisible();
+    expect(within(screen.getByTestId("summary-registered")).getByText("1.234")).toBeVisible();
   });
 
   it.each([
@@ -353,18 +379,18 @@ describe("Platform perspectives: Overall | Web | Android", () => {
     asAdmin();
     await renderAdmin({ platform: value });
     const unavailable = screen.getByTestId("admin-platform-unavailable");
-    expect(unavailable).toHaveTextContent(`${name} figures are not available yet.`);
-    expect(unavailable).toHaveTextContent("no record stores which platform it came from");
+    expect(unavailable).toHaveTextContent(`Chưa có số liệu riêng cho ${name}.`);
+    expect(unavailable).toHaveTextContent("chưa bản ghi nào lưu nền tảng tạo ra nó");
     expect(screen.getByTestId("admin-show-overall")).toHaveAttribute("href", "/admin");
-    expect(screen.getByRole("navigation", { name: "Platform" }).querySelector('[aria-current="page"]')).toHaveTextContent(name);
+    expect(screen.getByRole("navigation", { name: "Nền tảng" }).querySelector('[aria-current="page"]')).toHaveTextContent(name);
     // Not one number from the database answers is shown for a single platform.
     for (const id of ["summary-registered", "kpi-registered", "kpi-matches", "kpi-players-in-play", "admin-by-mode"]) {
       expect(screen.queryByTestId(id)).toBeNull();
     }
     expect(document.querySelector(".admin-main")?.textContent).not.toMatch(/1,234|\b17\b/);
     // The period filter keeps the platform.
-    const filter = within(screen.getByRole("navigation", { name: "Period" }));
-    expect(filter.getByRole("link", { name: "30 Days" })).toHaveAttribute("href", `/admin?range=30d&platform=${value}`);
+    const filter = within(screen.getByRole("navigation", { name: "Khoảng thời gian" }));
+    expect(filter.getByRole("link", { name: "30 ngày" })).toHaveAttribute("href", `/admin?range=30d&platform=${value}`);
   });
 
   it("Web and Android are still Admin only: the database decides before anything renders", async () => {
@@ -377,33 +403,33 @@ describe("Platform perspectives: Overall | Web | Android", () => {
 
   it("sidebar: Overall lists every section; Web and Android keep only Overview and the user directory", async () => {
     const links = () =>
-      within(screen.getByRole("navigation", { name: "Admin" }))
+      within(screen.getByRole("navigation", { name: "Quản trị" }))
         .getAllByRole("link")
         .map((l) => [l.textContent, l.getAttribute("href")]);
     asAdmin("30d");
     await renderAdmin({ range: "30d" });
     expect(links()).toEqual([
-      ["Overview", "#overview"],
-      ["Users", "#users"],
-      ["User directory", "/admin/users"],
-      ["Online matches", "#games"],
-      ["Live activity", "#live"],
-      ["Not tracked yet", "#not-tracked"],
+      ["Tổng quan", "#overview"],
+      ["Người dùng", "#users"],
+      ["Danh bạ người dùng", "/admin/users"],
+      ["Trận đấu", "#games"],
+      ["Hoạt động trực tuyến", "#live"],
+      ["Chưa được theo dõi", "#not-tracked"],
     ]);
     for (const value of ["web", "android"]) {
       cleanup();
       asAdmin("30d");
       await renderAdmin({ range: "30d", platform: value });
       expect(links()).toEqual([
-        ["Overview", "#overview"],
-        ["User directory", "/admin/users"],
+        ["Tổng quan", "#overview"],
+        ["Danh bạ người dùng", "/admin/users"],
       ]);
       // Every in-page link of the page points at an element that is really there.
       for (const a of document.querySelectorAll('a[href^="#"]')) {
         expect(document.getElementById(a.getAttribute("href")!.slice(1))).not.toBeNull();
       }
-      const platform = within(screen.getByRole("navigation", { name: "Platform" }));
-      expect(platform.getByRole("link", { name: /Overall/ })).toHaveAttribute("href", "/admin?range=30d");
+      const platform = within(screen.getByRole("navigation", { name: "Nền tảng" }));
+      expect(platform.getByRole("link", { name: /Toàn bộ/ })).toHaveAttribute("href", "/admin?range=30d");
     }
   });
 
@@ -419,11 +445,11 @@ describe("F-02: the signed-in Admin's email in the sidebar", () => {
     asAdmin();
     await renderAdmin();
     const account = screen.getByTestId("admin-account");
-    expect(account).toHaveTextContent("Signed in as");
+    expect(account).toHaveTextContent("Đang đăng nhập bằng");
     expect(screen.getByTestId("admin-email")).toHaveTextContent("admin.person@example.com");
     expect(screen.getByTestId("admin-email")).toHaveAttribute("title", "admin.person@example.com");
     // Order in the sidebar footer: Back to Online, the account, then Sign out.
-    const signOut = screen.getByRole("button", { name: "Sign out" });
+    const signOut = screen.getByRole("button", { name: "Đăng xuất" });
     expect(account.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
@@ -432,7 +458,7 @@ describe("F-02: the signed-in Admin's email in the sidebar", () => {
     fake.user = { id: "auth-user-1", email: null };
     asAdmin();
     await renderAdmin();
-    expect(screen.getByTestId("admin-email-missing")).toHaveTextContent("Email not available");
+    expect(screen.getByTestId("admin-email-missing")).toHaveTextContent("Không có email");
     expect(screen.queryByTestId("admin-email")).toBeNull();
     expect(screen.getByTestId("admin-account").textContent).not.toMatch(/undefined|null/);
   });
@@ -450,12 +476,12 @@ describe("F-02: the signed-in Admin's email in the sidebar", () => {
   it("the sidebar leads to the user directory; the Users section links to it too", async () => {
     asAdmin();
     await renderAdmin();
-    const nav = within(screen.getByRole("navigation", { name: "Admin" }));
-    expect(nav.getByRole("link", { name: "User directory" })).toHaveAttribute("href", "/admin/users");
-    expect(nav.getByRole("link", { name: "Users" })).toHaveAttribute("href", "#users");
+    const nav = within(screen.getByRole("navigation", { name: "Quản trị" }));
+    expect(nav.getByRole("link", { name: "Danh bạ người dùng" })).toHaveAttribute("href", "/admin/users");
+    expect(nav.getByRole("link", { name: "Người dùng" })).toHaveAttribute("href", "#users");
     expect(screen.getByTestId("admin-open-directory")).toHaveAttribute("href", "/admin/users");
     // The existing Users KPIs stay.
-    expect(screen.getByTestId("kpi-registered")).toBeVisible();
+    expect(screen.getByTestId("summary-registered")).toBeVisible();
   });
 });
 
@@ -479,7 +505,7 @@ describe("Admin column chart", () => {
     expect(readout).toHaveTextContent("5 Completed");
     expect(readout).toHaveTextContent("2 In progress");
     fireEvent.blur(column);
-    expect(screen.getByText("Hover or focus a column to see its values.")).toBeVisible();
+    expect(screen.getByText("Rê chuột hoặc chọn một cột để xem số liệu.")).toBeVisible();
 
     const table = within(screen.getByRole("table"));
     expect(table.getByRole("row", { name: "23 Dec 3 1 0" })).toBeInTheDocument();
@@ -508,10 +534,10 @@ describe("Admin helpers", () => {
 
   it("labels local buckets without converting their time zone again", () => {
     expect(bucketLabel("2026-12-24T07:00", "hour")).toBe("07:00");
-    expect(bucketLabel("2026-12-24T00:00", "day")).toBe("24 Dec");
-    expect(bucketLabel("2026-12-21T00:00", "week")).toBe("Week of 21 Dec");
-    expect(bucketLabel("2026-12-01T00:00", "month")).toBe("Dec 2026");
+    expect(bucketLabel("2026-12-24T00:00", "day")).toBe("24/12");
+    expect(bucketLabel("2026-12-21T00:00", "week")).toBe("Tuần từ 21/12");
+    expect(bucketLabel("2026-12-01T00:00", "month")).toBe("Tháng 12/2026");
     expect(formatRate(null)).toBe("–");
-    expect(formatRate(2 / 3)).toBe("66.7%");
+    expect(formatRate(2 / 3)).toBe("66,7%");
   });
 });

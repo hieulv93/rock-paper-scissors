@@ -43,44 +43,44 @@ function AdminSidebar({ current, email, sectionLinks }: { current: AdminPage; em
       <p className="admin-sidebar__brand">
         RPS ARENA <span>Admin</span>
       </p>
-      <nav aria-label="Admin" className="admin-sidebar__nav">
-        <a href={current === "dashboard" ? "#overview" : ADMIN_HOME_PATH}>Overview</a>
-        {sectionLinks ? <a href={section("users")}>Users</a> : null}
+      <nav aria-label="Quản trị" className="admin-sidebar__nav">
+        <a href={current === "dashboard" ? "#overview" : ADMIN_HOME_PATH}>Tổng quan</a>
+        {sectionLinks ? <a href={section("users")}>Người dùng</a> : null}
         <Link
           href={ADMIN_USERS_PATH}
           prefetch={false}
           aria-current={current === "users" ? "page" : undefined}
           className={sectionLinks ? "admin-sidebar__sub" : undefined}
         >
-          User directory
+          Danh bạ người dùng
         </Link>
         {sectionLinks ? (
           <>
-            <a href={section("games")}>Online matches</a>
-            <a href={section("live")}>Live activity</a>
-            <a href={section("not-tracked")}>Not tracked yet</a>
+            <a href={section("games")}>Trận đấu</a>
+            <a href={section("live")}>Hoạt động trực tuyến</a>
+            <a href={section("not-tracked")}>Chưa được theo dõi</a>
           </>
         ) : null}
       </nav>
       <div className="admin-sidebar__footer">
         <Link href={ONLINE_HOME_PATH} prefetch={false}>
-          Back to Online
+          Quay lại trò chơi
         </Link>
         <p className="admin-sidebar__account" data-testid="admin-account">
-          <span className="admin-sidebar__account-label">Signed in as</span>
+          <span className="admin-sidebar__account-label">Đang đăng nhập bằng</span>
           {email ? (
             <span className="admin-sidebar__email" title={email} data-testid="admin-email">
               {email}
             </span>
           ) : (
             <span className="admin-sidebar__email admin-sidebar__email--missing" data-testid="admin-email-missing">
-              Email not available
+              Không có email
             </span>
           )}
         </p>
         <form method="post" action="/auth/sign-out">
           <button type="submit" className="admin-link-button">
-            Sign out
+            Đăng xuất
           </button>
         </form>
       </div>

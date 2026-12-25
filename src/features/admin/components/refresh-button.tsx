@@ -15,7 +15,7 @@ export function RefreshButton() {
       disabled={pending}
       data-testid="admin-refresh"
     >
-      {pending ? "Refreshing…" : "Refresh"}
+      {pending ? "Đang làm mới…" : "Làm mới"}
     </button>
   );
 }

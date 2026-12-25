@@ -59,7 +59,7 @@ export function UserSearch({ initial }: { initial: string }) {
       }}
     >
       <label htmlFor={id} className="admin-search__label">
-        Search by email
+        Tìm theo email
       </label>
       <div className="admin-search__row">
         <input
@@ -70,7 +70,7 @@ export function UserSearch({ initial }: { initial: string }) {
           maxLength={MAX_USER_SEARCH}
           autoComplete="off"
           spellCheck={false}
-          placeholder="e.g. name@example.com"
+          placeholder="vd. ten@example.com"
           className="admin-search__input"
           onChange={(event) => {
             const next = event.target.value;
@@ -80,7 +80,7 @@ export function UserSearch({ initial }: { initial: string }) {
           }}
         />
         <span className="admin-search__status" aria-live="polite" data-testid="admin-search-status">
-          {pending ? "Searching…" : ""}
+          {pending ? "Đang tìm…" : ""}
         </span>
       </div>
     </form>

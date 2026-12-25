@@ -12,15 +12,15 @@ export type AdminPlatform = (typeof ADMIN_PLATFORMS)[number];
 export const DEFAULT_ADMIN_PLATFORM: AdminPlatform = "overall";
 
 export const ADMIN_PLATFORM_LABELS: Record<AdminPlatform, string> = {
-  overall: "Overall",
+  overall: "Toàn bộ",
   web: "Web",
   android: "Android",
 };
 
 export const ADMIN_PLATFORM_DESCRIPTIONS: Record<AdminPlatform, string> = {
-  overall: "All platforms combined",
-  web: "Web only",
-  android: "Android app only",
+  overall: "Tất cả nền tảng",
+  web: "Chỉ Web",
+  android: "Chỉ ứng dụng Android",
 };
 
 /** Platforms whose records can be told apart today. Only Overall: no record carries a platform. */

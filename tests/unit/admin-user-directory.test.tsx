@@ -120,49 +120,49 @@ describe("F-03 user directory: list, search, empty and error states", () => {
     expect(fake.users).toHaveBeenCalledExactlyOnceWith({ search: "", page: 1 });
 
     const table = within(screen.getByTestId("admin-users"));
-    expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["RPS User ID", "Email", "Registered at"]);
+    expect(table.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["RPS User ID", "Email", "Thời điểm đăng ký"]);
     const rows = table.getAllByRole("row").slice(1);
-    expect(within(rows[0]).getAllByRole("cell").map((c) => c.textContent)).toEqual([ID1, "Alice@Example.com", "25 Dec 2026, 00:30:00"]);
-    expect(within(rows[1]).getAllByRole("cell").map((c) => c.textContent)).toEqual([ID2, "No email", "20 Dec 2026, 09:00:00"]);
-    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("1–2 of 2 users");
+    expect(within(rows[0]).getAllByRole("cell").map((c) => c.textContent)).toEqual([ID1, "Alice@Example.com", "25/12/2026 00:30:00"]);
+    expect(within(rows[1]).getAllByRole("cell").map((c) => c.textContent)).toEqual([ID2, "Không có email", "20/12/2026 09:00:00"]);
+    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("1–2 trên 2 người dùng");
     expect(document.body.textContent).not.toMatch(/undefined|null/);
     // The frame: the Admin's own email, and the directory marked as the current page.
     expect(screen.getByTestId("admin-email")).toHaveTextContent("admin.person@example.com");
-    expect(screen.getByRole("link", { name: "User directory" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: "Users" })).toHaveAttribute("href", "/admin#users");
+    expect(screen.getByRole("link", { name: "Danh bạ người dùng" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Người dùng" })).toHaveAttribute("href", "/admin#users");
   });
 
   it("sends the search trimmed (the database compares it case-insensitively); the box shows it", async () => {
     fake.users.mockResolvedValue(pageOf([twoUsers[0]], { search: "ALICE@example.COM" }));
     await renderDirectory({ q: "  \tALICE@example.COM \n" });
     expect(fake.users).toHaveBeenCalledExactlyOnceWith({ search: "ALICE@example.COM", page: 1 });
-    expect(screen.getByRole("searchbox", { name: "Search by email" })).toHaveValue("ALICE@example.COM");
-    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("1–1 of 1 matching users");
+    expect(screen.getByRole("searchbox", { name: "Tìm theo email" })).toHaveValue("ALICE@example.COM");
+    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("1–1 trên 1 người dùng phù hợp");
   });
 
   it("an empty or whitespace-only search is the normal list", async () => {
     fake.users.mockResolvedValue(pageOf(twoUsers));
     await renderDirectory({ q: "   " });
     expect(fake.users).toHaveBeenCalledExactlyOnceWith({ search: "", page: 1 });
-    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("of 2 users");
+    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("trên 2 người dùng");
   });
 
   it("no match: a clear empty state naming the search; no users at all: its own message", async () => {
     fake.users.mockResolvedValue(pageOf([], { search: "nobody" }));
     await renderDirectory({ q: "nobody" });
-    expect(screen.getByTestId("admin-users-empty")).toHaveTextContent("No user email contains “nobody”.");
+    expect(screen.getByTestId("admin-users-empty")).toHaveTextContent("Không có email người dùng nào chứa “nobody”.");
     expect(screen.queryByTestId("admin-users")).toBeNull();
     cleanup();
     fake.users.mockResolvedValue(pageOf([]));
     await renderDirectory();
-    expect(screen.getByTestId("admin-users-empty")).toHaveTextContent("No registered users yet.");
+    expect(screen.getByTestId("admin-users-empty")).toHaveTextContent("Chưa có người dùng nào đăng ký.");
   });
 
   it("error state: an alert instead of the table; the search box stays; no database text", async () => {
     fake.users.mockResolvedValue({ ok: false, code: "SERVER_ERROR" });
     await renderDirectory({ q: "alice" });
-    expect(screen.getByRole("alert")).toHaveTextContent("The user list could not be loaded.");
-    expect(screen.getByRole("searchbox", { name: "Search by email" })).toHaveValue("alice");
+    expect(screen.getByRole("alert")).toHaveTextContent("Không tải được danh sách người dùng.");
+    expect(screen.getByRole("searchbox", { name: "Tìm theo email" })).toHaveValue("alice");
     expect(screen.queryByTestId("admin-users")).toBeNull();
   });
 });
@@ -180,11 +180,11 @@ describe("F-03 user directory: bounded pages", () => {
     await renderDirectory({ q: "user", page: "2" });
     expect(fake.users).toHaveBeenCalledExactlyOnceWith({ search: "user", page: 2 });
     expect(within(screen.getByTestId("admin-users")).getAllByRole("row")).toHaveLength(26);
-    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("26–50 of 60 matching users");
-    const pages = within(screen.getByRole("navigation", { name: "Pages" }));
-    expect(pages.getByRole("link", { name: "Previous" })).toHaveAttribute("href", "/admin/users?q=user");
-    expect(pages.getByRole("link", { name: "Next" })).toHaveAttribute("href", "/admin/users?q=user&page=3");
-    expect(pages.getByText("Page 2 of 3")).toBeVisible();
+    expect(screen.getByTestId("admin-users-summary")).toHaveTextContent("26–50 trên 60 người dùng phù hợp");
+    const pages = within(screen.getByRole("navigation", { name: "Phân trang" }));
+    expect(pages.getByRole("link", { name: "Trang trước" })).toHaveAttribute("href", "/admin/users?q=user");
+    expect(pages.getByRole("link", { name: "Trang sau" })).toHaveAttribute("href", "/admin/users?q=user&page=3");
+    expect(pages.getByText("Trang 2 / 3")).toBeVisible();
   });
 
   it("one page: no pagination; a page number that is not a whole number from 1 is page 1", async () => {
@@ -194,15 +194,15 @@ describe("F-03 user directory: bounded pages", () => {
       fake.users.mockResolvedValue(pageOf(twoUsers));
       await renderDirectory({ page: raw });
       expect(fake.users).toHaveBeenCalledExactlyOnceWith({ search: "", page: 1 });
-      expect(screen.queryByRole("navigation", { name: "Pages" })).toBeNull();
+      expect(screen.queryByRole("navigation", { name: "Phân trang" })).toBeNull();
     }
   });
 
   it("a page past the end says so and links back to the first page", async () => {
     fake.users.mockResolvedValue(pageOf([], { total: 30, page: 9, search: "user" }));
     await renderDirectory({ q: "user", page: "9" });
-    expect(screen.getByTestId("admin-users-past-end")).toHaveTextContent("This page is past the last page (2).");
-    expect(screen.getByRole("link", { name: "Go to the first page" })).toHaveAttribute("href", "/admin/users?q=user");
+    expect(screen.getByTestId("admin-users-past-end")).toHaveTextContent("Trang này nằm sau trang cuối (trang 2).");
+    expect(screen.getByRole("link", { name: "Về trang đầu" })).toHaveAttribute("href", "/admin/users?q=user");
   });
 
   it("helpers: search trimmed and capped at 254, pages bounded, URLs without empty parts", () => {
@@ -218,7 +218,7 @@ describe("F-03 user directory: bounded pages", () => {
 
 describe("F-03 search box (no full reload per keystroke)", () => {
   function type(value: string) {
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search by email" }), { target: { value } });
+    fireEvent.change(screen.getByRole("searchbox", { name: "Tìm theo email" }), { target: { value } });
   }
 
   it("waits until typing pauses, then replaces the URL once with the trimmed search (page 1)", () => {

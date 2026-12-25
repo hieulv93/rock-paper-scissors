@@ -22,8 +22,10 @@ import { ADMIN_RANGES, ADMIN_RANGE_LABELS, ADMIN_TIME_ZONE, DEFAULT_ADMIN_RANGE,
 import { getAdminSession } from "../admin-session";
 import { ADMIN_USERS_PATH } from "../admin-users";
 import { bucketLabel, formatAsOf, formatCount, formatRate, PERIOD_DESCRIPTIONS, unitLabel } from "../format";
+// The Admin area is in Vietnamese (PO 2026-12-25). Product and mode names keep their in-game English in brackets.
 import { AdminFrame } from "./admin-frame";
 import { ColumnChart } from "./column-chart";
+import { DonutChart } from "./donut-chart";
 import { RefreshButton } from "./refresh-button";
 
 type AdminDashboardProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -68,13 +70,13 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
         <PlatformSwitch range={range} platform={platform} />
         <div className="admin-header__row">
           <div>
-            <h1 className="admin-title">Dashboard overview</h1>
+            <h1 className="admin-title">Tổng quan</h1>
             <p className="admin-muted" data-testid="admin-perspective">
               <strong>
                 {ADMIN_PLATFORM_LABELS[platform]}: {ADMIN_PLATFORM_DESCRIPTIONS[platform]}.
               </strong>{" "}
-              {ADMIN_RANGE_LABELS[range]}: {PERIOD_DESCRIPTIONS[range]}. Times in {ADMIN_TIME_ZONE} (UTC+7).
-              {available && dashboard.ok ? <> Data as of {formatAsOf(dashboard.data.generatedAt)}.</> : null}
+              {ADMIN_RANGE_LABELS[range]} ({PERIOD_DESCRIPTIONS[range]}). Giờ theo {ADMIN_TIME_ZONE} (UTC+7).
+              {available && dashboard.ok ? <> Dữ liệu lúc {formatAsOf(dashboard.data.generatedAt)}.</> : null}
             </p>
           </div>
           <div className="admin-header__actions">
@@ -87,7 +89,7 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
       {available ? (
         <OverallSections dashboard={dashboard} live={live} />
       ) : (
-        <Section id="platform-unavailable" title={`${ADMIN_PLATFORM_LABELS[platform]} figures`}>
+        <Section id="platform-unavailable" title={`Số liệu ${ADMIN_PLATFORM_LABELS[platform]}`}>
           <PlatformUnavailable platform={platform} range={range} />
         </Section>
       )}
@@ -95,42 +97,62 @@ export async function AdminDashboard({ searchParams }: AdminDashboardProps) {
   );
 }
 
-/** Overall: every record, counted once. The headline figures first, then the sections with trends and breakdowns. */
+/**
+ * Toàn bộ (Overall): every record, counted once. Key metrics; user growth and match activity side by side; the mode
+ * distribution and the live activity side by side; a short match summary; the closed "not tracked" panel. Each figure
+ * appears once. The section ids stay those the sidebar links to (#users, #games, #live, #not-tracked).
+ */
 function OverallSections({ dashboard, live }: { dashboard: AdminResult<DashboardData>; live: AdminResult<AdminLive> }) {
   return (
     <>
-      <Section id="summary" title="Key figures">
+      <Section id="summary" title="Chỉ số chính">
         <KeyFigures dashboard={dashboard} live={live} />
         <p className="admin-muted" data-testid="admin-overall-note">
-          Overall counts every account and every Online match once, whichever app was used. Records do not say which
-          platform they came from, so Web and Android cannot be shown apart yet.
+          Số liệu Toàn bộ đếm mỗi tài khoản và mỗi trận Online đúng một lần, dù người chơi dùng ứng dụng nào. Dữ liệu
+          chưa ghi nhận nền tảng, nên chưa thể tách riêng Web và Android.
         </p>
       </Section>
 
-      <Section id="users" title="Users">
-        <Loaded result={dashboard}>{(data) => <UserAnalytics data={data} />}</Loaded>
-        <p>
-          <Link href={ADMIN_USERS_PATH} prefetch={false} className="admin-text-link" data-testid="admin-open-directory">
-            Open the user directory (search by email) →
-          </Link>
-        </p>
+      <div className="admin-pair">
+        <Section id="users" title="Tăng trưởng người dùng">
+          <Loaded result={dashboard}>{(data) => <UserGrowth data={data} />}</Loaded>
+          <p>
+            <Link href={ADMIN_USERS_PATH} prefetch={false} className="admin-text-link" data-testid="admin-open-directory">
+              Mở danh bạ người dùng (tìm theo email) →
+            </Link>
+          </p>
+        </Section>
+        <Section id="activity" title="Hoạt động trận đấu">
+          <Loaded result={dashboard}>{(data) => <MatchActivity data={data} />}</Loaded>
+        </Section>
+      </div>
+
+      <div className="admin-pair">
+        <Section id="games" title="Phân bố chế độ chơi">
+          <Loaded result={dashboard}>{(data) => <ModeDistribution data={data} />}</Loaded>
+        </Section>
+        <Section id="live" title="Hoạt động trực tuyến">
+          <Loaded result={live}>{(data) => <OnlineActivity data={data} dashboard={dashboard} />}</Loaded>
+        </Section>
+      </div>
+
+      <Section id="details" title="Chi tiết trận đấu">
+        <Loaded result={dashboard}>{(data) => <MatchDetails data={data} />}</Loaded>
       </Section>
-      <Section id="games" title="Online matches">
-        <Loaded result={dashboard}>{(data) => <GameAnalytics data={data} />}</Loaded>
-      </Section>
-      <Section id="live" title="Live activity">
-        <Loaded result={live}>{(data) => <LiveMonitoring data={data} />}</Loaded>
-      </Section>
-      <Section id="not-tracked" title="Not tracked yet">
-        <NotTracked />
-      </Section>
+
+      <section id="not-tracked" aria-label="Chưa được theo dõi" className="admin-section admin-section--quiet">
+        <details>
+          <summary className="admin-section__title admin-section__summary">Chưa được theo dõi</summary>
+          <NotTracked />
+        </details>
+      </section>
     </>
   );
 }
 
 function PlatformSwitch({ range, platform }: { range: AdminRange; platform: AdminPlatform }) {
   return (
-    <nav aria-label="Platform" className="admin-platform">
+    <nav aria-label="Nền tảng" className="admin-platform">
       {ADMIN_PLATFORMS.map((p) => (
         <Link
           key={p}
@@ -148,38 +170,39 @@ function PlatformSwitch({ range, platform }: { range: AdminRange; platform: Admi
   );
 }
 
+const NOT_LOADED = "Không có dữ liệu: chưa tải được.";
+
 /**
- * The four headline figures. Each card reads its own answer: if that answer failed, the card says the figure is not
- * available instead of showing 0 (the section below shows the error itself).
+ * The four key metrics. Each card reads its own answer: if that answer failed, the card says the figure is not
+ * available instead of showing 0 (the sections below show the error itself).
  */
 function KeyFigures({ dashboard, live }: { dashboard: AdminResult<DashboardData>; live: AdminResult<AdminLive> }) {
   const d = dashboard.ok ? dashboard.data : null;
   const l = live.ok ? live.data : null;
-  const missing = "Not available: could not be loaded.";
   return (
     <dl className="admin-kpis admin-kpis--headline">
       <Kpi
-        label="Registered users"
+        label="Tổng người dùng"
         value={d ? formatCount(d.users.registeredTotal) : "—"}
-        note={d ? "All time." : missing}
+        note={d ? "Toàn thời gian. Tài khoản được tạo khi đăng nhập Online lần đầu." : NOT_LOADED}
         testId="summary-registered"
       />
       <Kpi
-        label="New users"
+        label="Người dùng mới"
         value={d ? formatCount(d.users.newInPeriod) : "—"}
-        note={d ? `Registered ${PERIOD_DESCRIPTIONS[d.range]}.` : missing}
+        note={d ? `Đăng ký ${PERIOD_DESCRIPTIONS[d.range]}.` : NOT_LOADED}
         testId="summary-new-users"
       />
       <Kpi
-        label="Completed matches"
+        label="Trận đã hoàn thành"
         value={d ? formatCount(d.matches.completed) : "—"}
-        note={d ? `Online matches created ${PERIOD_DESCRIPTIONS[d.range]} that finished with a result.` : missing}
+        note={d ? `Trận Online tạo ${PERIOD_DESCRIPTIONS[d.range]} và đã kết thúc có kết quả.` : NOT_LOADED}
         testId="summary-completed"
       />
       <Kpi
-        label="Live matches"
+        label="Trận đang diễn ra"
         value={l ? formatCount(l.matches.ready + l.matches.inProgress) : "—"}
-        note={l ? "Getting ready or playing, now." : missing}
+        note={l ? "Đang chuẩn bị hoặc đang chơi, ngay lúc này." : NOT_LOADED}
         testId="summary-live-matches"
       />
     </dl>
@@ -188,21 +211,25 @@ function KeyFigures({ dashboard, live }: { dashboard: AdminResult<DashboardData>
 
 /**
  * Web or Android: no record carries a platform, so nothing can be counted for one platform alone. No figure is shown,
- * none is estimated, and Overall stays complete.
+ * none is estimated, and Toàn bộ stays complete.
  */
 function PlatformUnavailable({ platform, range }: { platform: AdminPlatform; range: AdminRange }) {
   const name = ADMIN_PLATFORM_LABELS[platform];
   const metrics = [
-    ["Registered users and new users", "An account records when it was created, not which app created it."],
-    ["Players in Online matches", "Match seats record the player, not the app the player used."],
-    ["Online matches, results, modes and formats", "A match records its mode (Quick Match or Private Room), not the app of either player."],
-    ["Live rooms, matches and Quick Match searches", "Rooms, matches and searches do not record the app either."],
+    ["Tổng người dùng và người dùng mới", "Tài khoản chỉ ghi thời điểm tạo, không ghi ứng dụng đã dùng để tạo."],
+    ["Người chơi tham gia trận Online", "Mỗi chỗ ngồi trong trận chỉ ghi người chơi, không ghi ứng dụng người đó dùng."],
+    [
+      "Trận Online, kết quả và chế độ chơi",
+      "Mỗi trận ghi chế độ (Ghép trận nhanh hoặc Phòng riêng), không ghi ứng dụng của người chơi.",
+    ],
+    ["Phòng, trận và lượt tìm trận đang diễn ra", "Phòng, trận và lượt tìm trận cũng không ghi ứng dụng."],
   ] as const;
   return (
     <div className="admin-unavailable" role="status" data-testid="admin-platform-unavailable">
       <p className="admin-unavailable__lead">
-        {name} figures are not available yet. Web and the Android app use the same sign-in and the same game functions,
-        and no record stores which platform it came from. Showing a number here would be a guess, so none is shown.
+        Chưa có số liệu riêng cho {name}. Web và ứng dụng Android dùng chung hệ thống đăng nhập và chung các chức năng trò
+        chơi, và chưa bản ghi nào lưu nền tảng tạo ra nó. Nếu hiển thị một con số ở đây thì đó chỉ là phỏng đoán, nên không
+        có số nào được hiển thị.
       </p>
       <ul className="admin-not-tracked">
         {metrics.map(([metric, reason]) => (
@@ -213,13 +240,13 @@ function PlatformUnavailable({ platform, range }: { platform: AdminPlatform; ran
         ))}
       </ul>
       <p className="admin-muted">
-        What it would need: the backend recording the platform when an account, a match seat, a room and a Quick Match
-        search are created, and the Android app sending it. Older records would stay &quot;platform unknown&quot; and would
-        only ever be counted in Overall. That is a backend change, not part of this dashboard.
+        Cần có: backend ghi lại nền tảng khi tạo tài khoản, chỗ ngồi trong trận, phòng và lượt tìm Ghép trận nhanh, và ứng
+        dụng Android gửi thông tin đó. Các bản ghi cũ sẽ giữ trạng thái &quot;chưa rõ nền tảng&quot; và chỉ được tính trong
+        Toàn bộ. Đây là thay đổi backend, không thuộc phạm vi bảng điều khiển này.
       </p>
       <p>
         <Link href={adminPath(range)} prefetch={false} className="admin-text-link" data-testid="admin-show-overall">
-          Show Overall figures →
+          Xem số liệu Toàn bộ →
         </Link>
       </p>
     </div>
@@ -228,7 +255,7 @@ function PlatformUnavailable({ platform, range }: { platform: AdminPlatform; ran
 
 function RangeFilter({ range, platform }: { range: AdminRange; platform: AdminPlatform }) {
   return (
-    <nav aria-label="Period" className="admin-range">
+    <nav aria-label="Khoảng thời gian" className="admin-range">
       {ADMIN_RANGES.map((r) => (
         <Link
           key={r}
@@ -261,7 +288,7 @@ function Loaded<T>({ result, children }: { result: AdminResult<T>; children: (da
   if (result.ok) return children(result.data);
   return (
     <p role="alert" className="admin-error" data-testid="admin-section-error">
-      These figures could not be loaded. Try Refresh; if it keeps failing, check the server log for &quot;[admin-rpc]&quot;.
+      Không tải được số liệu này. Hãy bấm Làm mới; nếu vẫn lỗi, hãy xem server log với từ khoá &quot;[admin-rpc]&quot;.
     </p>
   );
 }
@@ -276,194 +303,119 @@ function Kpi({ label, value, note, testId }: { label: string; value: string; not
   );
 }
 
-function UserAnalytics({ data }: { data: DashboardData }) {
-  const labels = data.series.map((p) => bucketLabel(p.bucket, data.unit));
+/** A compact figure inside a panel: label left, value right, optional note below. */
+function Stat({ label, value, note, testId }: { label: string; value: string; note?: string; testId?: string }) {
   return (
-    <>
-      <dl className="admin-kpis">
-        <Kpi
-          label="Registered Users"
-          value={formatCount(data.users.registeredTotal)}
-          note="All time. Created at the first Online sign-in."
-          testId="kpi-registered"
-        />
-        <Kpi
-          label="New Registered Users"
-          value={formatCount(data.users.newInPeriod)}
-          note={`Registered ${PERIOD_DESCRIPTIONS[data.range]}.`}
-          testId="kpi-new-users"
-        />
-        <Kpi
-          label="Players in Online matches"
-          value={formatCount(data.users.matchParticipantsInPeriod)}
-          note="Different players who played an Online match that was created in this period and started."
-          testId="kpi-participants"
-        />
-      </dl>
-      <div className="admin-charts">
-        <ColumnChart
-          title={`New Registered Users ${unitLabel(data.unit)}`}
-          series={[{ name: "New users", tone: 1 }]}
-          points={data.series.map((p, i) => ({ label: labels[i], values: [p.newUsers] }))}
-          emptyText="No new registrations in this period."
-        />
-        <ColumnChart
-          title={`Players in Online matches ${unitLabel(data.unit)}`}
-          series={[{ name: "Players", tone: 1 }]}
-          points={data.series.map((p, i) => ({ label: labels[i], values: [p.matchParticipants] }))}
-          emptyText="Nobody played an Online match in this period."
-        />
-      </div>
-    </>
+    <div className="admin-stat" data-testid={testId}>
+      <dt className="admin-stat__label">{label}</dt>
+      <dd className="admin-stat__value">{value}</dd>
+      {note ? <dd className="admin-stat__note">{note}</dd> : null}
+    </div>
   );
 }
 
-function GameAnalytics({ data }: { data: DashboardData }) {
-  const m = data.matches;
-  const labels = data.series.map((p) => bucketLabel(p.bucket, data.unit));
-  const sources = [
-    ["Quick Match", m.bySource.quick_match],
-    ["Private Room", m.bySource.private_room],
-  ] as const;
+/** New registered users per bucket of the selected period (database series `newUsers`). */
+function UserGrowth({ data }: { data: DashboardData }) {
+  return (
+    <ColumnChart
+      title={`Người dùng mới ${unitLabel(data.unit)}`}
+      series={[{ name: "Người dùng mới", tone: 1 }]}
+      points={data.series.map((p) => ({ label: bucketLabel(p.bucket, data.unit), values: [p.newUsers] }))}
+      emptyText="Không có người dùng mới đăng ký trong khoảng thời gian này."
+    />
+  );
+}
+
+/** Bucket word for the Match activity title: the database groups a match by the time it was created. */
+const CREATED_BUCKET: Record<DashboardData["unit"], string> = { hour: "giờ", day: "ngày", week: "tuần", month: "tháng" };
+
+/**
+ * Completed Online matches per bucket (database series `matchesCompleted`). The database groups a match by the time it
+ * was created and counts it by its status now, so a match is in the bucket where it started, not where it ended.
+ */
+function MatchActivity({ data }: { data: DashboardData }) {
   return (
     <>
+      <ColumnChart
+        title={`Trận hoàn thành theo ${CREATED_BUCKET[data.unit]} tạo trận`}
+        series={[{ name: "Trận hoàn thành", tone: 1 }]}
+        points={data.series.map((p) => ({ label: bucketLabel(p.bucket, data.unit), values: [p.matchesCompleted] }))}
+        emptyText="Không có trận nào tạo trong khoảng thời gian này đã kết thúc có kết quả."
+      />
       <p className="admin-muted">
-        Online matches created {PERIOD_DESCRIPTIONS[data.range]}, by their status now. Computer Mode is not recorded (see
-        Not tracked yet).
+        Số trận được nhóm theo thời điểm tạo trận, không phải thời điểm hoàn thành. Chế độ chơi với máy không được ghi
+        nhận.
       </p>
-      <dl className="admin-kpis">
-        <Kpi label="Online matches" value={formatCount(m.total)} note="Created in this period." testId="kpi-matches" />
-        <Kpi label="Completed" value={formatCount(m.completed)} note="Finished with a result." testId="kpi-completed" />
-        <Kpi label="Cancelled" value={formatCount(m.cancelled)} note="Ended without a result (both players missed)." testId="kpi-cancelled" />
-        <Kpi label="In progress" value={formatCount(m.inProgress)} note="Not finished yet; not counted as results." testId="kpi-in-progress" />
-        <Kpi
-          label="Completion rate"
-          value={formatRate(m.completionRate)}
-          note="Completed ÷ (completed + cancelled). Matches in progress are left out."
-          testId="kpi-completion-rate"
-        />
-      </dl>
-      <div className="admin-charts">
-        <ColumnChart
-          title={`Online matches ${unitLabel(data.unit)}, by status now`}
-          series={[
-            { name: "Completed", tone: 1 },
-            { name: "Cancelled", tone: 2 },
-            { name: "In progress", tone: 3 },
-          ]}
-          points={data.series.map((p, i) => ({
-            label: labels[i],
-            values: [p.matchesCompleted, p.matchesCancelled, Math.max(0, p.matchesCreated - p.matchesCompleted - p.matchesCancelled)],
-          }))}
-          emptyText="No Online match was created in this period."
-        />
-      </div>
-      <div className="admin-tables">
-        <table className="admin-table" data-testid="admin-by-mode">
-          <caption>By mode</caption>
-          <thead>
-            <tr>
-              <th scope="col">Mode</th>
-              <th scope="col">Matches</th>
-              <th scope="col">Completed</th>
-              <th scope="col">Cancelled</th>
-              <th scope="col">In progress</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sources.map(([label, c]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                <td>{formatCount(c.total)}</td>
-                <td>{formatCount(c.completed)}</td>
-                <td>{formatCount(c.cancelled)}</td>
-                <td>{formatCount(c.inProgress)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <table className="admin-table" data-testid="admin-results">
-          <caption>Results of completed matches</caption>
-          <tbody>
-            <tr>
-              <th scope="row">Won by a player</th>
-              <td>{formatCount(m.decided)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Draws</th>
-              <td>{formatCount(m.draws)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Player results</th>
-              <td>
-                {formatCount(m.decided)} wins · {formatCount(m.decided)} losses · {formatCount(m.draws * 2)} draws
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Played to the end</th>
-              <td>{formatCount(m.endReasons.normal)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Won because a player left</th>
-              <td>{formatCount(m.endReasons.forfeit)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Won on move timeouts</th>
-              <td>{formatCount(m.endReasons.timeout)}</td>
-            </tr>
-          </tbody>
-        </table>
-        <table className="admin-table" data-testid="admin-formats">
-          <caption>Match format (all matches in the period)</caption>
-          <tbody>
-            <tr>
-              <th scope="row">Single Round</th>
-              <td>{formatCount(m.formats.single)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Best of 3</th>
-              <td>{formatCount(m.formats.best_of_3)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Best of 5</th>
-              <td>{formatCount(m.formats.best_of_5)}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
     </>
   );
 }
 
-function LiveMonitoring({ data }: { data: AdminLive }) {
+/** Online matches created in the period, by mode (database `bySource`): counts and shares in the legend. */
+function ModeDistribution({ data }: { data: DashboardData }) {
+  return (
+    <DonutChart
+      title={`Trận Online tạo ${PERIOD_DESCRIPTIONS[data.range]}, theo chế độ chơi`}
+      slices={[
+        { name: "Ghép trận nhanh (Quick Match) – Xếp hạng", value: data.matches.bySource.quick_match.total, tone: 1 },
+        { name: "Phòng riêng (Private Room) – Giải trí", value: data.matches.bySource.private_room.total, tone: 2 },
+      ]}
+      centerLabel="trận"
+      emptyText="Không có trận Online nào được tạo trong khoảng thời gian này."
+    />
+  );
+}
+
+/**
+ * Live figures from the game records (not presence), and the different players of the period. The number of live
+ * matches is a key metric, so it is not repeated here.
+ */
+function OnlineActivity({ data, dashboard }: { data: AdminLive; dashboard: AdminResult<DashboardData> }) {
   const rooms = data.rooms.waiting + data.rooms.full;
-  const matches = data.matches.ready + data.matches.inProgress;
   const searches = data.quickMatch.searching + data.quickMatch.paired;
   return (
     <>
       <p className="admin-muted">
-        From the game records as of {formatAsOf(data.generatedAt)}, not from connection presence. It counts players who
-        are in an open room, a live match or the Quick Match queue; a player who just has the site open is not counted.
+        Ngay lúc này, theo dữ liệu trận đấu lúc {formatAsOf(data.generatedAt)}, không theo trạng thái kết nối: người chỉ
+        mở trang web không được tính.
       </p>
-      <dl className="admin-kpis">
-        <Kpi
-          label="Players in rooms, matches or the queue"
+      <dl className="admin-stats">
+        <Stat
+          label="Người chơi trong phòng, trận hoặc hàng chờ"
           value={formatCount(data.playersInPlay)}
-          note="Different players, now."
+          note="Số người chơi khác nhau, ngay lúc này."
           testId="kpi-players-in-play"
         />
-        <Kpi label="Open Private Rooms" value={formatCount(rooms)} note={`${formatCount(data.rooms.waiting)} waiting · ${formatCount(data.rooms.full)} with two players`} testId="kpi-open-rooms" />
-        <Kpi label="Live matches" value={formatCount(matches)} note={`${formatCount(data.matches.ready)} getting ready · ${formatCount(data.matches.inProgress)} playing`} testId="kpi-live-matches" />
-        <Kpi label="Quick Match searches" value={formatCount(searches)} note={`${formatCount(data.quickMatch.searching)} searching · ${formatCount(data.quickMatch.paired)} paired`} testId="kpi-queue" />
+        <Stat
+          label="Phòng riêng đang mở"
+          value={formatCount(rooms)}
+          note={`${formatCount(data.rooms.waiting)} đang chờ · ${formatCount(data.rooms.full)} đã đủ hai người`}
+          testId="kpi-open-rooms"
+        />
+        <Stat
+          label="Lượt tìm Ghép trận nhanh"
+          value={formatCount(searches)}
+          note={`${formatCount(data.quickMatch.searching)} đang tìm · ${formatCount(data.quickMatch.paired)} đã ghép cặp`}
+          testId="kpi-queue"
+        />
+        <Stat
+          label="Người chơi tham gia trận Online trong kỳ"
+          value={dashboard.ok ? formatCount(dashboard.data.users.matchParticipantsInPeriod) : "—"}
+          note={
+            dashboard.ok
+              ? `Số người chơi khác nhau đã chơi trận Online tạo ${PERIOD_DESCRIPTIONS[dashboard.data.range]}.`
+              : NOT_LOADED
+          }
+          testId="kpi-participants"
+        />
       </dl>
       {data.rooms.overdue > 0 || data.matches.untimed > 0 ? (
         <p className="admin-note" data-testid="admin-live-cleanup">
-          Waiting for clean-up, not counted above:{" "}
+          Đang chờ dọn dẹp, không tính ở trên:{" "}
           {[
             data.rooms.overdue > 0
-              ? `${formatCount(data.rooms.overdue)} room(s) past their expiry, closed by the next sweep (every minute)`
+              ? `${formatCount(data.rooms.overdue)} phòng đã quá hạn, sẽ được đóng ở lần quét kế tiếp (mỗi phút)`
               : null,
-            data.matches.untimed > 0 ? `${formatCount(data.matches.untimed)} old match(es) from before the match clock` : null,
+            data.matches.untimed > 0 ? `${formatCount(data.matches.untimed)} trận cũ từ trước khi có đồng hồ trận đấu` : null,
           ]
             .filter(Boolean)
             .join("; ")}
@@ -474,13 +426,49 @@ function LiveMonitoring({ data }: { data: AdminLive }) {
   );
 }
 
+/**
+ * Only what explains how the period's matches went: how many were created, how many were cancelled, the completion rate,
+ * and how completed matches ended. Completed matches are a key metric and are not repeated.
+ */
+function MatchDetails({ data }: { data: DashboardData }) {
+  const m = data.matches;
+  return (
+    <div className="admin-pair admin-pair--plain">
+      <dl className="admin-stats" data-testid="admin-match-status">
+        <Stat label="Trận đã tạo" value={formatCount(m.total)} note="Trận Online tạo trong khoảng thời gian này." testId="kpi-matches" />
+        <Stat label="Trận bị huỷ" value={formatCount(m.cancelled)} note="Kết thúc không có kết quả." testId="kpi-cancelled" />
+        <Stat
+          label="Tỉ lệ hoàn thành"
+          value={formatRate(m.completionRate)}
+          note="Hoàn thành ÷ (hoàn thành + bị huỷ). Trận chưa kết thúc không được tính."
+          testId="kpi-completion-rate"
+        />
+      </dl>
+      <dl className="admin-stats" data-testid="admin-end-reasons">
+        <Stat label="Đấu đến hết trận" value={formatCount(m.endReasons.normal)} note="Trận đã hoàn thành." />
+        <Stat label="Thắng do đối thủ rời trận" value={formatCount(m.endReasons.forfeit)} note="Trận đã hoàn thành." />
+        <Stat label="Thắng do đối thủ hết giờ chọn nước" value={formatCount(m.endReasons.timeout)} note="Trận đã hoàn thành." />
+      </dl>
+    </div>
+  );
+}
+
 function NotTracked() {
   const rows = [
-    ["Website visits, unique visitors, traffic sources, access times", "No visit tracking exists; the Privacy Policy states that no analytics trackers are used. Deferred by the PO."],
-    ["Computer Mode matches and game plays", "Computer Mode runs only in the browser and records nothing. Deferred by the PO."],
-    ["Logins over time", "No login event is recorded, only the first sign-in (registration)."],
-    ["Online presence (players with the site open)", "Presence is live-only and never stored; the live figures above use game records instead."],
-    ["Platform (Web, Android) and geography", "No record stores the platform, so Web and Android cannot be told apart (see the Web and Android views); no location is collected."],
+    [
+      "Lượt truy cập website, khách truy cập, nguồn truy cập, thời điểm truy cập",
+      "Chưa có cơ chế theo dõi lượt truy cập; Chính sách quyền riêng tư nêu rõ không dùng công cụ phân tích. PO đã hoãn.",
+    ],
+    ["Trận chơi với máy", "Chế độ chơi với máy chạy hoàn toàn trên trình duyệt và không ghi nhận gì. PO đã hoãn."],
+    ["Số lượt đăng nhập theo thời gian", "Chưa ghi nhận sự kiện đăng nhập, chỉ ghi lần đăng nhập đầu tiên (đăng ký)."],
+    [
+      "Trạng thái trực tuyến (người đang mở trang)",
+      "Trạng thái trực tuyến chỉ có trong thời gian thực và không được lưu; các số liệu trực tuyến ở trên dùng dữ liệu trận đấu.",
+    ],
+    [
+      "Nền tảng (Web, Android) và vị trí địa lý",
+      "Chưa bản ghi nào lưu nền tảng, nên chưa thể tách Web và Android (xem chế độ Web và Android); không thu thập vị trí.",
+    ],
   ] as const;
   return (
     <ul className="admin-not-tracked" data-testid="admin-not-tracked">

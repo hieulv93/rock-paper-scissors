@@ -6,10 +6,10 @@ export type AdminRange = (typeof ADMIN_RANGES)[number];
 export const DEFAULT_ADMIN_RANGE: AdminRange = "7d";
 
 export const ADMIN_RANGE_LABELS: Record<AdminRange, string> = {
-  today: "Today",
-  "7d": "7 Days",
-  "30d": "30 Days",
-  all: "All Time",
+  today: "Hôm nay",
+  "7d": "7 ngày",
+  "30d": "30 ngày",
+  all: "Toàn thời gian",
 };
 
 /** Unknown, repeated or missing values fall back to the default period; nothing else reaches the database. */
