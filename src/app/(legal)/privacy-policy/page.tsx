@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   DATA_DELETION_PATH,
-  LEGAL_LAST_UPDATED,
+  OPERATOR_STATEMENT,
+  PRIVACY_LAST_UPDATED,
   PRIVACY_POLICY_PATH,
   SUPPORT_EMAIL,
   SUPPORT_MAILTO,
@@ -45,7 +46,7 @@ export default function PrivacyPolicyPage() {
     <article className="legal-document" aria-labelledby="privacy-heading">
       <h1 id="privacy-heading">Privacy Policy</h1>
       <p className="legal-updated">
-        Last updated: <time dateTime={LEGAL_LAST_UPDATED.iso}>{LEGAL_LAST_UPDATED.label}</time>
+        Last updated: <time dateTime={PRIVACY_LAST_UPDATED.iso}>{PRIVACY_LAST_UPDATED.label}</time>
       </p>
 
       <nav className="legal-toc" aria-labelledby="privacy-toc-heading">
@@ -68,6 +69,7 @@ export default function PrivacyPolicyPage() {
           browser at rpsarenaonline.com. This Privacy Policy explains what information we collect, how we use it, who we
           share it with and the choices you have.
         </p>
+        <p data-testid="privacy-operator">{OPERATOR_STATEMENT}</p>
         <p>RPS ARENA has two ways to play, and they handle information very differently:</p>
         <ul>
           <li>
@@ -376,8 +378,8 @@ export default function PrivacyPolicyPage() {
       <section aria-labelledby="contact">
         <h2 id="contact">10. Contact us</h2>
         <p>
-          If you have questions about this Privacy Policy or want to make a privacy request, email{" "}
-          <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
+          For questions about this Privacy Policy, personal data, or privacy-related requests, please contact{" "}
+          <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>. {OPERATOR_STATEMENT}
         </p>
       </section>
     </article>

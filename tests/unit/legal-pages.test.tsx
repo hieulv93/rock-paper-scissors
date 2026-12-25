@@ -90,12 +90,37 @@ describe("Terms of Service page", () => {
     expect(text).not.toMatch(/we may (limit, )?suspend|remove your results|remove those results|we may correct the ranking/i);
   });
 
+  it("states the individual-operator identity and the official contact, without a name, country or jurisdiction", () => {
+    renderInLayout(<TermsPage />);
+    const operator =
+      "RPS ARENA is operated by an individual operator serving users worldwide. The operator's personal name and country of residence are not publicly disclosed.";
+    expect(screen.getByTestId("terms-operator")).toHaveTextContent(operator);
+    expect(within(screen.getByRole("article")).getByRole("heading", { name: "13. Contact us" }).parentElement).toHaveTextContent(
+      "please contact support@rpsarenaonline.com, the official contact of RPS ARENA.",
+    );
+  });
+
   it("names no company, address or governing law, and links to the Privacy Policy, Data Deletion and support", () => {
     renderInLayout(<TermsPage />);
     const article = within(screen.getByRole("article"));
     expect(article.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/privacy-policy");
     expect(article.getByRole("link", { name: "Data Deletion Instructions" })).toHaveAttribute("href", "/data-deletion");
     expect(article.getByRole("link", { name: "support@rpsarenaonline.com" })).toHaveAttribute("href", "mailto:support@rpsarenaonline.com");
+    expect(document.body.textContent).not.toMatch(/governing law|jurisdiction|Ltd\.|LLC|Inc\.|registered office/i);
+  });
+});
+
+describe("Privacy Policy operator and contact (PO 2026-12-25)", () => {
+  it("says who operates RPS ARENA without a name or country, gives the approved contact sentence and a new date", () => {
+    renderInLayout(<PrivacyPolicyPage />);
+    const operator =
+      "RPS ARENA is operated by an individual operator serving users worldwide. The operator's personal name and country of residence are not publicly disclosed.";
+    expect(screen.getByTestId("privacy-operator")).toHaveTextContent(operator);
+    const contact = screen.getByRole("heading", { name: "10. Contact us" }).parentElement!;
+    expect(contact).toHaveTextContent(
+      "For questions about this Privacy Policy, personal data, or privacy-related requests, please contact support@rpsarenaonline.com.",
+    );
+    expect(screen.getByText(/Last updated:/)).toHaveTextContent("Last updated: December 25, 2026");
     expect(document.body.textContent).not.toMatch(/governing law|jurisdiction|Ltd\.|LLC|Inc\.|registered office/i);
   });
 });

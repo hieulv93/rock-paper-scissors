@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {
   DATA_DELETION_PATH,
+  OPERATOR_STATEMENT,
   PRIVACY_POLICY_PATH,
   SUPPORT_EMAIL,
   SUPPORT_MAILTO,
@@ -39,8 +40,9 @@ const sections = [
 /**
  * Public Terms of Service. Shared by every client: the Android app opens this URL rather than keeping its own copy.
  * Every rule describes what the current build and the approved product decisions do (Ranked Mode = Quick Match only,
- * PO 2026-12-21; Online rules PO-ON-01 to PO-ON-28). It names no company, address or governing law: none has been
- * provided, and none may be invented. Update it together with the product.
+ * PO 2026-12-21; Online rules PO-ON-01 to PO-ON-28). The operator is an individual whose name and country are not
+ * published (PO 2026-12-25); it names no company, address, country or governing law, and none may be invented.
+ * Update it together with the product.
  */
 export default function TermsPage() {
   return (
@@ -70,6 +72,7 @@ export default function TermsPage() {
           &quot;us&quot;), a Rock, Paper, Scissors game, on its website or in an RPS ARENA app that links to these Terms. By
           playing, you agree to these Terms. If you do not agree, please do not use RPS ARENA.
         </p>
+        <p data-testid="terms-operator">{OPERATOR_STATEMENT}</p>
         <p>
           RPS ARENA has two ways to play. <strong>Computer Mode</strong> (playing against the computer) needs no account.{" "}
           <strong>Online Mode</strong> (playing against other people in Private Rooms or Quick Match, and the ranking)
@@ -268,7 +271,8 @@ export default function TermsPage() {
       <section aria-labelledby="contact">
         <h2 id="contact">13. Contact us</h2>
         <p>
-          If you have questions about these Terms, email <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>.
+          If you have questions about these Terms, please contact <a href={SUPPORT_MAILTO}>{SUPPORT_EMAIL}</a>, the
+          official contact of RPS ARENA. {OPERATOR_STATEMENT}
         </p>
       </section>
     </article>
