@@ -81,9 +81,56 @@ describe("every state-changing route", () => {
     [...readFileSync(join(root, file), "utf8").matchAll(/export async function (POST|PUT|PATCH|DELETE)\((.*)\) \{\r?\n(.*)/g)].map((m) => [m[1], file, m[3]] as const),
   );
 
+  // Avatar Upload Phase 1 (Technical Design V1.0 rev. 3, Section 5.1, PO-approved): the avatar upload also accepts a
+  // Supabase Bearer token from the Android app, which sends no Origin. It is the only exception and is checked below.
+  const avatarUpload = (method: string, file: string) =>
+    method === "POST" && file.replace(/\\/g, "/") === "api/online/profile/avatar/route.ts";
+
   it("is found by this test", () => expect(mutations.length).toBeGreaterThanOrEqual(16));
-  it.each(mutations)("%s %s checks the Origin first", (_method, _file, firstLine) => {
+  it.each(mutations.filter(([method, file]) => !avatarUpload(method, file)))("%s %s checks the Origin first", (_method, _file, firstLine) => {
     expect(firstLine.trim()).toBe("if (!isSameOrigin(request)) return forbiddenOrigin();");
+  });
+
+  it("POST profile/avatar is the only exception: header checks, then Bearer, or the Origin check before the Cookie session", () => {
+    expect(mutations.filter(([method, file]) => avatarUpload(method, file))).toHaveLength(1);
+    const source = readFileSync(join(root, "api/online/profile/avatar/route.ts"), "utf8").replace(/\r\n/g, "\n");
+    const start = source.indexOf("export async function POST(request: NextRequest) {\n");
+    const end = source.indexOf("\n}\n", start);
+    expect(start).toBeGreaterThanOrEqual(0);
+    const statements = source
+      .slice(start, end)
+      .split("\n")
+      .slice(1)
+      .map((line) => line.trim())
+      .filter((line) => line !== "" && !line.startsWith("//"));
+    const at = (line: string) => {
+      const index = statements.indexOf(line);
+      expect(index, line).toBeGreaterThanOrEqual(0);
+      return index;
+    };
+
+    // 1–2: Content-Type and declared Content-Length are the first statements, before any authentication processing.
+    expect(statements.slice(0, 4)).toEqual([
+      'const declaredType = parseAvatarContentType(request.headers.get("content-type"));',
+      'if (!declaredType) return jsonError("AVATAR_UNSUPPORTED_TYPE");',
+      'const declaredLength = Number(request.headers.get("content-length") ?? "0");',
+      'if (declaredLength > AVATAR_MAX_INPUT_BYTES) return jsonError("AVATAR_TOO_LARGE");',
+    ]);
+    const authorization = at('const authorization = parseAuthorizationHeader(request.headers.get("authorization"));');
+    expect(authorization).toBe(4);
+
+    // 3: any Authorization header selects the Bearer path; a malformed one is refused, never treated as absent.
+    const bearer = at('if (authorization.kind !== "absent") {');
+    const invalid = at('if (authorization.kind === "invalid") return jsonError("NOT_AUTHENTICATED");');
+    const cookieBranch = at("} else {");
+    expect(authorization < bearer && bearer < invalid && invalid < cookieBranch).toBe(true);
+
+    // Without Authorization: the exact same-origin check, immediately before the Cookie session is created.
+    const origin = at("if (!isSameOrigin(request)) return forbiddenOrigin();");
+    const cookie = at("supabase = await createServerSupabase();");
+    expect([origin, cookie]).toEqual([cookieBranch + 1, cookieBranch + 2]);
+    expect(statements.filter((line) => line.includes("isSameOrigin("))).toHaveLength(1);
+    expect(statements.filter((line) => line.includes("createServerSupabase("))).toHaveLength(1);
   });
 
   it.each(["https://evil.example", "null", null])("refuses Origin %j, and logs it without its value", async (origin) => {
